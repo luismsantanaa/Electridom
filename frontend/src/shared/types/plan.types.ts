@@ -161,6 +161,8 @@ export interface DrawingEntity {
   closed?: boolean;
   // TEXT / DIMENSION
   content?: string;
+  origin_x?: 'left' | 'center' | 'right';
+  origin_y?: 'top' | 'center' | 'bottom';
   text?: string;
   x?: number;
   y?: number;

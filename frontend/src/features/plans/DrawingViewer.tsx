@@ -51,6 +51,9 @@ const MAX_ZOOM_RATIO = 500;
 const BACKGROUND_COLOR = '#1a1a2e';
 const DEFAULT_ENTITY_COLOR = '#e0e0e0';
 const CIRCLE_SEGMENTS = 96;
+const TEXT_FONT_FAMILY = 'Arial, Helvetica, sans-serif';
+/** LibreCAD RS_Color::MinColorDistance (percent): colors closer than this to the background are drawn in the foreground color. */
+const MIN_COLOR_DISTANCE = 20;
 const ARC_SEGMENTS = 64;
 
 // ============================================================================
@@ -82,21 +85,24 @@ interface WorldBounds {
 }
 
 /**
- * Bounds of the actual geometry, ignoring the 0.5% most extreme coordinates
- * on each side. DXF header extents often include stray entities far from the
- * drawing, which would otherwise shrink the plan into a corner of the viewport.
+ * Bounds of the visible linework, ignoring the 0.5% most extreme coordinates on
+ * each side. Entities on hidden layers are skipped. Text anchors are excluded:
+ * stray labels far from the plan would shrink the drawing into a corner.
+ * Returns null when there is no linework to fit.
  */
-function robustBounds(entities: DrawingEntity[]): WorldBounds | null {
+function visibleBounds(
+  entities: DrawingEntity[],
+  layerVisibility: Record<string, boolean>,
+): WorldBounds | null {
   const xs: number[] = [];
   const ys: number[] = [];
   const add = (x: number | null | undefined, y: number | null | undefined) => {
-    if (x != null && y != null && Number.isFinite(x) && Number.isFinite(y)) {
-      xs.push(x);
-      ys.push(y);
-    }
+    if (x == null || y == null || !Number.isFinite(x) || !Number.isFinite(y)) return;
+    xs.push(x);
+    ys.push(y);
   };
   for (const e of entities) {
-    // Linework only: text and dimension anchors can sit far outside the plan.
+    if (layerVisibility[e.layer || '0'] === false) continue;
     add(e.x1, e.y1);
     add(e.x2, e.y2);
     add(e.cx, e.cy);
@@ -115,6 +121,32 @@ function robustBounds(entities: DrawingEntity[]): WorldBounds | null {
     maxY: at(ys, 0.995),
   };
 }
+/** Parse "#rrggbb" into RGB components. */
+function hexToRgb(hex: string): [number, number, number] {
+  const value = parseInt(hex.replace('#', ''), 16);
+  return [(value >> 16) & 0xff, (value >> 8) & 0xff, value & 0xff];
+}
+
+/** Port of LibreCAD RS_Color::colorDistance (result in percent of the RGB range). */
+function colorDistance(a: [number, number, number], b: [number, number, number]): number {
+  const redMean = Math.trunc((a[0] + b[0]) / 2);
+  const dr = b[0] - a[0];
+  const dg = b[1] - a[1];
+  const db = b[2] - a[2];
+  const sum = (dr * dr * (512 + redMean)) / 256 + dg * dg * 4 + (db * db * (767 - redMean)) / 256;
+  return Math.round(Math.sqrt(sum) / 7.64834);
+}
+
+/**
+ * LibreCAD foreground rule: a color that is (almost) the background color is
+ * drawn in the contrasting foreground color so it stays visible; other colors
+ * keep their own value.
+ */
+function displayColor(color: string, background: string): string {
+  const distance = colorDistance(hexToRgb(color), hexToRgb(background));
+  return distance < MIN_COLOR_DISTANCE ? '#ffffff' : color;
+}
+
 export default function DrawingViewer({
   data: propData,
   planId,
@@ -137,7 +169,7 @@ export default function DrawingViewer({
   const [zoomPct, setZoomPct] = useState(100);
   const [layerVisibility, setLayerVisibility] = useState<Record<string, boolean>>({});
   const [showLayerPanel, setShowLayerPanel] = useState(false);
-  const [showSpacesOverlay, setShowSpacesOverlay] = useState(true);
+  const [showSpacesOverlay, setShowSpacesOverlay] = useState(false);
   const [selectedSpace, setSelectedSpace] = useState<DetectedSpace | null>(null);
 
   // ---- Fetch drawing data ----
@@ -266,8 +298,8 @@ export default function DrawingViewer({
 
     const { entities, extents } = drawingData;
 
-    // Fit to the real geometry; header extents are only a fallback.
-    const raw: WorldBounds = robustBounds(entities) ?? {
+    // Fit to the visible geometry (LibreCAD zoom-auto); header extents are only a fallback.
+    const raw: WorldBounds = visibleBounds(entities, layerVisibility) ?? {
       minX: extents.min[0],
       minY: extents.min[1],
       maxX: extents.max[0],
@@ -332,7 +364,7 @@ export default function DrawingViewer({
       const layer = entity.layer || '0';
       if (layerVisibility[layer] === false) continue;
 
-      const color = entity.color || DEFAULT_ENTITY_COLOR;
+      const color = displayColor(entity.color || DEFAULT_ENTITY_COLOR, BACKGROUND_COLOR);
 
       switch (entity.type) {
         case 'LINE':
@@ -374,11 +406,15 @@ export default function DrawingViewer({
             overlays.push(new fabric.Text(entity.content, {
               left: entity.x,
               top: transformY(entity.y),
-              fontSize: Math.max(1, entity.height || 2.5),
+              fontSize: Math.max(0.05, entity.height || 2.5),
               fill: color,
-              fontFamily: 'monospace',
+              fontFamily: TEXT_FONT_FAMILY,
+              // CAD rotation is counter-clockwise in Y-up space; the Y axis is flipped on screen.
+              angle: -(entity.rotation ?? 0),
               selectable: false, evented: false,
-              originX: 'center', originY: 'center', objectCaching: false,
+              originX: entity.origin_x ?? 'left',
+              originY: entity.origin_y ?? 'bottom',
+              objectCaching: false,
             }));
           }
           break;
