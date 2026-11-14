@@ -29,7 +29,7 @@ interface DrawingViewerProps {
 // ============================================================================
 
 /** Same as the renderer background (plan-service cad_render.BACKGROUND_COLOR). */
-const BACKGROUND_COLOR = '#1a1a2e';
+const BACKGROUND_COLOR = '#000000';
 const MAX_SCALE = 500;
 const MIN_SCALE = 1;
 const ZOOM_STEP = 1.3;

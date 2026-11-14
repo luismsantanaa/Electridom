@@ -39,7 +39,7 @@ from ezdxf.math import BoundingBox2d
 from app.services.dxf.parser import _build_metadata, aci_to_hex
 
 # Viewer background (must match the frontend DrawingViewer).
-BACKGROUND_COLOR = "#1a1a2e"
+BACKGROUND_COLOR = "#000000"
 # LibreCAD RS_Color::MinColorDistance (percent).
 MIN_COLOR_DISTANCE = 20
 # Grid cell size as a fraction of the drawing diagonal, used to group linework.
@@ -47,7 +47,7 @@ CELL_RATIO = 0.016
 # A group of linework joins the main drawing if it holds at least this share of points.
 MAIN_GROUP_RATIO = 0.10
 # Bump when the rendering rules change, so stale cache entries are not reused.
-RENDER_VERSION = "3"
+RENDER_VERSION = "4"
 CACHE_DIR = Path(tempfile.gettempdir()) / "calc-drawing-cache"
 
 
