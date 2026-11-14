@@ -128,3 +128,18 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
 # TernJS port file
 .tern-port
+
+# Local ML training artifacts (generated, not source)
+.venv-yolo/
+.engram/
+runs/
+weights/
+yolov8n.pt
+training_log.txt
+run_training.bat
+models/training/
+
+# Frontend E2E artifacts
+frontend/test-results/
+frontend/playwright-report/
+frontend/e2e/screenshots/
