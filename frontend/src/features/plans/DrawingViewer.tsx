@@ -85,21 +85,21 @@ interface WorldBounds {
 }
 
 /**
- * Bounds of the visible linework, ignoring the 0.5% most extreme coordinates on
- * each side. Entities on hidden layers are skipped. Text anchors are excluded:
- * stray labels far from the plan would shrink the drawing into a corner.
+ * Bounds of the main drawing: the largest group of nearby linework, plus any
+ * group that holds at least 10% of its points. Loose symbols far from the plan
+ * (for example stray blocks parked beside the sheets) form small separate
+ * groups and are left out of the initial fit. Entities on hidden layers are
+ * skipped, and text anchors are excluded.
  * Returns null when there is no linework to fit.
  */
 function visibleBounds(
   entities: DrawingEntity[],
   layerVisibility: Record<string, boolean>,
 ): WorldBounds | null {
-  const xs: number[] = [];
-  const ys: number[] = [];
+  const points: Array<[number, number]> = [];
   const add = (x: number | null | undefined, y: number | null | undefined) => {
     if (x == null || y == null || !Number.isFinite(x) || !Number.isFinite(y)) return;
-    xs.push(x);
-    ys.push(y);
+    points.push([x, y]);
   };
   for (const e of entities) {
     if (layerVisibility[e.layer || '0'] === false) continue;
@@ -108,19 +108,85 @@ function visibleBounds(
     add(e.cx, e.cy);
     for (const p of e.points ?? []) add(p[0], p[1]);
   }
-  if (xs.length < 2) return null;
+  if (points.length < 2) return null;
 
-  xs.sort((a, b) => a - b);
-  ys.sort((a, b) => a - b);
-  const at = (arr: number[], fraction: number) =>
-    arr[Math.min(arr.length - 1, Math.max(0, Math.floor(fraction * (arr.length - 1))))];
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const [x, y] of points) {
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y);
+  }
+  const diagonal = Math.hypot(maxX - minX, maxY - minY);
+  if (diagonal <= 0) return { minX, minY, maxX, maxY };
+
+  // Occupied grid cells, each with its point count.
+  const cell = diagonal * 0.016;
+  const counts = new Map<string, { i: number; j: number; n: number }>();
+  for (const [x, y] of points) {
+    const i = Math.floor((x - minX) / cell);
+    const j = Math.floor((y - minY) / cell);
+    const key = `${i},${j}`;
+    const entry = counts.get(key);
+    if (entry) entry.n += 1;
+    else counts.set(key, { i, j, n: 1 });
+  }
+
+  // Group touching cells (8-neighbourhood) with a flood fill.
+  const visited = new Set<string>();
+  const groups: Array<{ points: number; minI: number; maxI: number; minJ: number; maxJ: number }> = [];
+  for (const start of counts.values()) {
+    const startKey = `${start.i},${start.j}`;
+    if (visited.has(startKey)) continue;
+    const group = { points: 0, minI: start.i, maxI: start.i, minJ: start.j, maxJ: start.j };
+    const stack = [start];
+    visited.add(startKey);
+    while (stack.length > 0) {
+      const cur = stack.pop()!;
+      group.points += cur.n;
+      group.minI = Math.min(group.minI, cur.i);
+      group.maxI = Math.max(group.maxI, cur.i);
+      group.minJ = Math.min(group.minJ, cur.j);
+      group.maxJ = Math.max(group.maxJ, cur.j);
+      for (let di = -1; di <= 1; di++) {
+        for (let dj = -1; dj <= 1; dj++) {
+          const key = `${cur.i + di},${cur.j + dj}`;
+          const next = counts.get(key);
+          if (next && !visited.has(key)) {
+            visited.add(key);
+            stack.push(next);
+          }
+        }
+      }
+    }
+    groups.push(group);
+  }
+
+  groups.sort((a, b) => b.points - a.points);
+  const largest = groups[0].points;
+  const main = groups.filter((g) => g.points >= largest * 0.1);
+
+  let mainMinI = Infinity;
+  let mainMaxI = -Infinity;
+  let mainMinJ = Infinity;
+  let mainMaxJ = -Infinity;
+  for (const g of main) {
+    mainMinI = Math.min(mainMinI, g.minI);
+    mainMaxI = Math.max(mainMaxI, g.maxI);
+    mainMinJ = Math.min(mainMinJ, g.minJ);
+    mainMaxJ = Math.max(mainMaxJ, g.maxJ);
+  }
   return {
-    minX: at(xs, 0.005),
-    maxX: at(xs, 0.995),
-    minY: at(ys, 0.005),
-    maxY: at(ys, 0.995),
+    minX: minX + mainMinI * cell,
+    maxX: minX + (mainMaxI + 1) * cell,
+    minY: minY + mainMinJ * cell,
+    maxY: minY + (mainMaxJ + 1) * cell,
   };
 }
+
 /** Parse "#rrggbb" into RGB components. */
 function hexToRgb(hex: string): [number, number, number] {
   const value = parseInt(hex.replace('#', ''), 16);
