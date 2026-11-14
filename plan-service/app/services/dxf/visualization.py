@@ -21,25 +21,11 @@ from app.services.dxf.parser import (
     LineEntity,
     PolylineEntity,
     TextEntity,
+    aci_to_hex,
 )
 from app.services.pdf.vector_parser import PdfVectorParser
 
 logger = logging.getLogger(__name__)
-
-# DXF color index → hex color mapping (AutoCAD ACI palette, first 10 colors).
-_DXF_COLOR_MAP: dict[int, str] = {
-    0: "#000000",  # ByBlock
-    1: "#ff0000",  # Red
-    2: "#ffff00",  # Yellow
-    3: "#00ff00",  # Green
-    4: "#00ffff",  # Cyan
-    5: "#0000ff",  # Blue
-    6: "#ff00ff",  # Magenta
-    7: "#ffffff",  # White/Black
-    8: "#808080",  # Gray
-    9: "#c0c0c0",  # Light gray
-}
-
 
 @dataclass
 class DrawingLayer:
@@ -162,6 +148,7 @@ class DrawingInsert:
     scale_y: float = 1.0
     rotation: float = 0.0
     layer: str = "0"
+    color: str = "#ffffff"
 
 
 @dataclass
@@ -175,7 +162,7 @@ class DrawingDimension:
     def_x: float
     def_y: float
     layer: str = "0"
-    color: str = "#ffff00"
+    color: str = "#ffffff"
 
 
 @dataclass
@@ -193,23 +180,33 @@ class DrawingData:
     entity_count: int
 
 
-def _aci_color(index: int) -> str:
-    """Convert an AutoCAD Color Index (ACI) to a hex color string."""
-    return _DXF_COLOR_MAP.get(index % 10, "#ffffff")
+def _style_of(entity: Any, layer_colors: dict[str, str]) -> dict[str, Any]:
+    """Resolve the layer and display color of a parsed DXF entity.
 
-
-def _entity_color(entity: Any, layer_color: str = "#ffffff") -> str:
-    """Determine the display color for an entity.
-
-    Priority: entity color > layer color > default white.
+    ACI 0 (BYBLOCK) and 256 (BYLAYER) inherit the color of their layer.
     """
+    layer = str(getattr(entity, "layer", "0") or "0")
+    true_color = getattr(entity, "true_color", None)
+    if true_color is not None:
+        color = f"#{int(true_color):06x}"
+    else:
+        aci = int(getattr(entity, "color", 256))
+        if aci in (0, 256):
+            color = layer_colors.get(layer, "#ffffff")
+        else:
+            color = aci_to_hex(aci)
+    # Pure black is invisible on the dark viewer background; CAD draws it white.
+    if color == "#000000":
+        color = "#ffffff"
+    return {"layer": layer, "color": color}
+
+
+def _format_dimension_text(text: str) -> str:
+    """Format raw numeric dimension text (e.g. 3.4999999999999005) to two decimals."""
     try:
-        color_idx = getattr(entity, "color", None)
-        if color_idx is not None and color_idx != 7:  # 7 = BYLAYER
-            return _aci_color(color_idx)
-    except Exception:
-        pass
-    return layer_color
+        return f"{float(text):.2f}"
+    except ValueError:
+        return text
 
 
 def convert_dxf_to_drawing_data(entities: DxfEntities) -> DrawingData:
@@ -222,6 +219,7 @@ def convert_dxf_to_drawing_data(entities: DxfEntities) -> DrawingData:
         A DrawingData instance ready for JSON serialization.
     """
     drawing_entities: list[dict[str, Any]] = []
+    layer_colors = {str(layer["name"]): str(layer["color"]) for layer in entities.metadata.layers}
 
     # Lines
     for line in entities.lines:
@@ -233,6 +231,7 @@ def convert_dxf_to_drawing_data(entities: DxfEntities) -> DrawingData:
                     y1=line.start[1],
                     x2=line.end[0],
                     y2=line.end[1],
+                    **_style_of(line, layer_colors),
                 )
             )
         )
@@ -246,6 +245,7 @@ def convert_dxf_to_drawing_data(entities: DxfEntities) -> DrawingData:
                     type="POLYLINE",
                     points=points,
                     closed=poly.is_closed,
+                    **_style_of(poly, layer_colors),
                 )
             )
         )
@@ -261,6 +261,7 @@ def convert_dxf_to_drawing_data(entities: DxfEntities) -> DrawingData:
                     radius=arc.radius,
                     start_angle=arc.start_angle,
                     end_angle=arc.end_angle,
+                    **_style_of(arc, layer_colors),
                 )
             )
         )
@@ -275,6 +276,7 @@ def convert_dxf_to_drawing_data(entities: DxfEntities) -> DrawingData:
                     x=text.position[0],
                     y=text.position[1],
                     height=2.5,
+                    **_style_of(text, layer_colors),
                 )
             )
         )
@@ -285,11 +287,12 @@ def convert_dxf_to_drawing_data(entities: DxfEntities) -> DrawingData:
             asdict(
                 DrawingDimension(
                     type="DIMENSION",
-                    text=dim.measurement_text,
+                    text=_format_dimension_text(dim.measurement_text),
                     x=dim.position[0],
                     y=dim.position[1],
                     def_x=dim.def_point[0],
                     def_y=dim.def_point[1],
+                    **_style_of(dim, layer_colors),
                 )
             )
         )
@@ -305,6 +308,7 @@ def convert_dxf_to_drawing_data(entities: DxfEntities) -> DrawingData:
                     y=insert.insert_point[1],
                     scale_x=insert.scale,
                     scale_y=insert.scale,
+                    **_style_of(insert, layer_colors),
                 )
             )
         )
@@ -318,22 +322,19 @@ def convert_dxf_to_drawing_data(entities: DxfEntities) -> DrawingData:
                     cx=circle.center[0],
                     cy=circle.center[1],
                     radius=circle.radius,
+                    **_style_of(circle, layer_colors),
                 )
             )
         )
 
-    # Ellipses
+    # Ellipses: approximated as a polyline with 72 segments
     for ellipse in entities.ellipses:
-        # Approximate ellipse as a polyline with 72 segments
-        import math
-
         cx, cy = ellipse.center
         mx, my = ellipse.major_axis
         a = math.sqrt(mx * mx + my * my)  # semi-major axis length
         b = a * ellipse.ratio  # semi-minor axis length
         angle = math.atan2(my, mx)  # rotation angle
 
-        # Parametric ellipse points
         start = ellipse.start_param if abs(ellipse.start_param) > 1e-9 else 0.0
         end = ellipse.end_param if abs(ellipse.end_param - 2 * math.pi) > 1e-9 else 2 * math.pi
         segments = 72
@@ -341,10 +342,8 @@ def convert_dxf_to_drawing_data(entities: DxfEntities) -> DrawingData:
         points = []
         for i in range(segments + 1):
             t = start + i * step
-            # Point on unrotated ellipse
             ex = a * math.cos(t)
             ey = b * math.sin(t)
-            # Rotate and translate
             rx = cx + ex * math.cos(angle) - ey * math.sin(angle)
             ry = cy + ex * math.sin(angle) + ey * math.cos(angle)
             points.append([rx, ry])
@@ -355,17 +354,16 @@ def convert_dxf_to_drawing_data(entities: DxfEntities) -> DrawingData:
                     type="POLYLINE",
                     points=points,
                     closed=abs(end - start - 2 * math.pi) < 1e-6,
+                    **_style_of(ellipse, layer_colors),
                 )
             )
         )
 
-    # Splines — approximate with polyline segments
+    # Splines: fit points when available, otherwise approximate from control points
     for spline in entities.splines:
         if len(spline.fit_points) >= 2:
-            # Use fit points directly if available
             points = [[p[0], p[1]] for p in spline.fit_points]
         elif len(spline.control_points) >= 2:
-            # Approximate B-spline from control points (de Boor's algorithm simplified)
             points = _approximate_spline(
                 spline.control_points, spline.knots, spline.degree
             )
@@ -378,11 +376,12 @@ def convert_dxf_to_drawing_data(entities: DxfEntities) -> DrawingData:
                     type="POLYLINE",
                     points=points,
                     closed=False,
+                    **_style_of(spline, layer_colors),
                 )
             )
         )
 
-    # Hatches
+    # Hatches: boundary outlines only
     for hatch in entities.hatches:
         for boundary in hatch.boundaries:
             if len(boundary) >= 3:
@@ -393,11 +392,10 @@ def convert_dxf_to_drawing_data(entities: DxfEntities) -> DrawingData:
                             type="POLYLINE",
                             points=points,
                             closed=True,
-                            color="#333333" if hatch.solid else "#ffffff",
+                            **_style_of(hatch, layer_colors),
                         )
                     )
                 )
-
     # Build extents
     extents_min = list(entities.metadata.extents_min)
     extents_max = list(entities.metadata.extents_max)
@@ -432,7 +430,6 @@ def convert_dxf_to_drawing_data(entities: DxfEntities) -> DrawingData:
                 circle.center[1] + circle.radius,
             ])
         for ellipse in entities.ellipses:
-            import math
 
             a = math.sqrt(
                 ellipse.major_axis[0] ** 2 + ellipse.major_axis[1] ** 2

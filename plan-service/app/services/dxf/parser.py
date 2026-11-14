@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import logging
 import math
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 import ezdxf
+from ezdxf.colors import aci2rgb
 from ezdxf.tools.text import plain_mtext
 
 logger = logging.getLogger(__name__)
@@ -56,6 +58,9 @@ _UNIT_NAME = {
 @dataclass
 class PolylineEntity:
     """A lightweight polyline entity."""
+    layer: str = field(default="0", kw_only=True)
+    color: int = field(default=256, kw_only=True)  # raw ACI index; 256 = BYLAYER
+    true_color: int | None = field(default=None, kw_only=True)  # explicit RGB, wins over ACI
 
     points: list[tuple[float, float]]
     is_closed: bool
@@ -65,6 +70,9 @@ class PolylineEntity:
 @dataclass
 class LineEntity:
     """A straight line segment."""
+    layer: str = field(default="0", kw_only=True)
+    color: int = field(default=256, kw_only=True)  # raw ACI index; 256 = BYLAYER
+    true_color: int | None = field(default=None, kw_only=True)  # explicit RGB, wins over ACI
 
     start: tuple[float, float]
     end: tuple[float, float]
@@ -73,6 +81,9 @@ class LineEntity:
 @dataclass
 class ArcEntity:
     """A circular arc."""
+    layer: str = field(default="0", kw_only=True)
+    color: int = field(default=256, kw_only=True)  # raw ACI index; 256 = BYLAYER
+    true_color: int | None = field(default=None, kw_only=True)  # explicit RGB, wins over ACI
 
     center: tuple[float, float]
     radius: float
@@ -83,6 +94,9 @@ class ArcEntity:
 @dataclass
 class TextEntity:
     """A text label."""
+    layer: str = field(default="0", kw_only=True)
+    color: int = field(default=256, kw_only=True)  # raw ACI index; 256 = BYLAYER
+    true_color: int | None = field(default=None, kw_only=True)  # explicit RGB, wins over ACI
 
     content: str
     position: tuple[float, float]
@@ -92,6 +106,9 @@ class TextEntity:
 @dataclass
 class DimensionEntity:
     """A dimension annotation."""
+    layer: str = field(default="0", kw_only=True)
+    color: int = field(default=256, kw_only=True)  # raw ACI index; 256 = BYLAYER
+    true_color: int | None = field(default=None, kw_only=True)  # explicit RGB, wins over ACI
 
     measurement_text: str
     position: tuple[float, float]
@@ -101,6 +118,9 @@ class DimensionEntity:
 @dataclass
 class InsertEntity:
     """A block insert reference."""
+    layer: str = field(default="0", kw_only=True)
+    color: int = field(default=256, kw_only=True)  # raw ACI index; 256 = BYLAYER
+    true_color: int | None = field(default=None, kw_only=True)  # explicit RGB, wins over ACI
 
     name: str
     insert_point: tuple[float, float]
@@ -110,6 +130,9 @@ class InsertEntity:
 @dataclass
 class CircleEntity:
     """A circle."""
+    layer: str = field(default="0", kw_only=True)
+    color: int = field(default=256, kw_only=True)  # raw ACI index; 256 = BYLAYER
+    true_color: int | None = field(default=None, kw_only=True)  # explicit RGB, wins over ACI
 
     center: tuple[float, float]
     radius: float
@@ -118,6 +141,9 @@ class CircleEntity:
 @dataclass
 class EllipseEntity:
     """An ellipse."""
+    layer: str = field(default="0", kw_only=True)
+    color: int = field(default=256, kw_only=True)  # raw ACI index; 256 = BYLAYER
+    true_color: int | None = field(default=None, kw_only=True)  # explicit RGB, wins over ACI
 
     center: tuple[float, float]
     major_axis: tuple[float, float]
@@ -129,6 +155,9 @@ class EllipseEntity:
 @dataclass
 class SplineEntity:
     """A B-spline curve."""
+    layer: str = field(default="0", kw_only=True)
+    color: int = field(default=256, kw_only=True)  # raw ACI index; 256 = BYLAYER
+    true_color: int | None = field(default=None, kw_only=True)  # explicit RGB, wins over ACI
 
     control_points: list[tuple[float, float]]
     knots: list[float]
@@ -139,6 +168,9 @@ class SplineEntity:
 @dataclass
 class HatchEntity:
     """A hatch boundary."""
+    layer: str = field(default="0", kw_only=True)
+    color: int = field(default=256, kw_only=True)  # raw ACI index; 256 = BYLAYER
+    true_color: int | None = field(default=None, kw_only=True)  # explicit RGB, wins over ACI
 
     boundaries: list[list[tuple[float, float]]]
     pattern_name: str
@@ -195,6 +227,7 @@ def _extract_polyline(entity: Any) -> PolylineEntity | None:
         has_arc = any(abs(pt[4]) > 1e-9 for pt in entity.get_points(format="xyseb"))
         is_closed = entity.closed if hasattr(entity, "closed") else False
         return PolylineEntity(
+            **_style(entity),
             points=points,
             is_closed=is_closed,
             has_arc=has_arc,
@@ -208,6 +241,7 @@ def _extract_line(entity: Any) -> LineEntity | None:
     """Extract a LineEntity from a LINE entity."""
     try:
         return LineEntity(
+            **_style(entity),
             start=_point_2d(entity.dxf.start),
             end=_point_2d(entity.dxf.end),
         )
@@ -220,6 +254,7 @@ def _extract_arc(entity: Any) -> ArcEntity | None:
     """Extract an ArcEntity from an ARC entity."""
     try:
         return ArcEntity(
+            **_style(entity),
             center=_point_2d(entity.dxf.center),
             radius=float(entity.dxf.radius),
             start_angle=float(entity.dxf.start_angle),
@@ -235,6 +270,7 @@ def _extract_text(entity: Any) -> TextEntity | None:
     try:
         if entity.dxftype() == "TEXT":
             return TextEntity(
+            **_style(entity),
                 content=str(entity.dxf.text),
                 position=_point_2d(entity.dxf.insert),
                 text_type="TEXT",
@@ -242,6 +278,7 @@ def _extract_text(entity: Any) -> TextEntity | None:
         if entity.dxftype() == "MTEXT":
             raw = str(getattr(entity, "text", ""))
             return TextEntity(
+            **_style(entity),
                 content=str(plain_mtext(raw)),
                 position=_point_2d(entity.dxf.insert),
                 text_type="MTEXT",
@@ -265,6 +302,7 @@ def _extract_dimension(entity: Any) -> DimensionEntity | None:
         position = _point_2d(entity.dxf.text_midpoint)
         def_point = _point_2d(entity.dxf.defpoint)
         return DimensionEntity(
+            **_style(entity),
             measurement_text=text,
             position=position,
             def_point=def_point,
@@ -282,6 +320,7 @@ def _extract_insert(entity: Any) -> InsertEntity | None:
         # Use absolute values for scale (negative scales flip the block, which is valid)
         scale = math.sqrt(abs(xscale) * abs(yscale))
         return InsertEntity(
+            **_style(entity),
             name=str(entity.dxf.name),
             insert_point=_point_2d(entity.dxf.insert),
             scale=scale,
@@ -295,6 +334,7 @@ def _extract_circle(entity: Any) -> CircleEntity | None:
     """Extract a CircleEntity from a CIRCLE entity."""
     try:
         return CircleEntity(
+            **_style(entity),
             center=_point_2d(entity.dxf.center),
             radius=float(entity.dxf.radius),
         )
@@ -308,6 +348,7 @@ def _extract_ellipse(entity: Any) -> EllipseEntity | None:
     try:
         major = entity.dxf.major_axis
         return EllipseEntity(
+            **_style(entity),
             center=_point_2d(entity.dxf.center),
             major_axis=(float(major[0]), float(major[1])),
             ratio=float(entity.dxf.ratio),
@@ -326,6 +367,7 @@ def _extract_spline(entity: Any) -> SplineEntity | None:
         knots = [float(k) for k in entity.knots]
         fit_points = [_point_2d(p) for p in entity.fit_points] if entity.fit_points else []
         return SplineEntity(
+            **_style(entity),
             control_points=control_points,
             knots=knots,
             degree=int(entity.dxf.degree),
@@ -371,6 +413,7 @@ def _extract_hatch(entity: Any) -> HatchEntity | None:
         solid = bool(getattr(entity, "solid_fill", False))
 
         return HatchEntity(
+            **_style(entity),
             boundaries=boundaries,
             pattern_name=pattern_name,
             solid=solid,
@@ -431,7 +474,7 @@ def _extract_layers(doc: Any) -> list[dict[str, Any]]:
         for layer in doc.layers:
             color_idx = getattr(layer.dxf, "color", 7)
             # Convert ACI color index to hex
-            color_hex = _ACI_TO_HEX.get(color_idx % 256, "#ffffff")
+            color_hex = aci_to_hex(color_idx)
             layers.append({
                 "name": str(layer.dxf.name),
                 "color": color_hex,
@@ -442,20 +485,27 @@ def _extract_layers(doc: Any) -> list[dict[str, Any]]:
     return layers
 
 
-# AutoCAD Color Index to hex (first 10 + common colors)
-_ACI_TO_HEX: dict[int, str] = {
-    0: "#000000",
-    1: "#ff0000",
-    2: "#ffff00",
-    3: "#00ff00",
-    4: "#00ffff",
-    5: "#0000ff",
-    6: "#ff00ff",
-    7: "#ffffff",
-    8: "#808080",
-    9: "#c0c0c0",
-}
+def _style(entity: Any) -> dict[str, Any]:
+    """Return the layer name and raw ACI color index of a DXF entity."""
+    try:
+        return {
+            "layer": str(entity.dxf.get("layer", "0")),
+            "color": int(entity.dxf.get("color", 256)),
+            "true_color": (int(entity.dxf.get("true_color")) if entity.dxf.get("true_color") is not None else None),
+        }
+    except Exception:  # noqa: BLE001
+        return {"layer": "0", "color": 256, "true_color": None}
 
+
+def aci_to_hex(index: int | None) -> str:
+    """Convert an AutoCAD Color Index to hex using the full ACI palette.
+
+    Index 0 (BYBLOCK), 256 (BYLAYER) and missing values map to white.
+    """
+    if index is None or index <= 0 or index >= 256:
+        return "#ffffff"
+    rgb = aci2rgb(index)
+    return f"#{rgb.r:02x}{rgb.g:02x}{rgb.b:02x}"
 
 def detect_scale(entities: DxfEntities) -> float:
     """Detect the drawing scale factor to convert geometry to meters.
@@ -564,6 +614,34 @@ def _read_document(path: Path) -> Any:
     return ezdxf.readfile(str(path))
 
 
+_MAX_BLOCK_DEPTH = 8
+
+
+def _iter_drawable(entities: Iterable[Any], depth: int = 0) -> Iterator[Any]:
+    """Yield drawable entities, replacing each INSERT with its block contents.
+
+    CAD draws a block reference through its definition (page frames, walls,
+    furniture). The INSERT itself is only a reference, so its contents are
+    expanded with ezdxf's ``virtual_entities()``, which returns them already
+    transformed to WCS. Nested references are expanded up to a fixed depth.
+    """
+    for entity in entities:
+        if entity.dxftype() == "INSERT":
+            if depth >= _MAX_BLOCK_DEPTH:
+                continue
+            try:
+                yield from _iter_drawable(entity.virtual_entities(), depth + 1)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("Skipping block reference %s: %s", entity.dxf.name, exc)
+            continue
+        yield entity
+
+
+def _of_type(entities: list[Any], *names: str) -> list[Any]:
+    """Return the entities whose DXF type is one of ``names``."""
+    return [entity for entity in entities if entity.dxftype() in names]
+
+
 class DxfParser:
     """Parses DXF files and extracts relevant entities."""
 
@@ -581,66 +659,60 @@ class DxfParser:
             raise FileNotFoundError(f"DXF file not found: {file_path}")
 
         doc = _read_document(path)
-        msp = doc.modelspace()
+        drawables = list(_iter_drawable(doc.modelspace()))
 
         entities = DxfEntities(metadata=_build_metadata(doc))
 
         # LWPOLYLINE / POLYLINE
-        for entity in msp.query("LWPOLYLINE POLYLINE"):
+        for entity in _of_type(drawables, "LWPOLYLINE", "POLYLINE"):
             poly = _extract_polyline(entity)
             if poly:
                 entities.polylines.append(poly)
 
         # LINE
-        for entity in msp.query("LINE"):
+        for entity in _of_type(drawables, "LINE"):
             line = _extract_line(entity)
             if line:
                 entities.lines.append(line)
 
         # ARC
-        for entity in msp.query("ARC"):
+        for entity in _of_type(drawables, "ARC"):
             arc = _extract_arc(entity)
             if arc:
                 entities.arcs.append(arc)
 
         # TEXT / MTEXT
-        for entity in msp.query("TEXT MTEXT"):
+        for entity in _of_type(drawables, "TEXT", "MTEXT"):
             text = _extract_text(entity)
             if text:
                 entities.texts.append(text)
 
         # DIMENSION
-        for entity in msp.query("DIMENSION"):
+        for entity in _of_type(drawables, "DIMENSION"):
             dimension = _extract_dimension(entity)
             if dimension:
                 entities.dimensions.append(dimension)
 
-        # INSERT (block references)
-        for entity in msp.query("INSERT"):
-            insert = _extract_insert(entity)
-            if insert:
-                entities.blocks.append(insert)
-
         # CIRCLE
-        for entity in msp.query("CIRCLE"):
+        for entity in _of_type(drawables, "CIRCLE"):
             circle = _extract_circle(entity)
             if circle:
                 entities.circles.append(circle)
 
         # ELLIPSE
-        for entity in msp.query("ELLIPSE"):
+        for entity in _of_type(drawables, "ELLIPSE"):
             ellipse = _extract_ellipse(entity)
             if ellipse:
                 entities.ellipses.append(ellipse)
 
         # SPLINE
-        for entity in msp.query("SPLINE"):
+        for entity in _of_type(drawables, "SPLINE"):
             spline = _extract_spline(entity)
             if spline:
                 entities.splines.append(spline)
 
         # HATCH
-        for entity in msp.query("HATCH"):
+        for entity in _of_type(drawables, "HATCH"):
             hatch = _extract_hatch(entity)
             if hatch:
                 entities.hatches.append(hatch)
@@ -661,7 +733,7 @@ class DxfParser:
             "INSERT",
         }
         unsupported = set()
-        for entity in msp:
+        for entity in drawables:
             name = entity.dxftype()
             if name not in supported:
                 unsupported.add(name)
