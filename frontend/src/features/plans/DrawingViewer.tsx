@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { plansApi } from '@shared/api/plans.api';
-import type { DrawingData, DetectedSpace } from '@shared/types/plan.types';
+import type { DrawingData, DrawingEntity, DetectedSpace } from '@shared/types/plan.types';
 import { SPACE_TYPE_COLORS, SPACE_TYPE_LABELS } from '@shared/types/plan.types';
 
 // ============================================================================
@@ -50,6 +50,8 @@ const MIN_ZOOM_RATIO = 0.05;
 const MAX_ZOOM_RATIO = 500;
 const BACKGROUND_COLOR = '#1a1a2e';
 const DEFAULT_ENTITY_COLOR = '#e0e0e0';
+const CIRCLE_SEGMENTS = 96;
+const ARC_SEGMENTS = 64;
 
 // ============================================================================
 // LibreCAD-style Coordinate Transformation
@@ -72,6 +74,47 @@ const DEFAULT_ENTITY_COLOR = '#e0e0e0';
 // DrawingViewer Component
 // ============================================================================
 
+interface WorldBounds {
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+}
+
+/**
+ * Bounds of the actual geometry, ignoring the 0.5% most extreme coordinates
+ * on each side. DXF header extents often include stray entities far from the
+ * drawing, which would otherwise shrink the plan into a corner of the viewport.
+ */
+function robustBounds(entities: DrawingEntity[]): WorldBounds | null {
+  const xs: number[] = [];
+  const ys: number[] = [];
+  const add = (x: number | null | undefined, y: number | null | undefined) => {
+    if (x != null && y != null && Number.isFinite(x) && Number.isFinite(y)) {
+      xs.push(x);
+      ys.push(y);
+    }
+  };
+  for (const e of entities) {
+    // Linework only: text and dimension anchors can sit far outside the plan.
+    add(e.x1, e.y1);
+    add(e.x2, e.y2);
+    add(e.cx, e.cy);
+    for (const p of e.points ?? []) add(p[0], p[1]);
+  }
+  if (xs.length < 2) return null;
+
+  xs.sort((a, b) => a - b);
+  ys.sort((a, b) => a - b);
+  const at = (arr: number[], fraction: number) =>
+    arr[Math.min(arr.length - 1, Math.max(0, Math.floor(fraction * (arr.length - 1))))];
+  return {
+    minX: at(xs, 0.005),
+    maxX: at(xs, 0.995),
+    minY: at(ys, 0.005),
+    maxY: at(ys, 0.995),
+  };
+}
 export default function DrawingViewer({
   data: propData,
   planId,
@@ -223,14 +266,65 @@ export default function DrawingViewer({
 
     const { entities, extents } = drawingData;
 
-    // Calculate bounds with Y-flip applied
-    const minY = flipY ? -extents.max[1] : extents.min[1];
-    const maxY = flipY ? -extents.min[1] : extents.max[1];
-    boundsRef.current = {
+    // Fit to the real geometry; header extents are only a fallback.
+    const raw: WorldBounds = robustBounds(entities) ?? {
       minX: extents.min[0],
-      minY,
+      minY: extents.min[1],
       maxX: extents.max[0],
+      maxY: extents.max[1],
+    };
+
+    // Calculate bounds with Y-flip applied
+    const minY = flipY ? -raw.maxY : raw.minY;
+    const maxY = flipY ? -raw.minY : raw.maxY;
+    boundsRef.current = {
+      minX: raw.minX,
+      minY,
+      maxX: raw.maxX,
       maxY,
+    };
+
+    // Linework is batched into one fabric.Path per color. One canvas object per
+    // entity (about 15k in large plans) makes Fabric unresponsive; batching keeps
+    // the scene interactive while strokes stay 1px at every zoom level.
+    const strokeBatches = new Map<string, string[]>();
+    const overlays: fabric.Text[] = [];
+
+    const addSegment = (color: string, segment: string) => {
+      if (!segment) return;
+      const list = strokeBatches.get(color);
+      if (list) {
+        list.push(segment);
+      } else {
+        strokeBatches.set(color, [segment]);
+      }
+    };
+
+    const pathSegment = (points: number[][], closed: boolean) => {
+      if (points.length < 2) return '';
+      let d = `M ${points[0][0]} ${transformY(points[0][1])}`;
+      for (let i = 1; i < points.length; i++) {
+        d += ` L ${points[i][0]} ${transformY(points[i][1])}`;
+      }
+      return closed ? `${d} Z` : d;
+    };
+
+    const sampleArc = (
+      cx: number,
+      cy: number,
+      radius: number,
+      startDeg: number,
+      endDeg: number,
+      steps: number,
+    ) => {
+      const start = (startDeg * Math.PI) / 180;
+      const end = (endDeg * Math.PI) / 180;
+      const points: number[][] = [];
+      for (let i = 0; i <= steps; i++) {
+        const angle = start + ((end - start) * i) / steps;
+        points.push([cx + radius * Math.cos(angle), cy + radius * Math.sin(angle)]);
+      }
+      return points;
     };
 
     // Render each entity
@@ -243,139 +337,85 @@ export default function DrawingViewer({
       switch (entity.type) {
         case 'LINE':
           if (entity.x1 != null && entity.y1 != null && entity.x2 != null && entity.y2 != null) {
-            canvas.add(new fabric.Line(
-              [entity.x1, transformY(entity.y1), entity.x2, transformY(entity.y2)],
-              { stroke: color, strokeWidth: 1, strokeUniform: true, selectable: false, evented: false },
-            ));
+            addSegment(color, pathSegment([[entity.x1, entity.y1], [entity.x2, entity.y2]], false));
           }
           break;
 
         case 'POLYLINE':
           if (entity.points && entity.points.length >= 2) {
-            const pts = entity.points.map((p) => new fabric.Point(p[0], transformY(p[1])));
-            if (entity.closed && pts.length >= 3) {
-              canvas.add(new fabric.Polygon(pts, {
-                fill: 'transparent', stroke: color, strokeWidth: 1, strokeUniform: true,
-                selectable: false, evented: false,
-              }));
-            } else {
-              for (let i = 0; i < pts.length - 1; i++) {
-                canvas.add(new fabric.Line(
-                  [pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y],
-                  { stroke: color, strokeWidth: 1, strokeUniform: true, selectable: false, evented: false },
-                ));
-              }
-            }
+            addSegment(color, pathSegment(entity.points, Boolean(entity.closed) && entity.points.length >= 3));
           }
           break;
 
         case 'CIRCLE':
           if (entity.cx != null && entity.cy != null && entity.radius != null) {
-            canvas.add(new fabric.Circle({
-              left: entity.cx - entity.radius,
-              top: transformY(entity.cy) - entity.radius,
-              radius: entity.radius,
-              fill: 'transparent', stroke: color, strokeWidth: 1, strokeUniform: true,
-              selectable: false, evented: false,
-            }));
+            addSegment(
+              color,
+              pathSegment(sampleArc(entity.cx, entity.cy, entity.radius, 0, 360, CIRCLE_SEGMENTS), true),
+            );
           }
           break;
 
         case 'ARC':
           if (entity.cx != null && entity.cy != null && entity.radius != null &&
               entity.start_angle != null && entity.end_angle != null) {
-            const startRad = (entity.start_angle * Math.PI) / 180;
-            const endRad = (entity.end_angle * Math.PI) / 180;
-            const segments = 64;
-            const angleStep = (endRad - startRad) / segments;
-            const arcPoints: fabric.Point[] = [];
-
-            for (let i = 0; i <= segments; i++) {
-              const angle = startRad + i * angleStep;
-              arcPoints.push(new fabric.Point(
-                entity.cx + entity.radius * Math.cos(angle),
-                transformY(entity.cy + entity.radius * Math.sin(angle)),
-              ));
-            }
-
-            for (let i = 0; i < arcPoints.length - 1; i++) {
-              canvas.add(new fabric.Line(
-                [arcPoints[i].x, arcPoints[i].y, arcPoints[i + 1].x, arcPoints[i + 1].y],
-                { stroke: color, strokeWidth: 1, strokeUniform: true, selectable: false, evented: false },
-              ));
-            }
-          }
-          break;
-
-        case 'ELLIPSE':
-          if (entity.cx != null && entity.cy != null && entity.rx != null && entity.ry != null) {
-            canvas.add(new fabric.Ellipse({
-              left: entity.cx - entity.rx,
-              top: transformY(entity.cy) - entity.ry,
-              rx: entity.rx, ry: entity.ry,
-              angle: entity.rotation || 0,
-              fill: 'transparent', stroke: color, strokeWidth: 1, strokeUniform: true,
-              selectable: false, evented: false,
-            }));
+            addSegment(
+              color,
+              pathSegment(
+                sampleArc(entity.cx, entity.cy, entity.radius, entity.start_angle, entity.end_angle, ARC_SEGMENTS),
+                false,
+              ),
+            );
           }
           break;
 
         case 'TEXT':
           if (entity.content && entity.x != null && entity.y != null) {
-            canvas.add(new fabric.Text(entity.content, {
+            overlays.push(new fabric.Text(entity.content, {
               left: entity.x,
               top: transformY(entity.y),
               fontSize: Math.max(1, entity.height || 2.5),
               fill: color,
               fontFamily: 'monospace',
               selectable: false, evented: false,
-              originX: 'center', originY: 'center',
-              // Flip text vertically if Y is flipped (so it reads correctly)
-              scaleY: flipY ? -1 : 1,
+              originX: 'center', originY: 'center', objectCaching: false,
             }));
           }
           break;
 
         case 'DIMENSION':
-          if (entity.text && entity.x != null && entity.y != null &&
-              entity.def_x != null && entity.def_y != null) {
-            // Dimension line
-            canvas.add(new fabric.Line(
-              [entity.def_x, transformY(entity.def_y), entity.x, transformY(entity.y)],
-              { stroke: color || '#ffff00', strokeWidth: 1, strokeUniform: true, strokeDashArray: [2, 2],
-                selectable: false, evented: false },
-            ));
-            // Dimension text
-            canvas.add(new fabric.Text(entity.text, {
-              left: entity.x, top: transformY(entity.y),
-              fontSize: Math.max(1.5, (entity.height || 2.5) * 0.8),
-              fill: color || '#ffff00', fontFamily: 'monospace',
-              selectable: false, evented: false,
-              originX: 'center', originY: 'center',
-              scaleY: flipY ? -1 : 1,
-            }));
+          if (entity.def_x != null && entity.def_y != null && entity.x != null && entity.y != null) {
+            addSegment(color, pathSegment([[entity.def_x, entity.def_y], [entity.x, entity.y]], false));
           }
-          break;
-
-        case 'INSERT':
-          if (entity.x != null && entity.y != null) {
-            canvas.add(new fabric.Circle({
-              left: entity.x - 0.5, top: transformY(entity.y) - 0.5,
-              radius: 0.5, fill: 'transparent', stroke: '#ff6600', strokeWidth: 1, strokeUniform: true,
+          if (entity.text && entity.x != null && entity.y != null) {
+            overlays.push(new fabric.Text(entity.text, {
+              left: entity.x,
+              top: transformY(entity.y),
+              fontSize: Math.max(1.5, (entity.height || 2.5) * 0.8),
+              fill: color || '#ffff00',
+              fontFamily: 'monospace',
               selectable: false, evented: false,
+              originX: 'center', originY: 'center', objectCaching: false,
             }));
-            if (entity.name) {
-              canvas.add(new fabric.Text(entity.name, {
-                left: entity.x, top: transformY(entity.y) - 1.5,
-                fontSize: 1.2, fill: '#ff6600', fontFamily: 'monospace',
-                selectable: false, evented: false,
-                originX: 'center', originY: 'bottom',
-                scaleY: flipY ? -1 : 1,
-              }));
-            }
           }
           break;
       }
+    }
+
+    // One Path per color, then text on top so labels stay readable.
+    strokeBatches.forEach((segments, color) => {
+      canvas.add(new fabric.Path(segments.join(' '), {
+        fill: 'transparent',
+        stroke: color,
+        strokeWidth: 1,
+        strokeUniform: true,
+        selectable: false,
+        evented: false,
+        objectCaching: false,
+      }));
+    });
+    if (overlays.length > 0) {
+      canvas.add(...overlays);
     }
 
     // Render detected spaces overlay
@@ -388,7 +428,7 @@ export default function DrawingViewer({
 
         const polygon = new fabric.Polygon(points, {
           fill: color, opacity: 0.35, stroke: color, strokeWidth: 1.5,
-          strokeUniform: true, selectable: false, hoverCursor: 'pointer', evented: true,
+          strokeUniform: true, objectCaching: false, selectable: false, hoverCursor: 'pointer', evented: true,
         });
 
         (polygon as fabric.Polygon & { data?: { isSpace: boolean; space: DetectedSpace } }).data = {
@@ -414,9 +454,8 @@ export default function DrawingViewer({
             left: centroidX, top: centroidY,
             fontSize: 3, fill: '#ffffff', fontFamily: 'sans-serif', fontWeight: 'bold',
             selectable: false, evented: false,
-            originX: 'center', originY: 'center',
+            originX: 'center', originY: 'center', objectCaching: false,
             shadow: new fabric.Shadow({ color: '#000000', blur: 2, offsetX: 0, offsetY: 0 }),
-            scaleY: flipY ? -1 : 1,
           },
         ));
       }
