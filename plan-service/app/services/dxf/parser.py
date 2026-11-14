@@ -108,6 +108,44 @@ class InsertEntity:
 
 
 @dataclass
+class CircleEntity:
+    """A circle."""
+
+    center: tuple[float, float]
+    radius: float
+
+
+@dataclass
+class EllipseEntity:
+    """An ellipse."""
+
+    center: tuple[float, float]
+    major_axis: tuple[float, float]
+    ratio: float
+    start_param: float
+    end_param: float
+
+
+@dataclass
+class SplineEntity:
+    """A B-spline curve."""
+
+    control_points: list[tuple[float, float]]
+    knots: list[float]
+    degree: int
+    fit_points: list[tuple[float, float]]
+
+
+@dataclass
+class HatchEntity:
+    """A hatch boundary."""
+
+    boundaries: list[list[tuple[float, float]]]
+    pattern_name: str
+    solid: bool
+
+
+@dataclass
 class DxfMetadata:
     """High-level metadata extracted from a DXF file."""
 
@@ -115,6 +153,7 @@ class DxfMetadata:
     units: str
     extents_min: tuple[float, float]
     extents_max: tuple[float, float]
+    layers: list[dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass
@@ -124,6 +163,10 @@ class DxfEntities:
     polylines: list[PolylineEntity] = field(default_factory=list)
     lines: list[LineEntity] = field(default_factory=list)
     arcs: list[ArcEntity] = field(default_factory=list)
+    circles: list[CircleEntity] = field(default_factory=list)
+    ellipses: list[EllipseEntity] = field(default_factory=list)
+    splines: list[SplineEntity] = field(default_factory=list)
+    hatches: list[HatchEntity] = field(default_factory=list)
     texts: list[TextEntity] = field(default_factory=list)
     dimensions: list[DimensionEntity] = field(default_factory=list)
     blocks: list[InsertEntity] = field(default_factory=list)
@@ -236,7 +279,8 @@ def _extract_insert(entity: Any) -> InsertEntity | None:
     try:
         xscale = float(getattr(entity.dxf, "xscale", 1.0) or 1.0)
         yscale = float(getattr(entity.dxf, "yscale", 1.0) or 1.0)
-        scale = math.sqrt(xscale * yscale)
+        # Use absolute values for scale (negative scales flip the block, which is valid)
+        scale = math.sqrt(abs(xscale) * abs(yscale))
         return InsertEntity(
             name=str(entity.dxf.name),
             insert_point=_point_2d(entity.dxf.insert),
@@ -244,6 +288,95 @@ def _extract_insert(entity: Any) -> InsertEntity | None:
         )
     except Exception as exc:  # noqa: BLE001
         logger.warning("Skipping corrupt INSERT entity: %s", exc)
+        return None
+
+
+def _extract_circle(entity: Any) -> CircleEntity | None:
+    """Extract a CircleEntity from a CIRCLE entity."""
+    try:
+        return CircleEntity(
+            center=_point_2d(entity.dxf.center),
+            radius=float(entity.dxf.radius),
+        )
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Skipping corrupt CIRCLE entity: %s", exc)
+        return None
+
+
+def _extract_ellipse(entity: Any) -> EllipseEntity | None:
+    """Extract an EllipseEntity from an ELLIPSE entity."""
+    try:
+        major = entity.dxf.major_axis
+        return EllipseEntity(
+            center=_point_2d(entity.dxf.center),
+            major_axis=(float(major[0]), float(major[1])),
+            ratio=float(entity.dxf.ratio),
+            start_param=float(entity.dxf.start_param),
+            end_param=float(entity.dxf.end_param),
+        )
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Skipping corrupt ELLIPSE entity: %s", exc)
+        return None
+
+
+def _extract_spline(entity: Any) -> SplineEntity | None:
+    """Extract a SplineEntity from a SPLINE entity."""
+    try:
+        control_points = [_point_2d(p) for p in entity.control_points]
+        knots = [float(k) for k in entity.knots]
+        fit_points = [_point_2d(p) for p in entity.fit_points] if entity.fit_points else []
+        return SplineEntity(
+            control_points=control_points,
+            knots=knots,
+            degree=int(entity.dxf.degree),
+            fit_points=fit_points,
+        )
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Skipping corrupt SPLINE entity: %s", exc)
+        return None
+
+
+def _extract_hatch(entity: Any) -> HatchEntity | None:
+    """Extract a HatchEntity from a HATCH entity."""
+    try:
+        boundaries = []
+        for path in entity.paths:
+            boundary_points = []
+            # Try vertices first (PolylinePath)
+            if hasattr(path, 'vertices'):
+                for vertex in path.vertices:
+                    boundary_points.append((float(vertex[0]), float(vertex[1])))
+            # EdgePath has edges (lines, arcs, ellipses, splines)
+            elif hasattr(path, 'edges'):
+                for edge in path.edges:
+                    if hasattr(edge, 'start') and hasattr(edge, 'end'):
+                        # Line edge
+                        boundary_points.append((float(edge.start[0]), float(edge.start[1])))
+                        boundary_points.append((float(edge.end[0]), float(edge.end[1])))
+                    elif hasattr(edge, 'center'):
+                        # Arc/ellipse edge — approximate with points
+                        import math as _math
+                        cx, cy = float(edge.center[0]), float(edge.center[1])
+                        r = float(getattr(edge, 'radius', 0))
+                        if r > 0:
+                            start_a = float(getattr(edge, 'start_angle', 0))
+                            end_a = float(getattr(edge, 'end_angle', 360))
+                            for i in range(13):
+                                angle = _math.radians(start_a + (end_a - start_a) * i / 12)
+                                boundary_points.append((cx + r * _math.cos(angle), cy + r * _math.sin(angle)))
+            if boundary_points:
+                boundaries.append(boundary_points)
+
+        pattern_name = str(getattr(entity.dxf, "pattern_name", "SOLID"))
+        solid = bool(getattr(entity, "solid_fill", False))
+
+        return HatchEntity(
+            boundaries=boundaries,
+            pattern_name=pattern_name,
+            solid=solid,
+        )
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Skipping corrupt HATCH entity: %s", exc)
         return None
 
 
@@ -287,7 +420,41 @@ def _build_metadata(doc: ezdxf.document.Drawing) -> DxfMetadata:
         units=units_name,
         extents_min=extents_min,
         extents_max=extents_max,
+        layers=_extract_layers(doc),
     )
+
+
+def _extract_layers(doc: Any) -> list[dict[str, Any]]:
+    """Extract layer definitions from the DXF document."""
+    layers = []
+    try:
+        for layer in doc.layers:
+            color_idx = getattr(layer.dxf, "color", 7)
+            # Convert ACI color index to hex
+            color_hex = _ACI_TO_HEX.get(color_idx % 256, "#ffffff")
+            layers.append({
+                "name": str(layer.dxf.name),
+                "color": color_hex,
+                "visible": not layer.is_off(),
+            })
+    except Exception:  # noqa: BLE001
+        pass
+    return layers
+
+
+# AutoCAD Color Index to hex (first 10 + common colors)
+_ACI_TO_HEX: dict[int, str] = {
+    0: "#000000",
+    1: "#ff0000",
+    2: "#ffff00",
+    3: "#00ff00",
+    4: "#00ffff",
+    5: "#0000ff",
+    6: "#ff00ff",
+    7: "#ffffff",
+    8: "#808080",
+    9: "#c0c0c0",
+}
 
 
 def detect_scale(entities: DxfEntities) -> float:
@@ -454,12 +621,40 @@ class DxfParser:
             if insert:
                 entities.blocks.append(insert)
 
+        # CIRCLE
+        for entity in msp.query("CIRCLE"):
+            circle = _extract_circle(entity)
+            if circle:
+                entities.circles.append(circle)
+
+        # ELLIPSE
+        for entity in msp.query("ELLIPSE"):
+            ellipse = _extract_ellipse(entity)
+            if ellipse:
+                entities.ellipses.append(ellipse)
+
+        # SPLINE
+        for entity in msp.query("SPLINE"):
+            spline = _extract_spline(entity)
+            if spline:
+                entities.splines.append(spline)
+
+        # HATCH
+        for entity in msp.query("HATCH"):
+            hatch = _extract_hatch(entity)
+            if hatch:
+                entities.hatches.append(hatch)
+
         # Log unsupported entity types for debugging
         supported = {
             "LWPOLYLINE",
             "POLYLINE",
             "LINE",
             "ARC",
+            "CIRCLE",
+            "ELLIPSE",
+            "SPLINE",
+            "HATCH",
             "TEXT",
             "MTEXT",
             "DIMENSION",
@@ -474,12 +669,17 @@ class DxfParser:
             logger.debug("Unsupported entity types skipped: %s", sorted(unsupported))
 
         logger.info(
-            "Parsed DXF '%s': %d polylines, %d lines, %d arcs, %d texts, "
+            "Parsed DXF '%s': %d polylines, %d lines, %d arcs, %d circles, "
+            "%d ellipses, %d splines, %d hatches, %d texts, "
             "%d dimensions, %d blocks, units=%s",
             path.name,
             len(entities.polylines),
             len(entities.lines),
             len(entities.arcs),
+            len(entities.circles),
+            len(entities.ellipses),
+            len(entities.splines),
+            len(entities.hatches),
             len(entities.texts),
             len(entities.dimensions),
             len(entities.blocks),
