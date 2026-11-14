@@ -35,14 +35,14 @@ const MIN_SCALE = 1;
 const ZOOM_STEP = 1.3;
 
 /**
- * Lines are always one screen pixel wide, like LibreCAD's zero-width pens.
+ * Lines are always 0.75 screen pixels wide (25% thinner than 1px), like LibreCAD's zero-width pens.
  * Text and hatches are geometry, so they keep their real size at every zoom.
  */
 const CAD_STYLES = `
 .cad-drawing svg { width: 100%; height: 100%; display: block; }
 .cad-drawing path, .cad-drawing line, .cad-drawing polyline, .cad-drawing polygon {
   vector-effect: non-scaling-stroke;
-  stroke-width: 1px !important;
+  stroke-width: 0.75px !important;
 }
 `;
 

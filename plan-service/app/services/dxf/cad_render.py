@@ -47,7 +47,7 @@ CELL_RATIO = 0.016
 # A group of linework joins the main drawing if it holds at least this share of points.
 MAIN_GROUP_RATIO = 0.10
 # Bump when the rendering rules change, so stale cache entries are not reused.
-RENDER_VERSION = "4"
+RENDER_VERSION = "5"
 CACHE_DIR = Path(tempfile.gettempdir()) / "calc-drawing-cache"
 
 
@@ -66,8 +66,6 @@ def color_distance(a: tuple[int, int, int], b: tuple[int, int, int]) -> int:
 
 def foreground_color(hex_color: str) -> str:
     """LibreCAD foreground rule: colors too close to the background become white."""
-    if hex_color.lower() == BACKGROUND_COLOR:
-        return hex_color
     if color_distance(_rgb(hex_color), _rgb(BACKGROUND_COLOR)) < MIN_COLOR_DISTANCE:
         return "#ffffff"
     return hex_color
