@@ -68,7 +68,7 @@ async def parse_drawing_for_view(
     try:
         if ext in (".dxf", ".dwg"):
             parser = DxfParser()
-            entities = parser.parse(tmp_path)
+            entities = parser.parse(tmp_path, expand_blocks=True)
             drawing_data = convert_dxf_to_drawing_data(entities)
         else:  # .pdf
             drawing_data = convert_pdf_to_drawing_data(tmp_path)
@@ -128,7 +128,7 @@ async def get_plan_geometry(
     try:
         if plan.file_type in ("dxf", "dwg"):
             parser = DxfParser()
-            entities = parser.parse(tmp_path)
+            entities = parser.parse(tmp_path, expand_blocks=True)
             drawing_data = convert_dxf_to_drawing_data(entities)
         else:  # pdf
             drawing_data = convert_pdf_to_drawing_data(tmp_path)

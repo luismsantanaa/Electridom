@@ -83,6 +83,9 @@ class DrawingText:
     x: float
     y: float
     height: float = 2.5
+    rotation: float = 0.0
+    origin_x: str = "left"
+    origin_y: str = "bottom"
     layer: str = "0"
     color: str = "#ffffff"
 
@@ -275,7 +278,10 @@ def convert_dxf_to_drawing_data(entities: DxfEntities) -> DrawingData:
                     content=text.content,
                     x=text.position[0],
                     y=text.position[1],
-                    height=2.5,
+                    height=text.height,
+                    rotation=text.rotation,
+                    origin_x=text.origin_x,
+                    origin_y=text.origin_y,
                     **_style_of(text, layer_colors),
                 )
             )

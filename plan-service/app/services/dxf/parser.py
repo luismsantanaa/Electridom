@@ -97,6 +97,10 @@ class TextEntity:
     layer: str = field(default="0", kw_only=True)
     color: int = field(default=256, kw_only=True)  # raw ACI index; 256 = BYLAYER
     true_color: int | None = field(default=None, kw_only=True)  # explicit RGB, wins over ACI
+    height: float = field(default=2.5, kw_only=True)  # real text height in drawing units
+    rotation: float = field(default=0.0, kw_only=True)  # degrees, counter-clockwise (CAD)
+    origin_x: str = field(default="left", kw_only=True)  # left | center | right
+    origin_y: str = field(default="bottom", kw_only=True)  # top | center | bottom
 
     content: str
     position: tuple[float, float]
@@ -265,23 +269,42 @@ def _extract_arc(entity: Any) -> ArcEntity | None:
         return None
 
 
+# DXF alignment codes -> Fabric origins. TEXT uses group 72 (halign) and 73 (valign);
+# MTEXT uses attachment_point 1..9 (top row, middle row, bottom row; left, center, right).
+_TEXT_HALIGN = {0: "left", 1: "center", 2: "right", 3: "left", 4: "center", 5: "left"}
+_TEXT_VALIGN = {0: "bottom", 1: "bottom", 2: "center", 3: "top"}
+_MTEXT_ATTACH_X = {1: "left", 2: "center", 3: "right", 4: "left", 5: "center",
+                   6: "right", 7: "left", 8: "center", 9: "right"}
+_MTEXT_ATTACH_Y = {1: "top", 2: "top", 3: "top", 4: "center", 5: "center",
+                   6: "center", 7: "bottom", 8: "bottom", 9: "bottom"}
+
+
 def _extract_text(entity: Any) -> TextEntity | None:
-    """Extract a TextEntity from TEXT or MTEXT."""
+    """Extract a TextEntity from TEXT or MTEXT, keeping height, rotation and alignment."""
     try:
         if entity.dxftype() == "TEXT":
             return TextEntity(
-            **_style(entity),
+                **_style(entity),
                 content=str(entity.dxf.text),
                 position=_point_2d(entity.dxf.insert),
                 text_type="TEXT",
+                height=float(entity.dxf.get("height", 2.5)),
+                rotation=float(entity.dxf.get("rotation", 0.0)),
+                origin_x=_TEXT_HALIGN.get(int(entity.dxf.get("halign", 0)), "left"),
+                origin_y=_TEXT_VALIGN.get(int(entity.dxf.get("valign", 0)), "bottom"),
             )
         if entity.dxftype() == "MTEXT":
-            raw = str(getattr(entity, "text", ""))
+            raw_text = str(getattr(entity, "text", ""))
+            attachment = int(entity.dxf.get("attachment_point", 1))
             return TextEntity(
-            **_style(entity),
-                content=str(plain_mtext(raw)),
+                **_style(entity),
+                content=str(plain_mtext(raw_text)),
                 position=_point_2d(entity.dxf.insert),
                 text_type="MTEXT",
+                height=float(entity.dxf.get("char_height", 2.5)),
+                rotation=float(entity.dxf.get("rotation", 0.0)),
+                origin_x=_MTEXT_ATTACH_X.get(attachment, "left"),
+                origin_y=_MTEXT_ATTACH_Y.get(attachment, "top"),
             )
     except Exception as exc:  # noqa: BLE001
         logger.warning("Skipping corrupt TEXT/MTEXT entity: %s", exc)
@@ -626,6 +649,16 @@ def _iter_drawable(entities: Iterable[Any], depth: int = 0) -> Iterator[Any]:
     transformed to WCS. Nested references are expanded up to a fixed depth.
     """
     for entity in entities:
+        if entity.dxftype() == "DIMENSION":
+            # ezdxf renders the dimension block (lines, arrows, formatted text).
+            try:
+                parts = list(entity.virtual_entities())
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("Dimension kept as text/line fallback: %s", exc)
+                yield entity
+                continue
+            yield from _iter_drawable(parts, depth + 1)
+            continue
         if entity.dxftype() == "INSERT":
             if depth >= _MAX_BLOCK_DEPTH:
                 continue
@@ -645,11 +678,14 @@ def _of_type(entities: list[Any], *names: str) -> list[Any]:
 class DxfParser:
     """Parses DXF files and extracts relevant entities."""
 
-    def parse(self, file_path: str) -> DxfEntities:
+    def parse(self, file_path: str, *, expand_blocks: bool = False) -> DxfEntities:
         """Extract all relevant entities from a DXF or DWG file.
 
         Args:
             file_path: Path to the DXF/DWG file on disk.
+            expand_blocks: Explode block references and dimensions into their real geometry
+                (what CAD draws). Off by default: the space detection pipeline relies on the
+                top-level linework.
 
         Returns:
             A DxfEntities container with extracted geometry and metadata.
@@ -659,7 +695,7 @@ class DxfParser:
             raise FileNotFoundError(f"DXF file not found: {file_path}")
 
         doc = _read_document(path)
-        drawables = list(_iter_drawable(doc.modelspace()))
+        drawables = list(_iter_drawable(doc.modelspace())) if expand_blocks else list(doc.modelspace())
 
         entities = DxfEntities(metadata=_build_metadata(doc))
 
