@@ -34,8 +34,9 @@ export class PlansGatewayService {
     data?: unknown,
     headers?: Record<string, string>,
     params?: Record<string, unknown>,
+    basePath: string = '/api/plans',
   ): Promise<{ status: number; data: unknown; headers: Record<string, string> }> {
-    const url = `/api/plans${path}`;
+    const url = `${basePath}${path}`;
     this.logger.debug(`Proxying ${method} ${url} to plan-service`);
 
     try {
@@ -65,10 +66,10 @@ export class PlansGatewayService {
   /**
    * Stream multipart uploads without re-encoding FormData (preserves boundary).
    */
-  proxyMultipart(req: Request, res: Response, path: string): Promise<void> {
+  proxyMultipart(req: Request, res: Response, path: string, basePath: string = '/api/plans'): Promise<void> {
     return new Promise((resolve) => {
       const targetUrl = new URL(
-        `${this.planServiceBaseUrl.replace(/\/$/, '')}/api/plans${path}`,
+        `${this.planServiceBaseUrl.replace(/\/$/, '')}${basePath}${path}`,
       );
       const isHttps = targetUrl.protocol === 'https:';
       const lib = isHttps ? https : http;
@@ -91,7 +92,7 @@ export class PlansGatewayService {
           path: `${targetUrl.pathname}${targetUrl.search}`,
           method: req.method,
           headers,
-          timeout: 180_000,
+          timeout: 300_000, // 5 minutes for large DXF files
         },
         (proxyRes) => {
           res.status(proxyRes.statusCode || 502);

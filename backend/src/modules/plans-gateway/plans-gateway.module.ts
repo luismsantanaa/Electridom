@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { HttpModule } from '@nestjs/axios';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { PlansGatewayController } from './plans-gateway.controller';
+import { DrawingsGatewayController } from './drawings-gateway.controller';
 import { PlansGatewayService } from './plans-gateway.service';
 
 @Module({
@@ -18,7 +19,7 @@ import { PlansGatewayService } from './plans-gateway.service';
       }),
     }),
   ],
-  controllers: [PlansGatewayController],
+  controllers: [PlansGatewayController, DrawingsGatewayController],
   providers: [PlansGatewayService],
   exports: [PlansGatewayService],
 })
