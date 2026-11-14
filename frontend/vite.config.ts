@@ -14,6 +14,8 @@ export default defineConfig({
     pool: 'forks',
     testTimeout: 30000,
     hookTimeout: 30000,
+    // Playwright specs run under `npm run test:e2e`, not Vitest
+    exclude: ['**/node_modules/**', '**/dist/**', 'e2e/**'],
   },
   resolve: {
     alias: {
