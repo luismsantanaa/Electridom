@@ -136,3 +136,66 @@ export const SPACE_TYPE_LABELS: Record<string, string> = {
   unknown: 'Sin clasificar',
 };
 
+// ============================================================================
+// Drawing Visualization Types (DXF/DWG/PDF)
+// ============================================================================
+
+export interface DrawingEntity {
+  type: string;
+  layer?: string;
+  color?: string;
+  // LINE
+  x1?: number;
+  y1?: number;
+  x2?: number;
+  y2?: number;
+  // CIRCLE
+  cx?: number;
+  cy?: number;
+  radius?: number;
+  // ARC
+  start_angle?: number;
+  end_angle?: number;
+  // POLYLINE
+  points?: number[][];
+  closed?: boolean;
+  // TEXT / DIMENSION
+  content?: string;
+  text?: string;
+  x?: number;
+  y?: number;
+  height?: number;
+  // ELLIPSE (rendered as POLYLINE from backend)
+  rx?: number;
+  ry?: number;
+  rotation?: number;
+  // SPLINE (rendered as POLYLINE from backend)
+  control_points?: number[][];
+  degree?: number;
+  // HATCH (rendered as closed POLYLINE from backend)
+  boundaries?: number[][][];
+  fill_color?: string;
+  // DIMENSION
+  def_x?: number;
+  def_y?: number;
+  // INSERT
+  name?: string;
+  scale_x?: number;
+  scale_y?: number;
+}
+
+export interface DrawingLayer {
+  name: string;
+  color: string;
+  visible: boolean;
+}
+
+export interface DrawingData {
+  layers: DrawingLayer[];
+  entities: DrawingEntity[];
+  extents: { min: number[]; max: number[] };
+  units: string;
+  dxf_version: string;
+  entity_count: number;
+}
+

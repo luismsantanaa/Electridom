@@ -84,6 +84,15 @@ export const plansApi = {
     await apiClient.delete(`/plans/${planId}`);
   },
 
+  /** Get parsed drawing geometry for visualization (DXF/DWG/PDF). */
+  getGeometry: async (planId: string): Promise<import('../types/plan.types').DrawingData> => {
+    const response = await apiClient.get<import('../types/plan.types').DrawingData>(
+      `/drawings/${planId}/geometry`,
+      { timeout: 300_000 }, // 5 minutes for large DXF files
+    );
+    return response.data;
+  },
+
   /** Download original file as a blob URL (caller must revokeObjectURL). */
   getDownloadObjectUrl: async (planId: string): Promise<string> => {
     const response = await apiClient.get<Blob>(`/plans/${planId}/download`, {

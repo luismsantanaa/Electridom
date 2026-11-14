@@ -13,6 +13,7 @@ import PlanUploader from './PlanUploader';
 import PlanViewer from './PlanViewer';
 import SpaceEditor from './SpaceEditor';
 import SpaceGraphics from './SpaceGraphics';
+import DrawingViewer from './DrawingViewer';
 import { plansApi } from '@shared/api/plans.api';
 import type { DetectedSpace, PlanListItem } from '@shared/types/plan.types';
 import { Button } from '@/components/ui/button';
@@ -62,7 +63,7 @@ export default function PlansPage() {
   const [spaces, setSpaces] = useState<DetectedSpace[]>([]);
   const [backgroundUrl, setBackgroundUrl] = useState<string | null>(null);
   const [metersPerPixel, setMetersPerPixel] = useState<number | null>(null);
-  const [viewMode, setViewMode] = useState<'viewer' | 'graphics'>('viewer');
+  const [viewMode, setViewMode] = useState<'viewer' | 'graphics' | 'drawing'>('viewer');
   const [graphicsMode, setGraphicsMode] = useState<'treemap' | 'bubble'>('treemap');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -441,11 +442,12 @@ export default function PlansPage() {
           <div className="flex flex-wrap items-center gap-3">
             <Tabs
               value={viewMode}
-              onValueChange={(v) => setViewMode(v as 'viewer' | 'graphics')}
+              onValueChange={(v) => setViewMode(v as 'viewer' | 'graphics' | 'drawing')}
             >
               <TabsList>
                 <TabsTrigger value="viewer">Visor 2D</TabsTrigger>
                 <TabsTrigger value="graphics">Gráfica</TabsTrigger>
+                <TabsTrigger value="drawing">Plano DXF/PDF</TabsTrigger>
               </TabsList>
             </Tabs>
             {viewMode === 'graphics' && (
@@ -473,6 +475,13 @@ export default function PlansPage() {
                   backgroundImageUrl={backgroundUrl ?? undefined}
                   metersPerPixel={metersPerPixel}
                   flipY={fileType !== 'png' && fileType !== 'jpg' && fileType !== 'jpeg'}
+                />
+              ) : viewMode === 'drawing' ? (
+                <DrawingViewer
+                  planId={planId}
+                  spaces={spaces}
+                  flipY={fileType !== 'png' && fileType !== 'jpg' && fileType !== 'jpeg'}
+                  height="min(70vw, 600px)"
                 />
               ) : (
                 <SpaceGraphics spaces={spaces} viewMode={graphicsMode} />
