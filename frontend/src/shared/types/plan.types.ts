@@ -192,6 +192,14 @@ export interface DrawingLayer {
   visible: boolean;
 }
 
+export interface CadSvgResult {
+  svg: string;
+  layers: DrawingLayer[];
+  units: string;
+  dxf_version: string;
+  entity_count: number;
+}
+
 export interface DrawingData {
   layers: DrawingLayer[];
   entities: DrawingEntity[];

@@ -97,7 +97,7 @@ test.describe('DrawingViewer E2E', () => {
     await page.waitForTimeout(3000);
 
     // Verify canvas is present and visible
-    const canvas = page.locator('canvas').first();
+    const canvas = page.locator('.cad-drawing svg').first();
     await expect(canvas).toBeVisible({ timeout: 10000 });
 
     // Take screenshot
@@ -130,7 +130,7 @@ test.describe('DrawingViewer E2E', () => {
       await page.waitForTimeout(2000);
 
       // Get initial canvas size
-      const canvas = page.locator('canvas').first();
+      const canvas = page.locator('.cad-drawing svg').first();
       const initialSize = await canvas.boundingBox();
 
       // Zoom in using the zoom button
@@ -179,7 +179,7 @@ test.describe('DrawingViewer E2E', () => {
       await page.waitForTimeout(3000);
 
       // Get canvas element
-      const canvas = page.locator('canvas').first();
+      const canvas = page.locator('.cad-drawing svg').first();
       const canvasBox = await canvas.boundingBox();
       if (!canvasBox) return;
 
@@ -276,7 +276,7 @@ test.describe('DrawingViewer E2E', () => {
     }
   });
 
-  test('should export drawing as PNG', async ({ page }) => {
+  test('should export drawing as SVG', async ({ page }) => {
     // Navigate to plans page
     await page.goto('/plans');
     await page.waitForLoadState('networkidle');
@@ -296,13 +296,13 @@ test.describe('DrawingViewer E2E', () => {
       const downloadPromise = page.waitForEvent('download');
 
       // Click export button
-      const exportBtn = page.locator('button[title="Exportar PNG"]').first();
+      const exportBtn = page.locator('button[title="Exportar SVG"]').first();
       await exportBtn.click();
 
       // Verify download was triggered
       const download = await downloadPromise;
       expect(download.suggestedFilename()).toContain('drawing');
-      expect(download.suggestedFilename()).toContain('.png');
+      expect(download.suggestedFilename()).toContain('.svg');
     }
   });
 
@@ -324,7 +324,7 @@ test.describe('DrawingViewer E2E', () => {
       await page.waitForTimeout(5000);
 
       // Verify canvas is visible
-      const canvas = page.locator('canvas').first();
+      const canvas = page.locator('.cad-drawing svg').first();
       await expect(canvas).toBeVisible({ timeout: 10000 });
 
       // Take screenshot to verify rendering
@@ -353,7 +353,7 @@ test.describe('DrawingViewer E2E', () => {
       await page.waitForTimeout(5000);
 
       // Get canvas element
-      const canvas = page.locator('canvas').first();
+      const canvas = page.locator('.cad-drawing svg').first();
       await expect(canvas).toBeVisible({ timeout: 10000 });
 
       // Zoom in significantly

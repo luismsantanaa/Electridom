@@ -6,9 +6,19 @@ import type {
   PlanListResponse,
   SpaceUpdateRequest,
   DetectedSpace,
+  CadSvgResult,
 } from '../types/plan.types';
 
 export const plansApi = {
+  /** CAD-style SVG of a stored DXF/DWG plan; hidden layers are rendered off. */
+  getDrawingSvg: async (planId: string, hiddenLayers: string[]): Promise<CadSvgResult> => {
+    const response = await apiClient.get<CadSvgResult>(`/drawings/${planId}/svg`, {
+      params: hiddenLayers.length > 0 ? { hidden_layers: hiddenLayers.join(',') } : undefined,
+      timeout: 300_000,
+    });
+    return response.data;
+  },
+
   upload: async (
     file: File,
     projectId?: string,
