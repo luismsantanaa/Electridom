@@ -48,13 +48,14 @@ CELL_RATIO = 0.016
 # A group of linework joins the main drawing if it holds at least this share of points.
 MAIN_GROUP_RATIO = 0.10
 # Bump when the rendering rules change, so stale cache entries are not reused.
-RENDER_VERSION = "7"
+RENDER_VERSION = "8"
 CACHE_DIR = Path(tempfile.gettempdir()) / "calc-drawing-cache"
 
 
 # Marker color for dimension text masks. The renderer swaps pure black for white
 # on dark backgrounds, so masks use a near-black marker that is mapped back to
 # the background color after rendering.
+DIMENSION_TEXT_SCALE = 1.6
 MASK_TRUE_COLOR = 1
 MASK_COLOR = "#000001"
 
@@ -101,6 +102,11 @@ def mask_dimension_text(doc: Any) -> None:
         entities = list(block)
         if not any(e.dxftype() == "MTEXT" for e in entities):
             continue
+        # Dimension numbers are small (about 0.12 drawing units); at normal zoom they
+        # render only a few pixels and blur. A larger height keeps them legible.
+        for entity in entities:
+            if entity.dxftype() == "MTEXT":
+                entity.dxf.char_height = float(entity.dxf.char_height) * DIMENSION_TEXT_SCALE
         if block.name in aligned_angles:
             for entity in entities:
                 if entity.dxftype() == "MTEXT":
