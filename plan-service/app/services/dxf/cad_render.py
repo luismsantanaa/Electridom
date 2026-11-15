@@ -48,7 +48,7 @@ CELL_RATIO = 0.016
 # A group of linework joins the main drawing if it holds at least this share of points.
 MAIN_GROUP_RATIO = 0.10
 # Bump when the rendering rules change, so stale cache entries are not reused.
-RENDER_VERSION = "6"
+RENDER_VERSION = "7"
 CACHE_DIR = Path(tempfile.gettempdir()) / "calc-drawing-cache"
 
 
@@ -87,12 +87,24 @@ def mask_dimension_text(doc: Any) -> None:
     dimension's geometry block, after the lines and before the text. The file
     on disk is not modified.
     """
+    # DIMTIH=0 means dimension text is aligned with its dimension line. The stored
+    # block text can carry rotation 0 anyway, so align it with the dimension angle.
+    aligned_angles: dict[str, float] = {}
+    for dim in doc.modelspace().query("DIMENSION"):
+        style = doc.dimstyles.get(dim.dxf.get("dimstyle", "Standard"))
+        if style is not None and int(style.dxf.get("dimtih", 0)) == 0:
+            aligned_angles[dim.dxf.get("geometry", "")] = float(dim.dxf.get("angle", 0.0))
+
     for block in doc.blocks:
         if not block.name.startswith("*D"):
             continue
         entities = list(block)
         if not any(e.dxftype() == "MTEXT" for e in entities):
             continue
+        if block.name in aligned_angles:
+            for entity in entities:
+                if entity.dxftype() == "MTEXT":
+                    entity.dxf.rotation = aligned_angles[block.name]
         # Compute masks and copy entities before clearing: deleting the block
         # content unbinds the entities.
         masks = {
