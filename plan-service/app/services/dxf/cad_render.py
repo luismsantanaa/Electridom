@@ -35,6 +35,7 @@ from ezdxf.addons.drawing.config import (
 )
 from ezdxf.addons.drawing.svg import SVGBackend
 from ezdxf.math import BoundingBox2d
+from ezdxf.tools.text import plain_mtext
 
 from app.services.dxf.parser import _build_metadata, aci_to_hex
 
@@ -47,9 +48,68 @@ CELL_RATIO = 0.016
 # A group of linework joins the main drawing if it holds at least this share of points.
 MAIN_GROUP_RATIO = 0.10
 # Bump when the rendering rules change, so stale cache entries are not reused.
-RENDER_VERSION = "5"
+RENDER_VERSION = "6"
 CACHE_DIR = Path(tempfile.gettempdir()) / "calc-drawing-cache"
 
+
+# Marker color for dimension text masks. The renderer swaps pure black for white
+# on dark backgrounds, so masks use a near-black marker that is mapped back to
+# the background color after rendering.
+MASK_TRUE_COLOR = 1
+MASK_COLOR = "#000001"
+
+
+def _text_mask_corners(mtext: Any) -> list[tuple[float, float]]:
+    """Corners of a background rectangle behind a MTEXT, in WCS."""
+    text = plain_mtext(str(mtext.text)).strip()
+    height = float(mtext.dxf.char_height)
+    width = max(len(text), 1) * height * 0.62
+    pad = height * 0.2
+    attach = int(mtext.dxf.get("attachment_point", 5))
+    column = (attach - 1) % 3  # 0 left, 1 center, 2 right
+    row = (attach - 1) // 3  # 0 top, 1 middle, 2 bottom
+    x0 = {0: 0.0, 1: -width / 2, 2: -width}[column] - pad
+    y0 = {0: -height, 1: -height / 2, 2: 0.0}[row] - pad
+    x1 = x0 + width + 2 * pad
+    y1 = y0 + height + 2 * pad
+    angle = math.radians(float(mtext.dxf.get("rotation", 0.0)))
+    cos_a, sin_a = math.cos(angle), math.sin(angle)
+    ox, oy = float(mtext.dxf.insert.x), float(mtext.dxf.insert.y)
+    local = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    return [(ox + x * cos_a - y * sin_a, oy + x * sin_a + y * cos_a) for x, y in local]
+
+
+def mask_dimension_text(doc: Any) -> None:
+    """Place a background rectangle behind dimension text, in memory only.
+
+    CAD draws dimension text on top of the dimension line with a background
+    mask. ezdxf does not render MTEXT backgrounds, so the mask is added to the
+    dimension's geometry block, after the lines and before the text. The file
+    on disk is not modified.
+    """
+    for block in doc.blocks:
+        if not block.name.startswith("*D"):
+            continue
+        entities = list(block)
+        if not any(e.dxftype() == "MTEXT" for e in entities):
+            continue
+        # Compute masks and copy entities before clearing: deleting the block
+        # content unbinds the entities.
+        masks = {
+            id(entity): (_text_mask_corners(entity), entity.dxf.layer)
+            for entity in entities
+            if entity.dxftype() == "MTEXT"
+        }
+        copies = [entity.copy() for entity in entities]
+        block.delete_all_entities()
+        for entity, copy in zip(entities, copies):
+            if id(entity) in masks:
+                corners, layer = masks[id(entity)]
+                block.add_solid(
+                    [corners[0], corners[1], corners[3], corners[2]],
+                    dxfattribs={"true_color": MASK_TRUE_COLOR, "layer": layer},
+                )
+            block.add_entity(copy)
 
 def _rgb(hex_color: str) -> tuple[int, int, int]:
     value = int(hex_color.lstrip("#"), 16)
@@ -144,10 +204,17 @@ _STYLE_RULE = re.compile(r"\.(C[0-9A-Fa-f]+) \{")
 _CLASS_ATTR = re.compile(r'class="(C[0-9A-Fa-f]+)"')
 
 
+def _map_color(match: re.Match[str]) -> str:
+    color = match.group(2)
+    if color.lower() == MASK_COLOR:
+        return f"{match.group(1)}: {BACKGROUND_COLOR};"
+    return f"{match.group(1)}: {foreground_color(color)};"
+
+
 def _postprocess_svg(svg: str) -> str:
     """Apply the foreground color rule and scope class names to the viewer."""
     # Colors live in CSS rules ("stroke: #hex;") spread over many <style> blocks.
-    svg = _STYLE_COLOR.sub(lambda m: f"{m.group(1)}: {foreground_color(m.group(2))};", svg)
+    svg = _STYLE_COLOR.sub(_map_color, svg)
     svg = _STYLE_RULE.sub(lambda m: f".cad-{m.group(1)} {{", svg)
     svg = _CLASS_ATTR.sub(lambda m: f'class="cad-{m.group(1)}"', svg)
     return svg
@@ -161,6 +228,7 @@ def render_cad_svg(path: Path, hidden_layers: frozenset[str] = frozenset()) -> d
 
     meta = _build_metadata(doc)
     box = main_drawing_box(doc)
+    mask_dimension_text(doc)
 
     config = Configuration.defaults().with_changes(
         color_policy=ColorPolicy.COLOR_SWAP_BW,
