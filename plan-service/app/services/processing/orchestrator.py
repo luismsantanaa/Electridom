@@ -11,8 +11,7 @@ from typing import Any, cast
 
 from app.services.detection.yolov8_detector import YOLOv8Detector
 from app.services.dxf.classifier import SpaceClassifier
-from app.services.dxf.parser import DxfParser, detect_scale
-from app.services.dxf.polygon_builder import PolygonBuilder
+from app.services.dxf.space_detection import collect_dxf_space_input
 from app.services.geometry.measurement import SpaceMeasurement
 from app.services.pdf.mixed_parser import PdfMixedParser
 from app.services.pdf.ocr_engine import OcrEngine
@@ -319,23 +318,14 @@ class ProcessingOrchestrator:
         if not path.exists():
             raise FileNotFoundError(f"DXF file not found: {file_path}")
 
-        parser = DxfParser()
-        entities = parser.parse(str(path))
-        detected_scale = detect_scale(entities)
-        effective_scale = scale if scale != 1.0 else detected_scale
-
-        builder = PolygonBuilder()
-        polygons = builder.build_polygons(entities, scale=effective_scale)
-
-        # YOLOv8 enrichment is PDF-only: it requires raster images as input.
-        # DXF files contain vector data that is already processed by the vector
-        # parser and classifier, so YOLOv8 detection is not applicable here.
+        space_input = collect_dxf_space_input(str(path), scale)
+        # YOLOv8 enrichment is PDF-only: DXF vector data is classified directly.
 
         return self._measure_and_classify_dxf(
-            polygons,
-            entities.texts,
-            effective_scale,
-            entities,
+            space_input.polygons,
+            space_input.texts,
+            space_input.scale,
+            space_input.entities,
         )
 
     def _measure_and_classify(

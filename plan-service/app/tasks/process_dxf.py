@@ -18,8 +18,9 @@ from app.core.storage import storage
 from app.models.detected_space import DetectedSpace
 from app.models.plan import Plan
 from app.services.dxf.classifier import SpaceClassifier
-from app.services.dxf.parser import DxfEntities, DxfParser, detect_scale
-from app.services.dxf.polygon_builder import PolygonBuilder
+from app.services.dxf.parser import DxfEntities
+from app.services.dxf.space_detection import collect_dxf_space_input
+from app.services.dxf.space_interpretation import interpret_spaces
 from app.services.geometry.measurement import SpaceMeasurement
 
 logger = logging.getLogger(__name__)
@@ -63,18 +64,18 @@ async def _process_dxf_async(plan_id: str) -> dict[str, Any]:
 
             logger.info("Downloaded DXF for plan %s to %s", plan_id, temp_path)
 
-            # Parse DXF entities.
-            parser = DxfParser()
-            entities: DxfEntities = parser.parse(str(temp_path))
-
-            # Detect drawing scale.
-            scale = detect_scale(entities)
-            logger.info("Detected scale for plan %s: %s", plan_id, scale)
-
-            # Build closed polygons.
-            builder = PolygonBuilder()
-            polygons = builder.build_polygons(entities, scale=scale)
-            logger.info("Built %d polygons for plan %s", len(polygons), plan_id)
+            # Detect rooms: one architectural plan per level, or top-level linework.
+            space_input = collect_dxf_space_input(str(temp_path))
+            entities: DxfEntities = space_input.entities
+            scale = space_input.scale
+            polygons = space_input.polygons
+            logger.info(
+                "Detected scale for plan %s: %s; levels %s; built %d polygons",
+                plan_id,
+                scale,
+                space_input.architectural_levels,
+                len(polygons),
+            )
 
             # Clear previous detected spaces for this plan.
             await session.execute(
@@ -86,30 +87,33 @@ async def _process_dxf_async(plan_id: str) -> dict[str, Any]:
             classifier = SpaceClassifier()
             detected_spaces: list[DetectedSpace] = []
 
-            for idx, polygon in enumerate(polygons, start=1):
+            measured = []
+            fallback_types: list[str] = []
+            for polygon in polygons:
                 # Polygons are already scaled to meters by the builder;
                 # scaling again here would square the factor.
                 dimensions = measurer.calculate(polygon, scale=1.0)
-                classification = classifier.classify(polygon, entities.texts, scale=scale)
+                classification = classifier.classify(polygon, space_input.texts, scale=scale)
+                measured.append((dimensions, classification))
+                fallback_types.append(str(classification["space_type"]))
 
-                # Title blocks / sheet cartouches are not living spaces.
-                if classification["space_type"] == "descartado":
-                    continue
-
+            # One name per room, duplicates and containers removed.
+            rooms = interpret_spaces(list(polygons), space_input.texts, fallback_types)
+            for room in rooms:
+                dimensions, classification = measured[room.index]
                 space = DetectedSpace(
                     id=uuid.uuid4(),
                     plan_id=plan_uuid,
-                    name=str(classification["suggested_name"]),
-                    space_type=str(classification["space_type"]),
+                    name=room.name,
+                    space_type=room.space_type,
                     area_m2=round(dimensions.area_m2, 4),
                     perimeter_m=round(dimensions.perimeter_m, 4),
                     vertices=[{"x": round(x, 6), "y": round(y, 6)} for x, y in dimensions.vertices],
                     confidence=round(cast(float, classification["confidence"]), 4),
-                    classification_method=str(classification["method"]),
+                    classification_method="room_label" if room.from_label else str(classification["method"]),
                     is_verified=False,
                 )
                 detected_spaces.append(space)
-
             session.add_all(detected_spaces)
 
             # Compute statistics.
