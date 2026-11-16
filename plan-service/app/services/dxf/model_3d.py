@@ -1,0 +1,216 @@
+"""Build a 3D building model from a DXF plan: levels, walls and detected spaces.
+
+Geometry comes from the plan. Heights that the plan does not state use the usual
+Dominican Republic residential values (see constants below). Coordinates are meters.
+Each architectural sheet becomes one floor; floors are stacked by level number.
+
+Walls: a line is a wall only when it lies on the boundary of a detected room. Dimension
+lines, hatching and furniture lines do not border a room, so they are left out.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+from typing import Any
+
+import shapely
+
+from shapely.geometry import LineString, Point, Polygon
+from shapely.ops import unary_union
+
+from app.services.dxf.architectural_sheets import (
+    ArchitecturalSheet,
+    find_architectural_sheets,
+    restrict_to_sheet,
+)
+from app.services.dxf.parser import DxfEntities
+
+# Standard residential values in the Dominican Republic (typical construction practice).
+CEILING_HEIGHT_M = 2.70  # libre height from finished floor to ceiling
+SLAB_THICKNESS_M = 0.15  # reinforced concrete slab between floors
+FLOOR_TO_FLOOR_M = CEILING_HEIGHT_M + SLAB_THICKNESS_M
+WALL_THICKNESS_M = 0.15  # typical block wall (bloque de 6") with plaster
+MIN_WALL_LENGTH_M = 0.25
+# A line belongs to a wall when it lies within this distance of a room boundary.
+WALL_MATCH_TOLERANCE_M = 0.2
+# Sheet title block (cajetin) sits in the right-most strip of each sheet; walls never do.
+TITLE_BLOCK_WIDTH_M = 3.5
+
+_MODEL_CACHE: dict[str, dict[str, Any]] = {}
+_MODEL_CACHE_LIMIT = 8
+
+
+def _round(value: float) -> float:
+    return round(value, 3)
+
+
+def _in_title_block(x1: float, x2: float, sheet: ArchitecturalSheet) -> bool:
+    limit = (sheet.bounds[2] - sheet.bounds[0]) - TITLE_BLOCK_WIDTH_M
+    return min(x1, x2) - sheet.bounds[0] >= limit
+
+
+def _candidate_segments(entities: DxfEntities, sheet: ArchitecturalSheet) -> list[LineString]:
+    """Line segments of the sheet in drawing coordinates, outside the title block."""
+    segments: list[LineString] = []
+    for line in entities.lines:
+        if _in_title_block(line.start[0], line.end[0], sheet):
+            continue
+        if math.dist(line.start, line.end) < MIN_WALL_LENGTH_M:
+            continue
+        segments.append(LineString([line.start, line.end]))
+    for poly in entities.polylines:
+        if poly.points and _in_title_block(poly.points[0][0], poly.points[-1][0], sheet):
+            continue
+        pts = poly.points + ([poly.points[0]] if poly.is_closed and poly.points else [])
+        for a, b in zip(pts, pts[1:]):
+            if math.dist(a, b) >= MIN_WALL_LENGTH_M:
+                segments.append(LineString([a, b]))
+    return segments
+
+
+_SAMPLES_PER_SEGMENT = 9
+
+
+def _on_room_boundary(segment: LineString, boundary: Any) -> bool:
+    """True when most of the segment lies inside the room-boundary band.
+
+    Sampled points against a prepared geometry: exact intersections against the
+    union of all room outlines are too slow for a sheet with thousands of lines.
+    """
+    if boundary is None or segment.length == 0:
+        return False
+    (x1, y1), (x2, y2) = segment.coords[0], segment.coords[-1]
+    inside = 0
+    for k in range(_SAMPLES_PER_SEGMENT):
+        t = (k + 0.5) / _SAMPLES_PER_SEGMENT
+        if boundary.contains(Point(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t)):
+            inside += 1
+    return inside >= 0.9 * _SAMPLES_PER_SEGMENT
+
+
+def _wall_segments(
+    segments: list[LineString],
+    sheet: ArchitecturalSheet,
+    boundary: Any,
+) -> list[dict[str, Any]]:
+    minx, miny = sheet.bounds[0], sheet.bounds[1]
+    walls: list[dict[str, Any]] = []
+    for segment in segments:
+        if not _on_room_boundary(segment, boundary):
+            continue
+        (x1, y1), (x2, y2) = segment.coords[0], segment.coords[-1]
+        walls.append(
+            {
+                "x1": _round(x1 - minx),
+                "y1": _round(y1 - miny),
+                "x2": _round(x2 - minx),
+                "y2": _round(y2 - miny),
+            }
+        )
+    return walls
+
+
+def build_model(
+    entities: DxfEntities,
+    spaces: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Return the building model for a parsed DXF (expanded blocks) and its spaces.
+
+    ``entities`` must come from ``DxfParser.parse(..., expand_blocks=True)``.
+    ``spaces`` items need ``name``, ``space_type`` and ``vertices`` ([{x, y}]) in
+    drawing coordinates.
+    """
+    sheets = sorted(find_architectural_sheets(entities), key=lambda s: s.level)
+    sheet_segments = [_candidate_segments(restrict_to_sheet(entities, s), s) for s in sheets]
+    levels: list[dict[str, Any]] = []
+    room_polygons: list[list[Polygon]] = [[] for _ in sheets]
+    for index, sheet in enumerate(sheets):
+        minx, miny, maxx, maxy = sheet.bounds
+        levels.append(
+            {
+                "index": index,
+                "level": sheet.level,
+                "title": sheet.title,
+                "elevation": _round(index * FLOOR_TO_FLOOR_M),
+                "ceiling_height": CEILING_HEIGHT_M,
+                "width": _round(maxx - minx),
+                "depth": _round(maxy - miny),
+                "walls": [],
+                "spaces": [],
+            }
+        )
+
+    for space in spaces:
+        vertices = space.get("vertices") or []
+        if len(vertices) < 3:
+            continue
+        pts = [(float(v["x"]), float(v["y"])) for v in vertices]
+        cx = sum(p[0] for p in pts) / len(pts)
+        cy = sum(p[1] for p in pts) / len(pts)
+        index = _sheet_index_for((cx, cy), sheets)
+        if index is None:
+            continue
+        ox, oy = sheets[index].bounds[0], sheets[index].bounds[1]
+        levels[index]["spaces"].append(
+            {
+                "name": str(space.get("name") or space.get("space_type") or "Espacio"),
+                "space_type": str(space.get("space_type") or "otro"),
+                "points": [[_round(x - ox), _round(y - oy)] for x, y in pts],
+            }
+        )
+        polygon = Polygon(pts)
+        if polygon.is_valid and polygon.area > 0:
+            room_polygons[index].append(polygon)
+
+    for index, sheet in enumerate(sheets):
+        boundary = (
+            unary_union([p.boundary for p in room_polygons[index]]).buffer(WALL_MATCH_TOLERANCE_M)
+            if room_polygons[index]
+            else None
+        )
+        if boundary is not None:
+            shapely.prepare(boundary)
+        levels[index]["walls"] = _wall_segments(sheet_segments[index], sheet, boundary)
+
+    return {
+        "units": "m",
+        "standards": {
+            "ceiling_height_m": CEILING_HEIGHT_M,
+            "slab_thickness_m": SLAB_THICKNESS_M,
+            "wall_thickness_m": WALL_THICKNESS_M,
+            "source": "Republica Dominicana, vivienda residencial estandar",
+        },
+        "levels": levels,
+        # Stairs are not labelled in the plan and are not detected yet.
+        "stairs": [],
+        "limitations": [
+            "Altura libre y espesor de losa son valores estandar, no leidos del plano.",
+            "Muros: lineas sobre el contorno de cada espacio detectado; muros sin espacio asociado no se dibujan.",
+            "Puertas y ventanas no se detectan; los muros no tienen huecos.",
+            "Escaleras no identificadas en este plano.",
+        ],
+    }
+
+
+def _sheet_index_for(point: tuple[float, float], sheets: list[ArchitecturalSheet]) -> int | None:
+    for index, sheet in enumerate(sheets):
+        minx, miny, maxx, maxy = sheet.bounds
+        if minx - 0.5 <= point[0] <= maxx + 0.5 and miny - 0.5 <= point[1] <= maxy + 0.5:
+            return index
+    return None
+
+
+def cached_model(content: bytes, spaces: list[dict[str, Any]], parse: Any) -> dict[str, Any]:
+    """Build the model once per (file content, spaces) pair."""
+    digest = hashlib.sha256(content).hexdigest()
+    spaces_digest = hashlib.sha256(json.dumps(spaces, sort_keys=True).encode()).hexdigest()
+    key = f"{digest}|{spaces_digest}"
+    if key in _MODEL_CACHE:
+        return _MODEL_CACHE[key]
+    model = build_model(parse(), spaces)
+    if len(_MODEL_CACHE) >= _MODEL_CACHE_LIMIT:
+        _MODEL_CACHE.pop(next(iter(_MODEL_CACHE)))
+    _MODEL_CACHE[key] = model
+    return model

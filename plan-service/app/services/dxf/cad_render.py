@@ -34,6 +34,7 @@ from ezdxf.addons.drawing.config import (
     LineweightPolicy,
 )
 from ezdxf.addons.drawing.svg import SVGBackend
+from ezdxf.enums import TextEntityAlignment
 from ezdxf.math import BoundingBox2d
 from ezdxf.tools.text import plain_mtext
 
@@ -48,7 +49,7 @@ CELL_RATIO = 0.016
 # A group of linework joins the main drawing if it holds at least this share of points.
 MAIN_GROUP_RATIO = 0.10
 # Bump when the rendering rules change, so stale cache entries are not reused.
-RENDER_VERSION = "8"
+RENDER_VERSION = "9"
 CACHE_DIR = Path(tempfile.gettempdir()) / "calc-drawing-cache"
 
 
@@ -237,7 +238,50 @@ def _postprocess_svg(svg: str) -> str:
     svg = _CLASS_ATTR.sub(lambda m: f'class="cad-{m.group(1)}"', svg)
     return svg
 
-def render_cad_svg(path: Path, hidden_layers: frozenset[str] = frozenset()) -> dict[str, Any]:
+SPACE_OVERLAY_LAYER = "SPACE_OVERLAY"
+SPACE_OVERLAY_COLOR = 0x22D3EE  # cyan outline
+SPACE_LABEL_COLOR = 0xFFFFFF
+SPACE_LABEL_HEIGHT = 0.5  # drawing units (meters for calibrated plans)
+
+
+def _add_space_overlay(doc: Any, spaces: list[dict[str, Any]]) -> None:
+    """Draw detected spaces on top of the CAD drawing, in memory only.
+
+    Spaces are stored in the same drawing coordinates as the DXF, so they are
+    added as closed polylines with their name at the centroid.
+    """
+    if not doc.layers.has_entry(SPACE_OVERLAY_LAYER):
+        doc.layers.add(SPACE_OVERLAY_LAYER, color=6)
+    msp = doc.modelspace()
+    for space in spaces:
+        points = [(float(v["x"]), float(v["y"])) for v in space.get("vertices", [])]
+        if len(points) < 3:
+            continue
+        msp.add_lwpolyline(
+            points,
+            close=True,
+            dxfattribs={"layer": SPACE_OVERLAY_LAYER, "true_color": SPACE_OVERLAY_COLOR},
+        )
+        name = str(space.get("name") or space.get("space_type") or "")
+        if name:
+            cx = sum(p[0] for p in points) / len(points)
+            cy = sum(p[1] for p in points) / len(points)
+            label = msp.add_text(
+                name,
+                dxfattribs={
+                    "height": SPACE_LABEL_HEIGHT,
+                    "layer": SPACE_OVERLAY_LAYER,
+                    "true_color": SPACE_LABEL_COLOR,
+                },
+            )
+            label.set_placement((cx, cy), align=TextEntityAlignment.MIDDLE_CENTER)
+
+
+def render_cad_svg(
+    path: Path,
+    hidden_layers: frozenset[str] = frozenset(),
+    spaces: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     """Render a DXF file to SVG and return it with layer and drawing metadata."""
     doc = ezdxf.readfile(str(path))
     for name in hidden_layers:
@@ -247,6 +291,8 @@ def render_cad_svg(path: Path, hidden_layers: frozenset[str] = frozenset()) -> d
     meta = _build_metadata(doc)
     box = main_drawing_box(doc)
     mask_dimension_text(doc)
+    if spaces:
+        _add_space_overlay(doc, spaces)
 
     config = Configuration.defaults().with_changes(
         color_policy=ColorPolicy.COLOR_SWAP_BW,
@@ -279,11 +325,17 @@ def render_cad_svg(path: Path, hidden_layers: frozenset[str] = frozenset()) -> d
     }
 
 
-def render_cad_svg_cached(content: bytes, suffix: str, hidden_layers: frozenset[str]) -> dict[str, Any]:
+def render_cad_svg_cached(
+    content: bytes,
+    suffix: str,
+    hidden_layers: frozenset[str],
+    spaces: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     """Render from file bytes, reusing a cached result for the same content and layers."""
     digest = hashlib.sha256(content).hexdigest()
+    spaces_key = hashlib.sha256(json.dumps(spaces or [], sort_keys=True).encode()).hexdigest()
     key = hashlib.sha256(
-        f"{RENDER_VERSION}|{digest}|{','.join(sorted(hidden_layers))}".encode()
+        f"{RENDER_VERSION}|{digest}|{','.join(sorted(hidden_layers))}|{spaces_key}".encode()
     ).hexdigest()
     cache_file = CACHE_DIR / f"{key}.json"
     if cache_file.exists():
@@ -293,7 +345,7 @@ def render_cad_svg_cached(content: bytes, suffix: str, hidden_layers: frozenset[
         tmp.write(content)
         tmp_path = Path(tmp.name)
     try:
-        result = render_cad_svg(tmp_path, hidden_layers)
+        result = render_cad_svg(tmp_path, hidden_layers, spaces)
     finally:
         tmp_path.unlink(missing_ok=True)
 
