@@ -16,7 +16,10 @@ interface DrawingViewerProps {
   planId?: string | null;
   /** Uploaded DXF/DWG file to render directly */
   file?: File | null;
-  /** Kept for compatibility with the plans page; the CAD view does not overlay spaces */
+  /**
+   * Detected spaces drawn over the CAD drawing. The server draws the saved spaces;
+   * a change here reloads the render so the overlay follows the current spaces.
+   */
   spaces?: DetectedSpace[];
   /** Kept for compatibility; CAD drawings always keep their own orientation */
   flipY?: boolean;
@@ -61,8 +64,12 @@ const FIT_VIEW: View = { scale: 1, x: 0, y: 0 };
 export default function DrawingViewer({
   planId,
   file,
+  spaces = [],
   height = 'min(70vw, 560px)',
 }: DrawingViewerProps) {
+  const spacesSignature = spaces
+    .map((space) => `${space.id}:${space.name ?? ''}:${space.vertices?.length ?? 0}`)
+    .join('|');
   const containerRef = useRef<HTMLDivElement>(null);
   const requestRef = useRef(0);
   const dragRef = useRef<{ x: number; y: number } | null>(null);
@@ -114,7 +121,7 @@ export default function DrawingViewer({
   useEffect(() => {
     setLayerVisibility({});
     void load([]);
-  }, [load]);
+  }, [load, spacesSignature]);
 
   // Initialize layer toggles from the drawing's own layer state.
   useEffect(() => {

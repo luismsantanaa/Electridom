@@ -209,3 +209,41 @@ export interface DrawingData {
   entity_count: number;
 }
 
+
+export interface Model3DWall {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
+export interface Model3DSpace {
+  name: string;
+  space_type: string;
+  points: [number, number][];
+}
+
+export interface Model3DLevel {
+  index: number;
+  level: number;
+  title: string;
+  elevation: number;
+  ceiling_height: number;
+  width: number;
+  depth: number;
+  walls: Model3DWall[];
+  spaces: Model3DSpace[];
+}
+
+export interface Model3D {
+  units: string;
+  standards: {
+    ceiling_height_m: number;
+    slab_thickness_m: number;
+    wall_thickness_m: number;
+    source: string;
+  };
+  levels: Model3DLevel[];
+  stairs: unknown[];
+  limitations: string[];
+}

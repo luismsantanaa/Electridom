@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { lazy, Suspense, useState, useEffect, useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ChevronLeft,
@@ -14,6 +14,7 @@ import PlanViewer from './PlanViewer';
 import SpaceEditor from './SpaceEditor';
 import SpaceGraphics from './SpaceGraphics';
 import DrawingViewer from './DrawingViewer';
+const Model3DViewer = lazy(() => import('./Model3DViewer'));
 import { plansApi } from '@shared/api/plans.api';
 import type { DetectedSpace, PlanListItem } from '@shared/types/plan.types';
 import { Button } from '@/components/ui/button';
@@ -60,6 +61,7 @@ export default function PlansPage() {
   const [planId, setPlanId] = useState<string | null>(null);
   const [filename, setFilename] = useState('');
   const [fileType, setFileType] = useState<string>('');
+  const isCadFile = fileType === 'dxf' || fileType === 'dwg';
   const [spaces, setSpaces] = useState<DetectedSpace[]>([]);
   const [backgroundUrl, setBackgroundUrl] = useState<string | null>(null);
   const [metersPerPixel, setMetersPerPixel] = useState<number | null>(null);
@@ -467,8 +469,12 @@ export default function PlansPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            <div className="lg:col-span-2">
-              {viewMode === 'viewer' ? (
+            <div className={viewMode === 'viewer' && isCadFile ? 'lg:col-span-3' : 'lg:col-span-2'}>
+              {viewMode === 'viewer' && isCadFile && planId ? (
+                <Suspense fallback={<div className="flex h-[60vh] items-center justify-center text-sm text-muted-foreground">Cargando visor 3D…</div>}>
+                  <Model3DViewer planId={planId} height="min(88vh, 960px)" />
+                </Suspense>
+              ) : viewMode === 'viewer' ? (
                 <PlanViewer
                   spaces={spaces}
                   mode="view"
