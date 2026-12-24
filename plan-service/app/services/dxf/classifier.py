@@ -167,7 +167,7 @@ class SpaceClassifier:
             return shape_result
 
         # 4. Fallback.
-        return _classification_result("otro", 0.3, "fallback", "Space")
+        return _classification_result("otro", 0.3, "fallback", "Espacio")
 
     # Labels often sit near walls / on dimension lines that clip the room mask.
     _TEXT_MATCH_BUFFER_M = 0.45
@@ -264,7 +264,7 @@ class SpaceClassifier:
         if area < 2.0:
             return _classification_result("pasillo", 0.5, "heuristic_size", "Pasillo")
         if area < 6.0:
-            return _classification_result("bano", 0.6, "heuristic_size", "Bano")
+            return _classification_result("bano", 0.6, "heuristic_size", "Baño")
         if 8.0 <= area <= 15.0:
             return _classification_result("cocina", 0.5, "heuristic_size", "Cocina")
         if area > 12.0:
@@ -272,7 +272,7 @@ class SpaceClassifier:
 
         # Square-ish fallback when no size bucket matched.
         if 0.8 <= ratio <= 1.2:
-            return _classification_result("bano", 0.4, "heuristic_ratio", "Bano")
+            return _classification_result("bano", 0.4, "heuristic_ratio", "Baño")
 
         return None
 

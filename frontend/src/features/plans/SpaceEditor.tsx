@@ -20,6 +20,11 @@ import { cn } from '@/lib/utils';
 import { PaginationControls } from '@/shared/components/PaginationControls';
 import { useClientPagination } from '@/shared/hooks/useClientPagination';
 
+/** Name shown for a space; its type stands in only when it has no name. */
+function displayName(space: DetectedSpace): string {
+  return space.name?.trim() || SPACE_TYPE_LABELS[space.space_type || 'unknown'] || 'Espacio';
+}
+
 interface SpaceEditorProps {
   planId: string;
   spaces: DetectedSpace[];
@@ -165,7 +170,7 @@ export default function SpaceEditor({ planId, spaces, onSpacesChange }: SpaceEdi
                       }}
                     >
                       <span className="truncate text-sm font-medium text-foreground">
-                        {SPACE_TYPE_LABELS[space.space_type || 'unknown'] || space.name}
+                        {displayName(space)}
                       </span>
                       <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                         {space.area_m2.toFixed(1)} m²
@@ -243,10 +248,7 @@ export default function SpaceEditor({ planId, spaces, onSpacesChange }: SpaceEdi
             <DialogTitle>Eliminar espacio</DialogTitle>
             <DialogDescription>
               ¿Eliminar “
-              {deleteTarget
-                ? SPACE_TYPE_LABELS[deleteTarget.space_type || 'unknown'] ||
-                  deleteTarget.name
-                : ''}
+              {deleteTarget ? displayName(deleteTarget) : ''}
               ”? Esta acción no se puede deshacer.
             </DialogDescription>
           </DialogHeader>
