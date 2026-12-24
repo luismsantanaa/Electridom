@@ -231,7 +231,6 @@ export class ReportService {
       circuits,
       voltageDropAnalysis,
       feederData,
-      groundingData,
     );
 
     // Preparar observaciones
@@ -482,7 +481,7 @@ export class ReportService {
       ['Tipo de Sistema', reportData.groundingSystemType],
       ['Número de Electrodos', reportData.electrodeCount],
       ['Resistencia Máxima', `${reportData.maxResistance} Ω`],
-      ['Estado', reportData.groundingStatus],
+      ['Nivel de Exigencia', reportData.groundingStatus],
     ];
 
     const groundingSheet = XLSX.utils.aoa_to_sheet(groundingData);
@@ -589,19 +588,16 @@ export class ReportService {
     circuits: any[],
     voltageDropAnalysis: any[],
     feederData: CalcFeederResponseDto | undefined,
-    groundingData: CalcGroundingResponseDto | undefined,
   ): string {
     const hasErrors =
       circuits.some((c) => c.status === 'ERROR') ||
       voltageDropAnalysis.some((vd) => vd.status === 'ERROR') ||
-      feederData?.feeder?.estado === 'ERROR' ||
-      groundingData?.resumen?.estado === 'CRÍTICO';
+      feederData?.feeder?.estado === 'ERROR';
 
     const hasWarnings =
       circuits.some((c) => c.status === 'WARNING') ||
       voltageDropAnalysis.some((vd) => vd.status === 'WARNING') ||
-      feederData?.feeder?.estado === 'WARNING' ||
-      groundingData?.resumen?.estado === 'ESTRICTO';
+      feederData?.feeder?.estado === 'WARNING';
 
     if (hasErrors) return 'ERROR';
     if (hasWarnings) return 'WARNING';
@@ -652,16 +648,13 @@ export class ReportService {
       }
     }
 
-    // Observaciones de puesta a tierra
+    // El nivel indica cuánto se exige a la instalación, no si lo cumple: eso
+    // solo se sabe midiendo la resistencia en sitio
     if (groundingData?.resumen) {
+      const { estado, resistencia_maxima_ohm } = groundingData.resumen;
       observations.push(
-        `Sistema de puesta a tierra: ${groundingData.resumen.estado}`,
+        `Puesta a tierra de nivel ${estado}: verificar en sitio que la resistencia no supere ${resistencia_maxima_ohm} Ω`,
       );
-      if (groundingData.resumen.estado === 'CRÍTICO') {
-        observations.push(
-          '⚠️ El sistema de puesta a tierra requiere revisión inmediata',
-        );
-      }
     }
 
     return observations;
