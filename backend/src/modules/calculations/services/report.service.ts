@@ -108,16 +108,11 @@ export class ReportService {
       // Generar Excel
       const excelBuffer = await this.generateExcel(reportData);
 
-      // Calcular hashes con timestamp para garantizar unicidad
-      const timestamp = Date.now().toString();
-      const pdfHash = crypto
-        .createHash('md5')
-        .update(pdfBuffer + timestamp)
-        .digest('hex');
-      const excelHash = crypto
-        .createHash('md5')
-        .update(excelBuffer + timestamp)
-        .digest('hex');
+      // MD5 de cada archivo, para que quien lo reciba pueda comprobarlo
+      const md5 = (file: Buffer) =>
+        crypto.createHash('md5').update(file).digest('hex');
+      const pdfHash = md5(pdfBuffer);
+      const excelHash = md5(excelBuffer);
 
       // Registrar métricas
       const duration = Date.now() - startTime;

@@ -1,4 +1,5 @@
-﻿import { Test, TestingModule } from '@nestjs/testing';
+﻿import { createHash } from 'crypto';
+import { Test, TestingModule } from '@nestjs/testing';
 import { ReportService, ReportRequest } from './report.service';
 import { MetricsService } from '../../metrics/metrics.service';
 
@@ -175,146 +176,14 @@ describe('ReportService', () => {
       }
     });
 
-    it('should calculate unique hashes for different reports', async () => {
-      const request1: ReportRequest = {
-        installationType: 'residencial',
-        electricalSystem: 'Monofásico 120V',
-        roomsData: {
-          environments: [
-            {
-              name: 'Habitación 1',
-              area_m2: 15,
-              carga_va: 840,
-              fp: 0.9,
-              cargas_por_categoria: [],
-            },
-          ],
-          totales: {
-            carga_total_va: 840,
-            carga_diversificada_va: 840,
-            corriente_total_a: 7,
-            voltage_v: 120,
-            phases: 1,
-          },
-        },
-        circuitsData: {
-          circuitos_ramales: [
-            {
-              id_circuito: 'CIRC-001',
-              name: 'circuit de Prueba 1',
-              loads: [
-                {
-                  category: 'iluminacion',
-                  carga_va: 1200,
-                  current_a: 10,
-                },
-              ],
-              carga_total_va: 1200,
-              corriente_total_a: 10,
-              breaker: {
-                amp: 15,
-                poles: 1,
-                curve: 'C',
-                use_case: 'Residencial',
-              },
-              conductor: {
-                calibre_awg: 14,
-                section_mm2: 2.08,
-                material: 'Cu',
-                insulation: 'THHN',
-                ampacity: 20,
-                temp_c: 75,
-              },
-              utilizacion_pct: 80,
-              margen_seguridad_pct: 125,
-              voltage_v: 120,
-              phases: 1,
-            },
-          ],
-          resumen: {
-            total_circuitos: 1,
-            carga_total_va: 1200,
-            corriente_total_a: 10,
-            utilizacion_promedio_pct: 80,
-            circuitos_monofasicos: 1,
-            circuitos_trifasicos: 0,
-            calibre_minimo_awg: 14,
-            calibre_maximo_awg: 14,
-          },
-        },
-      };
+    it('should return the MD5 of each file so it can be verified', async () => {
+      const result = await service.generateReport({});
+      const md5 = (file: Buffer) =>
+        createHash('md5').update(file).digest('hex');
 
-      const request2: ReportRequest = {
-        installationType: 'industrial',
-        electricalSystem: 'Trifásico 480V',
-        demandData: {
-          cargas_diversificadas: [
-            {
-              category: 'iluminacion_general',
-              carga_original_va: 5000,
-              demand_factor: 0.7,
-              carga_diversificada_va: 3500,
-            },
-            {
-              category: 'electrodomesticos',
-              carga_original_va: 3000,
-              demand_factor: 0.6,
-              carga_diversificada_va: 1800,
-            },
-          ],
-          totales_diversificados: {
-            carga_total_original_va: 8000,
-            carga_total_diversificada_va: 5300,
-            factor_diversificacion_efectivo: 0.66,
-            corriente_total_diversificada_a: 15,
-            ahorro_carga_va: 2700,
-            porcentaje_ahorro: 34,
-            voltage_v: 480,
-            phases: 3,
-          },
-        },
-        feederData: {
-          circuitos_analisis: [
-            {
-              id_circuito: 'CIRC-001',
-              name: 'circuit de Prueba',
-              current_a: 10,
-              length_m: 20,
-              caida_tension_ramal_v: 6.2,
-              caida_tension_ramal_pct: 2.1,
-              estado: 'OK',
-            },
-          ],
-          feeder: {
-            corriente_total_a: 15,
-            length_m: 50,
-            material: 'Cu',
-            section_mm2: 25,
-            resistencia_ohm_km: 0.727,
-            caida_tension_alimentador_v: 18.2,
-            caida_tension_alimentador_pct: 3.8,
-            caida_tension_total_max_pct: 5.2,
-            longitud_critica_m: 65,
-            estado: 'OK',
-          },
-          resumen: {
-            tension_nominal_v: 480,
-            phases: 3,
-            limite_caida_ramal_pct: 3,
-            limite_caida_total_pct: 5,
-            caida_total_maxima_pct: 5.2,
-            circuitos_fuera_limite: 0,
-            estado_general: 'OK',
-            calibre_minimo_recomendado_mm2: 25,
-          },
-        },
-      };
-
-      const result1 = await service.generateReport(request1);
-      const result2 = await service.generateReport(request2);
-
-      expect(result1.pdfHash).not.toBe(result2.pdfHash);
-      expect(result1.excelHash).not.toBe(result2.excelHash);
+      expect(result.pdfHash).toBe(md5(result.pdfBuffer));
+      expect(result.excelHash).toBe(md5(result.excelBuffer));
+      expect(result.pdfHash).not.toBe(result.excelHash);
     });
 
     it('should include all required metadata fields', async () => {
