@@ -203,8 +203,9 @@ describe('CircuitService', () => {
 
       expect(result.circuitos_ramales[0].breaker.amp).toBe(15);
       expect(result.circuitos_ramales[0].conductor.calibre_awg).toBe(12);
-      expect(result.circuitos_ramales[1].breaker.amp).toBe(20);
-      expect(result.circuitos_ramales[1].conductor.calibre_awg).toBe(12);
+      // 16.7 A superan el 80 % de un breaker de 20 A
+      expect(result.circuitos_ramales[1].breaker.amp).toBe(25);
+      expect(result.circuitos_ramales[1].conductor.calibre_awg).toBe(10);
     });
 
     it('should calculate utilization percentage correctly', async () => {
@@ -256,13 +257,60 @@ describe('CircuitService', () => {
       expect(result.resumen.total_circuitos).toBe(0);
     });
 
+    const cargaUnica = (va: number, voltage_v = 120, phases = 1) => ({
+      cargas_diversificadas: [
+        { category: 'electrodomesticos', carga_diversificada_va: va },
+      ],
+      system: { voltage_v, phases, system_type: phases },
+    });
+
+    it.each([
+      [1500, 20, 12], // 12.5 A
+      [2172, 25, 10], // 18.1 A: 12 AWG soporta 20 A, menos que el breaker
+      [4000, 45, 8], // 33.3 A
+    ])(
+      'should protect the wire of a %i VA load at 120 V',
+      async (va, breakerAmp, awg) => {
+        const { circuitos_ramales } = await service.groupIntoCircuits(
+          cargaUnica(va),
+        );
+        const [{ breaker, conductor, corriente_total_a }] = circuitos_ramales;
+
+        expect(breaker.amp).toBe(breakerAmp);
+        expect(breaker.poles).toBe(1);
+        expect(conductor.calibre_awg).toBe(awg);
+        expect(corriente_total_a).toBeLessThanOrEqual(breaker.amp * 0.8);
+        expect(conductor.ampacity).toBeGreaterThanOrEqual(breaker.amp);
+      },
+    );
+
+    it.each([
+      [120, 1, 1],
+      [240, 1, 2],
+      [208, 3, 3],
+    ])('should use the poles for %i V and %i phase(s)', async (v, ph, poles) => {
+      const { circuitos_ramales } = await service.groupIntoCircuits(
+        cargaUnica(2000, v, ph),
+      );
+      expect(circuitos_ramales[0].breaker.poles).toBe(poles);
+    });
+
+    it('should warn when no wire in the table is big enough', async () => {
+      const { circuitos_ramales } = await service.groupIntoCircuits(
+        cargaUnica(12000),
+      );
+      expect(circuitos_ramales[0].observaciones?.join(' ')).toContain(
+        'Ningún conductor de la tabla soporta',
+      );
+    });
+
     it('should handle high utilization warnings', async () => {
       const highLoadRequest = {
         ...baseRequest,
         cargas_diversificadas: [
           {
             category: 'lighting_general',
-            carga_diversificada_va: 2000, // Alta load
+            carga_diversificada_va: 45000, // 375 A: supera el 80 % del mayor breaker
             demand_factor: 1.0,
             description: 'Iluminación intensiva',
             environment: 'Oficina',
@@ -318,6 +366,29 @@ describe('CircuitService', () => {
 
       expect(result.circuitos_ramales).toHaveLength(1);
       expect(result.circuitos_ramales[0].loads).toHaveLength(2);
+    });
+
+    it('should split a category that does not fit in a 20 A circuit', async () => {
+      const result = await service.groupIntoCircuits({
+        ...baseRequest,
+        cargas_diversificadas: ['Sala', 'Cocina', 'Baño'].map(
+          (environment) => ({
+            category: 'electrodomesticos',
+            carga_diversificada_va: 900,
+            environment,
+          }),
+        ),
+      });
+
+      // 16 A útiles a 120 V: caben dos loads de 900 VA, no tres
+      expect(result.circuitos_ramales.map((c) => c.loads.length)).toEqual([
+        2, 1,
+      ]);
+    });
+
+    it('should apply the continuous load margin to lighting', async () => {
+      const result = await service.groupIntoCircuits(baseRequest);
+      expect(result.circuitos_ramales[0].margen_seguridad_pct).toBe(125);
     });
 
     it('should handle loads that exceed circuit capacity', async () => {

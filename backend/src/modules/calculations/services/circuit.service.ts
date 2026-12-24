@@ -18,6 +18,26 @@ import {
   ResumenCircuitosDto,
 } from '../dtos/calc-circuits-response.dto';
 
+/**
+ * Varias loads solo comparten un circuit ramal normal; la que por sí sola lo
+ * supera va en su propio circuit.
+ */
+const BREAKER_RAMAL_COMPARTIDO_A = 20;
+
+/** Capacidades comerciales de breakers (A), para lo que no cubra la tabla. */
+const BREAKERS_ESTANDAR_A = [
+  15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 110, 125, 150, 175, 200,
+  225, 250, 300, 350, 400,
+];
+
+/** A partir de esta tensión un circuit monofásico usa dos fases vivas. */
+const TENSION_DOS_POLOS_V = 200;
+
+type BreakerElegido = Pick<
+  BreakerCurve,
+  'amp' | 'poles' | 'curve' | 'useCase' | 'notes'
+>;
+
 interface CircuitoTemporal {
   id: string;
   name: string;
@@ -74,6 +94,7 @@ export class CircuitService {
         breakers,
         ampacities,
         request.system,
+        maxUtilizacion,
       );
 
       // Generar resumen
@@ -228,28 +249,7 @@ export class CircuitService {
   ): boolean {
     const corrienteTotal = circuit.corrienteTotalA + nuevaCarga.current_a;
 
-    // Estimar breaker mínimo necesario (redondeamos hacia arriba a values estándar)
-    const breakerEstimado = this.estimarBreakerMinimo(corrienteTotal);
-
-    // Verificar que no exceda el 80% del breaker estimado
-    const limiteCorriente = breakerEstimado * maxUtilizacion;
-
-    return corrienteTotal <= limiteCorriente;
-  }
-
-  /**
-   * Estimar breaker mínimo necesario
-   */
-  private estimarBreakerMinimo(corriente: number): number {
-    const breakersEstandar = [15, 20, 25, 30, 40, 50, 60, 80, 100];
-
-    for (const breaker of breakersEstandar) {
-      if (corriente <= breaker * 0.8) {
-        return breaker;
-      }
-    }
-
-    return 100; // value por defecto para loads muy altas
+    return corrienteTotal <= BREAKER_RAMAL_COMPARTIDO_A * maxUtilizacion;
   }
 
   /**
@@ -260,18 +260,27 @@ export class CircuitService {
     breakers: BreakerCurve[],
     ampacities: Ampacity[],
     system: any,
+    maxUtilizacion: number,
   ): Promise<CircuitoRamalDto[]> {
     const circuitosCompletos: CircuitoRamalDto[] = [];
 
     for (const circuit of circuits) {
       // Seleccionar breaker
-      const breaker = this.seleccionarBreaker(circuit, breakers, system.phases);
+      const breaker = this.seleccionarBreaker(
+        circuit,
+        breakers,
+        this.polosNecesarios(system),
+        maxUtilizacion,
+      );
 
       // Calcular corriente de diseño con margen 125% si aplica
       const corrienteDiseno = this.calcularCorrienteDiseno(circuit);
 
-      // Seleccionar conductor
-      const conductor = this.seleccionarConductor(corrienteDiseno, ampacities);
+      // El conductor debe soportar también lo que deja pasar su breaker
+      const conductor = this.seleccionarConductor(
+        Math.max(corrienteDiseno, breaker.amp),
+        ampacities,
+      );
 
       // Calcular utilización
       const utilization = (circuit.corrienteTotalA / breaker.amp) * 100;
@@ -313,26 +322,39 @@ export class CircuitService {
     return circuitosCompletos;
   }
 
+  private polosNecesarios(system: {
+    voltage_v: number;
+    phases: number;
+  }): number {
+    if (system.phases === 3) return 3;
+    return system.voltage_v >= TENSION_DOS_POLOS_V ? 2 : 1;
+  }
+
   /**
-   * Seleccionar breaker apropiado
+   * Elige el breaker más pequeño que lleva la corriente sin pasar de la
+   * utilización máxima, con los polos que pide el system. Si la tabla no tiene
+   * esa capacidad, usa la comercial estándar y lo indica en las notas.
    */
   private seleccionarBreaker(
     circuit: CircuitoTemporal,
     breakers: BreakerCurve[],
-    systemPhases: number,
-  ): BreakerCurve {
-    // Filtrar breakers según fases del system
-    const breakersCompatibles = breakers.filter((b) => b.poles <= systemPhases);
+    polos: number,
+    maxUtilizacion: number,
+  ): BreakerElegido {
+    const amp =
+      BREAKERS_ESTANDAR_A.find(
+        (a) => circuit.corrienteTotalA <= a * maxUtilizacion,
+      ) ?? BREAKERS_ESTANDAR_A[BREAKERS_ESTANDAR_A.length - 1];
 
-    // Buscar el breaker más pequeño que soporte la corriente
-    for (const breaker of breakersCompatibles) {
-      if (circuit.corrienteTotalA <= breaker.amp * 0.8) {
-        return breaker;
+    return (
+      breakers.find((b) => b.poles === polos && b.amp === amp) ?? {
+        amp,
+        poles: polos,
+        curve: 'C',
+        useCase: circuit.category,
+        notes: 'Capacidad comercial estándar, fuera de la tabla normativa',
       }
-    }
-
-    // Si no se encuentra, usar el más grande disponible
-    return breakersCompatibles[breakersCompatibles.length - 1] || breakers[0];
+    );
   }
 
   /**
@@ -342,6 +364,7 @@ export class CircuitService {
     // Aplicar 125% para loads continuas (simplificado)
     const esCargaContinua =
       circuit.category.includes('iluminacion') ||
+      circuit.category.includes('lighting') ||
       circuit.category.includes('climatizacion');
 
     return esCargaContinua
@@ -372,7 +395,7 @@ export class CircuitService {
    */
   private generarObservacionesCircuito(
     circuit: CircuitoTemporal,
-    breaker: BreakerCurve,
+    breaker: BreakerElegido,
     conductor: Ampacity,
   ): string[] {
     const observaciones: string[] = [];
@@ -388,6 +411,11 @@ export class CircuitService {
     const utilization = (circuit.corrienteTotalA / breaker.amp) * 100;
     if (utilization > 80) {
       observaciones.push('⚠️ Utilización superior al 80%');
+    }
+    if (conductor.amp < breaker.amp) {
+      observaciones.push(
+        `⚠️ Ningún conductor de la tabla soporta ${breaker.amp} A`,
+      );
     }
 
     return observaciones;

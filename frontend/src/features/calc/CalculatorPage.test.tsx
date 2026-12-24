@@ -25,7 +25,25 @@ vi.mock('@shared/api/calc.api', () => ({
 
 // Values returned by the real API
 const rooms: RoomsResponse = {
-  environments: [{ name: 'Cocina', area_m2: 12, carga_va: 1499.9999, fp: 0.9 }],
+  environments: [
+    {
+      name: 'Sala',
+      area_m2: 10,
+      carga_va: 323,
+      fp: 0.1,
+      cargas_por_categoria: [{ category: 'lighting_general', carga_va: 323 }],
+    },
+    {
+      name: 'Cocina',
+      area_m2: 10,
+      carga_va: 1323.3333,
+      fp: 0.8,
+      cargas_por_categoria: [
+        { category: 'lighting_general', carga_va: 323 },
+        { category: 'electrodomesticos', carga_va: 1000.3333 },
+      ],
+    },
+  ],
   totales: {
     carga_total_va: 1500,
     carga_diversificada_va: 1500,
@@ -38,10 +56,16 @@ const rooms: RoomsResponse = {
 const demand: DemandResponse = {
   cargas_diversificadas: [
     {
-      category: 'Cocina',
-      carga_original_va: 1500,
+      category: 'lighting_general',
+      carga_original_va: 646,
       demand_factor: 1,
-      carga_diversificada_va: 1500,
+      carga_diversificada_va: 646,
+    },
+    {
+      category: 'electrodomesticos',
+      carga_original_va: 1000.33,
+      demand_factor: 0.85,
+      carga_diversificada_va: 850.28,
     },
   ],
   totales_diversificados: {
@@ -60,12 +84,14 @@ const circuits: CircuitsResponse = {
   circuitos_ramales: [
     {
       id_circuito: 'C001',
-      name: 'circuit 1 - Cocina',
+      name: 'circuit 1 - electrodomesticos',
+      loads: [{ category: 'electrodomesticos', environment: 'Cocina' }],
       carga_total_va: 1500,
       corriente_total_a: 12.5,
       breaker: { amp: 20, poles: 1, curve: 'C' },
       conductor: { calibre_awg: 12, section_mm2: 3.31, material: 'Cu', ampacity: 20 },
       utilizacion_pct: 62.5,
+      observaciones: ['1 load(s) agrupada(s)', '⚠️ Utilización superior al 80%'],
       voltage_v: 120,
       phases: 1,
     },
@@ -139,6 +165,11 @@ describe('CalculatorPage', () => {
     );
 
     for (const code of ['CE-01', 'CE-02', 'CE-03', 'CE-04', 'CE-05']) {
+      if (code === 'CE-04') {
+        expect(await screen.findByText('20 A / 1P')).toBeInTheDocument();
+        expect(screen.getByText('12 AWG')).toBeInTheDocument();
+        expect(screen.getByText('C001: Utilización superior al 80%')).toBeInTheDocument();
+      }
       await user.click(
         await screen.findByRole('button', { name: new RegExp(`Calcular .*\\(${code}\\)`) }),
       );
@@ -154,7 +185,29 @@ describe('CalculatorPage', () => {
 
     // The load goes to the demand step rounded to two decimals
     expect(vi.mocked(calcApi.demand).mock.calls[0][0].cargas_por_categoria).toEqual([
-      { category: 'Cocina', carga_va: 1500 },
+      { category: 'lighting_general', carga_va: 646 },
+      { category: 'electrodomesticos', carga_va: 1000.33 },
+    ]);
+    // Each room keeps its share of the diversified load
+    expect(vi.mocked(calcApi.circuits).mock.calls[0][0].cargas_diversificadas).toEqual([
+      {
+        category: 'lighting_general',
+        carga_diversificada_va: 323,
+        demand_factor: 1,
+        environment: 'Sala',
+      },
+      {
+        category: 'lighting_general',
+        carga_diversificada_va: 323,
+        demand_factor: 1,
+        environment: 'Cocina',
+      },
+      {
+        category: 'electrodomesticos',
+        carga_diversificada_va: 850.28,
+        demand_factor: 0.85,
+        environment: 'Cocina',
+      },
     ]);
     expect(vi.mocked(calcApi.feeder).mock.calls[0][0]).toMatchObject({
       circuitos_ramales: [{ id_circuito: 'C001', section_mm2: 3.31 }],

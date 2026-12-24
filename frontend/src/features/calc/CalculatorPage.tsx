@@ -139,6 +139,7 @@ export default function CalculatorPage() {
         )}
         {step === 2 && (
           <CircuitsForm
+            roomsResult={roomsResult}
             demandResult={demandResult}
             onComplete={(data) => {
               setCircuitsResult(data);

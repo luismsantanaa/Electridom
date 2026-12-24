@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useFeederCalc } from './useCalculations';
 import type { CircuitsResponse, FeederResponse } from '@shared/types/calc.types';
+import { categoryLabel } from '@shared/utils/demand-categories';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -36,6 +37,11 @@ export default function FeederForm({
   const mutation = useFeederCalc();
 
   const circuitos = circuitsResult?.circuitos_ramales ?? [];
+  const warnings = circuitos.flatMap((c) =>
+    (c.observaciones ?? [])
+      .filter((o) => o.startsWith('⚠️'))
+      .map((o) => `${c.id_circuito}: ${o.replace('⚠️', '').trim()}`),
+  );
   const {
     page,
     setPage,
@@ -91,24 +97,47 @@ export default function FeederForm({
                       <th className="py-2 text-left font-medium">Nombre</th>
                       <th className="py-2 text-right font-medium">Corriente (A)</th>
                       <th className="py-2 text-right font-medium">Carga (VA)</th>
+                      <th className="py-2 text-right font-medium">Breaker</th>
+                      <th className="py-2 text-right font-medium">Cable</th>
                     </tr>
                   </thead>
                   <tbody>
                     {pageItems.map((c, i) => (
                       <tr key={`${c.id_circuito}-${i}`} className="border-b border-border/60">
                         <td className="py-2 tabular-nums">{c.id_circuito}</td>
-                        <td className="py-2">{c.name}</td>
+                        <td className="py-2">
+                          {categoryLabel(c.loads[0].category)}
+                          <span className="text-muted-foreground">
+                            {' '}
+                            {c.loads.map((l) => l.environment).filter(Boolean).join(', ')}
+                          </span>
+                        </td>
                         <td className="py-2 text-right tabular-nums">
                           {c.corriente_total_a.toFixed(2)}
                         </td>
                         <td className="py-2 text-right tabular-nums font-medium">
                           {c.carga_total_va.toLocaleString()}
                         </td>
+                        <td className="py-2 text-right tabular-nums">
+                          {c.breaker.amp} A / {c.breaker.poles}P
+                        </td>
+                        <td className="py-2 text-right tabular-nums">
+                          {c.conductor.calibre_awg} AWG
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
+              {warnings.length > 0 && (
+                <Alert variant="destructive">
+                  <AlertDescription>
+                    {warnings.map((warning) => (
+                      <p key={warning}>{warning}</p>
+                    ))}
+                  </AlertDescription>
+                </Alert>
+              )}
               <PaginationControls
                 idPrefix="feeder-circuitos"
                 page={page}
