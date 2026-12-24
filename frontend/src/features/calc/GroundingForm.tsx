@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useGroundingCalc } from './useCalculations';
-import type { FeederResponse, GroundingResponse } from '@shared/types/calc.types';
+import type { FeederResponse, GroundingResponse, GroundingRequest } from '@shared/types/calc.types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -21,7 +21,7 @@ interface GroundingFormProps {
   phases: number;
   totalVA: number;
   totalA: number;
-  onComplete: (data: GroundingResponse) => void;
+  onComplete: (data: GroundingResponse, request: GroundingRequest) => void;
 }
 
 export default function GroundingForm({

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Loader2, Plus, Trash2 } from 'lucide-react';
 import { useRoomsCalc } from './useCalculations';
-import type { Surface, Consumption, RoomsResponse } from '@shared/types/calc.types';
+import type { Surface, Consumption, RoomsResponse, RoomsRequest } from '@shared/types/calc.types';
 import { CONSUMPTION_TYPES } from '@shared/utils/demand-categories';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,7 +24,7 @@ const emptyConsumption: Consumption = {
 };
 
 interface RoomsFormProps {
-  onComplete: (data: RoomsResponse) => void;
+  onComplete: (data: RoomsResponse, request: RoomsRequest) => void;
 }
 
 export default function RoomsForm({ onComplete }: RoomsFormProps) {

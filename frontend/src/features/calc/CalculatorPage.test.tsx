@@ -20,6 +20,7 @@ vi.mock('@shared/api/calc.api', () => ({
     circuits: vi.fn(),
     feeder: vi.fn(),
     grounding: vi.fn(),
+    report: vi.fn(),
   },
 }));
 
@@ -152,6 +153,10 @@ describe('CalculatorPage', () => {
     vi.mocked(calcApi.circuits).mockResolvedValue(circuits);
     vi.mocked(calcApi.feeder).mockResolvedValue(feeder);
     vi.mocked(calcApi.grounding).mockResolvedValue(grounding);
+    vi.mocked(calcApi.report).mockResolvedValue({ pdfBase64: btoa('%PDF'), excelBase64: btoa('PK') });
+    URL.createObjectURL = vi.fn(() => 'blob:report');
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
   });
 
   it('carries each result to the next step and shows them all at the end', async () => {
@@ -168,6 +173,8 @@ describe('CalculatorPage', () => {
       if (code === 'CE-04') {
         expect(await screen.findByText('20 A / 1P')).toBeInTheDocument();
         expect(screen.getByText('12 AWG')).toBeInTheDocument();
+        await user.clear(screen.getByLabelText('Longitud C001'));
+        await user.type(screen.getByLabelText('Longitud C001'), '12.5');
         expect(screen.getByText('C001: Utilización superior al 80%')).toBeInTheDocument();
       }
       await user.click(
@@ -210,11 +217,33 @@ describe('CalculatorPage', () => {
       },
     ]);
     expect(vi.mocked(calcApi.feeder).mock.calls[0][0]).toMatchObject({
-      circuitos_ramales: [{ id_circuito: 'C001', section_mm2: 3.31 }],
+      circuitos_ramales: [{ id_circuito: 'C001', section_mm2: 3.31, length_m: 12.5 }],
       system: { corriente_total_a: 12.5, carga_total_va: 1500 },
     });
     expect(vi.mocked(calcApi.grounding).mock.calls[0][0]).toMatchObject({
       feeder: { section_mm2: 10, material: 'Cu', length_m: 30 },
     });
+
+    // Both files come from one request, built from what each step sent
+    await user.click(screen.getByRole('button', { name: 'Descargar PDF' }));
+    await user.click(await screen.findByRole('button', { name: 'Descargar Excel' }));
+    expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledTimes(2);
+    expect(calcApi.report).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(calcApi.report).mock.calls[0][0]).toEqual({
+      roomsData: vi.mocked(calcApi.rooms).mock.calls[0][0],
+      demandData: vi.mocked(calcApi.demand).mock.calls[0][0],
+      circuitsData: vi.mocked(calcApi.circuits).mock.calls[0][0],
+      feederData: vi.mocked(calcApi.feeder).mock.calls[0][0],
+      groundingData: vi.mocked(calcApi.grounding).mock.calls[0][0],
+      installationType: 'residencial',
+      electricalSystem: 'Monofásico 120 V',
+    });
+
+    // Recalculating the first step discards everything built on it
+    await user.click(screen.getByRole('button', { name: /CE-01/ }));
+    await user.click(screen.getByRole('button', { name: /Calcular .*\(CE-01\)/ }));
+    await user.click(await screen.findByRole('button', { name: /Fin/ }));
+    expect(screen.queryByText('Total circuitos')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Descargar PDF' })).not.toBeInTheDocument();
   });
 });

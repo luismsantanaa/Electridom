@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useCircuitsCalc } from './useCalculations';
-import type { DemandResponse, CircuitsResponse, RoomsResponse } from '@shared/types/calc.types';
+import type { DemandResponse, CircuitsResponse, RoomsResponse, CircuitsRequest } from '@shared/types/calc.types';
 import { categoryLabel, splitByRoom } from '@shared/utils/demand-categories';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,7 +21,7 @@ import { useClientPagination } from '@/shared/hooks/useClientPagination';
 interface CircuitsFormProps {
   roomsResult: RoomsResponse | null;
   demandResult: DemandResponse | null;
-  onComplete: (data: CircuitsResponse) => void;
+  onComplete: (data: CircuitsResponse, request: CircuitsRequest) => void;
 }
 
 export default function CircuitsForm({

@@ -8,6 +8,7 @@ import { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
 import { Request, Response } from 'express';
 import { AppLoggerService } from '../services/logger.service';
+import { redact } from '../utils/redact';
 
 @Injectable()
 export class LoggingInterceptor implements NestInterceptor {
@@ -28,8 +29,8 @@ export class LoggingInterceptor implements NestInterceptor {
     this.logger.logRequest(requestId, method, url, {
       userAgent,
       ip,
-      headers: this.sanitizeHeaders(request.headers),
-      body: this.sanitizeBody(request.body),
+      headers: redact(request.headers),
+      body: redact(request.body),
     });
 
     return next.handle().pipe(
@@ -42,7 +43,6 @@ export class LoggingInterceptor implements NestInterceptor {
           // Log del response
           this.logger.logResponse(requestId, method, url, statusCode, duration, {
             responseSize: `${responseSize} bytes`,
-            responseData: this.sanitizeResponse(data),
           });
         },
         error: (error) => {
@@ -56,49 +56,6 @@ export class LoggingInterceptor implements NestInterceptor {
         },
       }),
     );
-  }
-
-  private sanitizeHeaders(headers: any): any {
-    const sanitized = { ...headers };
-    const sensitiveHeaders = ['authorization', 'cookie', 'x-api-key'];
-    
-    sensitiveHeaders.forEach(header => {
-      if (sanitized[header]) {
-        sanitized[header] = '[REDACTED]';
-      }
-    });
-    
-    return sanitized;
-  }
-
-  private sanitizeBody(body: any): any {
-    if (!body) return body;
-    
-    const sanitized = { ...body };
-    const sensitiveFields = ['password', 'token', 'secret', 'key'];
-    
-    sensitiveFields.forEach(field => {
-      if (sanitized[field]) {
-        sanitized[field] = '[REDACTED]';
-      }
-    });
-    
-    return sanitized;
-  }
-
-  private sanitizeResponse(data: any): any {
-    if (!data) return data;
-    
-    // Para respuestas grandes, solo mostrar estructura
-    if (typeof data === 'object' && Object.keys(data).length > 10) {
-      return {
-        type: 'large_object',
-        keys: Object.keys(data),
-        size: JSON.stringify(data).length,
-      };
-    }
-    
-    return data;
   }
 
   private getResponseSize(data: any): number {

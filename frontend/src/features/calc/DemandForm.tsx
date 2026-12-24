@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Loader2, Plus, Trash2 } from 'lucide-react';
 import { useDemandCalc } from './useCalculations';
-import type { CategoryLoad, RoomsResponse, DemandResponse } from '@shared/types/calc.types';
+import type { CategoryLoad, RoomsResponse, DemandResponse, DemandRequest } from '@shared/types/calc.types';
 import { DEMAND_CATEGORIES, loadsByCategory } from '@shared/utils/demand-categories';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,7 +18,7 @@ import {
 
 interface DemandFormProps {
   roomsResult: RoomsResponse | null;
-  onComplete: (data: DemandResponse) => void;
+  onComplete: (data: DemandResponse, request: DemandRequest) => void;
 }
 
 export default function DemandForm({ roomsResult, onComplete }: DemandFormProps) {

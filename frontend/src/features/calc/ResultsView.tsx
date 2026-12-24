@@ -7,12 +7,24 @@ import type {
   FeederResponse,
   GroundingConductor,
   GroundingResponse,
+  ReportSteps,
 } from '@shared/types/calc.types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import ReportDownload from './ReportDownload';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
+
+function isComplete(steps: Partial<ReportSteps>): steps is ReportSteps {
+  return !!(
+    steps.roomsData &&
+    steps.demandData &&
+    steps.circuitsData &&
+    steps.feederData &&
+    steps.groundingData
+  );
+}
 
 interface ResultsViewProps {
   rooms: RoomsResponse | null;
@@ -20,6 +32,7 @@ interface ResultsViewProps {
   circuits: CircuitsResponse | null;
   feeder: FeederResponse | null;
   grounding: GroundingResponse | null;
+  requests?: Partial<ReportSteps>;
   projectId?: number;
 }
 
@@ -57,6 +70,7 @@ export default function ResultsView({
   circuits,
   feeder,
   grounding,
+  requests,
   projectId,
 }: ResultsViewProps) {
   const navigate = useNavigate();
@@ -233,6 +247,8 @@ export default function ResultsView({
           </CardContent>
         </Card>
       )}
+
+      {requests && isComplete(requests) && <ReportDownload steps={requests} />}
 
       {/* Unifilar Advanced Export CTA */}
       {circuits && circuits.circuitos_ramales.length > 0 && (

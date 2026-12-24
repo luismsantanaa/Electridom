@@ -6,6 +6,7 @@ import { MetricsService } from '../../metrics/metrics.service';
 jest.mock('puppeteer', () => ({
   launch: jest.fn().mockResolvedValue({
     newPage: jest.fn().mockResolvedValue({
+      setJavaScriptEnabled: jest.fn().mockResolvedValue(undefined),
       setContent: jest.fn().mockResolvedValue(undefined),
       setViewport: jest.fn().mockResolvedValue(undefined),
       pdf: jest.fn().mockResolvedValue(Buffer.from('fake-pdf-content')),
@@ -33,7 +34,7 @@ jest.mock('fs', () => ({
     <head><title>{{title}}</title></head>
     <body>
       <h1>{{calculationDate}}</h1>
-      <div>{{#each roomLoads}}{{name}}{{/each}}</div>
+      <div>{{#each roomLoads}}{{name}}[{{totalLoad}}]{{/each}}</div>
       <div>{{#each demandAnalysis}}{{category}}{{/each}}</div>
       <div>{{#each circuits}}{{id}}{{/each}}</div>
       <div>{{#each voltageDropAnalysis}}{{circuitId}}{{/each}}</div>
@@ -132,7 +133,7 @@ describe('ReportService', () => {
         'Reporte generado automáticamente por Calculadora Eléctrica RD',
       );
       expect(result.reportData.observations).toContain(
-        'Todos los cálculos cumplen con las norms NEC 2023 y RIE RD',
+        'Todos los cálculos cumplen con las normas NEC 2023 y RIE RD',
       );
     });
 
@@ -361,6 +362,47 @@ describe('ReportService', () => {
       expect(result.reportData.roomLoads[0].name).toBe('Habitación Principal');
       expect(result.reportData.roomLoads[0].area).toBe(15);
       expect(result.reportData.roomLoads[0].totalLoad).toBe(840);
+    });
+
+    it('should escape user text and keep each room total in the PDF', async () => {
+      const request: ReportRequest = {
+        roomsData: {
+          environments: [
+            {
+              name: '<script>alert(1)</script>',
+              area_m2: 10,
+              carga_va: 423,
+              fp: 0.9,
+              cargas_por_categoria: [
+                { category: 'lighting_general', carga_va: 323 },
+                { category: 'climatizacion', carga_va: 100 },
+              ],
+            },
+          ],
+          totales: {
+            carga_total_va: 423,
+            carga_diversificada_va: 423,
+            corriente_total_a: 3.5,
+            voltage_v: 120,
+            phases: 1,
+          },
+        },
+      };
+
+      const { reportData } = await service.generateReport(request);
+      const page = await (await require('puppeteer').launch()).newPage();
+      const html = page.setContent.mock.calls.at(-1)[0];
+
+      expect(reportData.roomLoads[0]).toMatchObject({
+        lightingLoad: 323,
+        hvacLoad: 100,
+        applianceLoad: 0,
+      });
+      expect(html).not.toContain('<script>');
+      expect(html).toContain('&#60;script&#62;');
+      expect(html).toContain('[423]');
+      expect(html).toContain('Reporte generado automáticamente');
+      expect(html).not.toContain('{{this}}');
     });
 
     it('should handle demand data correctly', async () => {
@@ -598,7 +640,7 @@ describe('ReportService', () => {
       const result = await service.generateReport(request);
 
       expect(result.reportData.observations).toContain(
-        '⚠️ 1 circuit(s) requieren atención',
+        '⚠️ 1 circuito(s) requieren atención',
       );
     });
 
@@ -679,10 +721,10 @@ describe('ReportService', () => {
       const result = await service.generateReport(request);
 
       expect(result.reportData.observations).toContain(
-        'system de puesta a tierra: CRÍTICO',
+        'Sistema de puesta a tierra: CRÍTICO',
       );
       expect(result.reportData.observations).toContain(
-        '⚠️ system de puesta a tierra requiere revisión inmediata',
+        '⚠️ El sistema de puesta a tierra requiere revisión inmediata',
       );
       expect(result.reportData.generalStatus).toBe('ERROR');
     });

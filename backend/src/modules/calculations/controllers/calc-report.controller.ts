@@ -17,14 +17,18 @@ import {
   ApiInternalServerErrorResponse,
 } from '@nestjs/swagger';
 import { Response } from 'express';
-import { ReportService, ReportRequest } from '../services/report.service';
+import { ReportService } from '../services/report.service';
+import { ReportCalculationService } from '../services/report-calculation.service';
 import { CalcReportRequestDto } from '../dtos/calc-report-request.dto';
 import { CalcReportResponseDto } from '../dtos/calc-report-response.dto';
 
 @ApiTags('Cálculos Eléctricos - Reportes Técnicos')
 @Controller('calc')
 export class CalcReportController {
-  constructor(private readonly reportService: ReportService) {}
+  constructor(
+    private readonly reportService: ReportService,
+    private readonly reportCalculationService: ReportCalculationService,
+  ) {}
 
   @Post('report')
   @HttpCode(HttpStatus.OK)
@@ -60,149 +64,79 @@ export class CalcReportController {
     type: CalcReportRequestDto,
     description: 'Datos para generación del reporte técnico',
     examples: {
-      ejemplo_frontend: {
-        summary: 'Ejemplo Frontend - Datos del Formulario',
-        description: 'Datos típicos enviados desde el frontend Angular',
-        value: {
-          system: {
-            voltage: 120,
-            phases: 1,
-            frequency: 60,
-          },
-          superficies: [
-            { nombre: 'Sala', area_m2: 18.5 },
-            { nombre: 'Cocina', area_m2: 12.0 },
-            { nombre: 'Habitación 1', area_m2: 12.0 },
-          ],
-          consumos: [
-            {
-              nombre: 'Refrigerador',
-              ambiente: 'Cocina',
-              potencia_w: 350,
-              fp: 0.85,
-              tipo: 'electrodomestico',
-            },
-            {
-              nombre: 'Microondas',
-              ambiente: 'Cocina',
-              potencia_w: 1200,
-              fp: 0.95,
-              tipo: 'electrodomestico',
-            },
-            {
-              nombre: 'Televisor LED',
-              ambiente: 'Sala',
-              potencia_w: 120,
-              fp: 0.9,
-              tipo: 'electrodomestico',
-            },
-            {
-              nombre: 'Aire Acondicionado',
-              ambiente: 'Habitación 1',
-              potencia_w: 1100,
-              fp: 0.9,
-              tipo: 'climatizacion',
-            },
-          ],
-        },
-      },
       ejemplo_completo: {
-        summary: 'Ejemplo Completo - Datos de Todas las Historias',
-        description: 'Datos completos incluyendo resultados de CE-01 a CE-05',
+        summary: 'Datos de entrada de CE-01 a CE-05',
+        description:
+          'Los mismos cuerpos que reciben los cinco cálculos; el servidor los recalcula',
         value: {
+          installationType: 'residencial',
+          electricalSystem: 'Monofásico 120V',
           roomsData: {
-            environments: [
+            system: { voltage: 120, phases: 1 },
+            surfaces: [{ name: 'Cocina', area_m2: 12 }],
+            consumptions: [
               {
-                name: 'Habitación Principal',
-                area_m2: 15,
-                tipo_ambiente: 'dormitorio',
-                artefactos: [
-                  { type: 'lámpara', cantidad: 2, potencia_va: 60 },
-                  { type: 'tomacorriente', cantidad: 4, potencia_va: 180 },
-                ],
+                name: 'Nevera',
+                environment: 'Cocina',
+                power_w: 800,
+                type: 'electrodomestico',
               },
             ],
-            parameters: {
-              tipo_instalacion: 'residencial',
-              tension_nominal_v: 120,
-              phases: 1,
-            },
           },
           demandData: {
             cargas_por_categoria: [
-              {
-                category: 'iluminacion_general',
-                carga_bruta_va: 1200,
-              },
-              {
-                category: 'tomas_generales',
-                carga_bruta_va: 2400,
-              },
+              { category: 'lighting_general', carga_va: 387.6 },
+              { category: 'electrodomesticos', carga_va: 888.89 },
             ],
-            parameters: {
-              tipo_instalacion: 'residencial',
-            },
+            totales: { carga_total_va: 1276.49, voltage_v: 120, phases: 1 },
           },
           circuitsData: {
-            circuitos_individuales: [
+            cargas_diversificadas: [
               {
-                id_circuito: 'CIRC-001',
-                name: 'Iluminación Habitación 1',
-                current_a: 8.5,
-                carga_va: 1020,
-                length_m: 15,
+                category: 'electrodomesticos',
+                carga_diversificada_va: 755.56,
+                environment: 'Cocina',
               },
             ],
-            parameters: {
-              material_conductor: 'Cu',
-              tipo_instalacion: 'residencial',
-            },
+            system: { voltage_v: 120, phases: 1, system_type: 1 },
           },
           feederData: {
             circuitos_ramales: [
               {
-                id_circuito: 'CIRC-001',
-                name: 'Iluminación Habitación 1',
-                corriente_total_a: 8.5,
-                carga_total_va: 1020,
+                id_circuito: 'C001',
+                name: 'Electrodomésticos',
+                corriente_total_a: 6.3,
+                carga_total_va: 755.56,
                 length_m: 15,
               },
             ],
             system: {
               voltage_v: 120,
               phases: 1,
-              corriente_total_a: 8.5,
-              carga_total_va: 1020,
+              corriente_total_a: 6.3,
+              carga_total_va: 755.56,
             },
-            parameters: {
-              longitud_alimentador_m: 50,
-              material_conductor: 'Cu',
-              max_caida_ramal_pct: 3,
-              max_caida_total_pct: 5,
-            },
+            parameters: { longitud_alimentador_m: 30, material_conductor: 'Cu' },
           },
           groundingData: {
             system: {
               voltage_v: 120,
               phases: 1,
-              corriente_total_a: 8.5,
-              carga_total_va: 1020,
+              corriente_total_a: 6.3,
+              carga_total_va: 755.56,
             },
             feeder: {
-              current_a: 8.5,
-              section_mm2: 10,
+              current_a: 6.3,
+              section_mm2: 2.5,
               material: 'Cu',
-              length_m: 50,
+              length_m: 30,
             },
             parameters: {
               main_breaker_amp: 100,
               tipo_instalacion: 'residencial',
               tipo_sistema_tierra: 'TN-S',
-              resistividad_suelo_ohm_m: 100,
             },
           },
-          installationType: 'residencial',
-          electricalSystem: 'Monofásico 120V',
         },
       },
       ejemplo_con_id: {
@@ -284,17 +218,7 @@ export class CalcReportController {
     @Body() request: CalcReportRequestDto,
     @Res({ passthrough: true }) res: Response,
   ): Promise<CalcReportResponseDto> {
-    // Preparar request para el servicio
-    const reportRequest: ReportRequest = {
-      calculationId: request.calculationId,
-      roomsData: request.roomsData as any,
-      demandData: request.demandData as any,
-      circuitsData: request.circuitsData as any,
-      feederData: request.feederData as any,
-      groundingData: request.groundingData as any,
-      installationType: request.installationType,
-      electricalSystem: request.electricalSystem,
-    };
+    const reportRequest = await this.reportCalculationService.calcular(request);
 
     // Generar reporte
     const result = await this.reportService.generateReport(reportRequest);
@@ -360,17 +284,7 @@ export class CalcReportController {
     @Body() request: CalcReportRequestDto,
     @Res() res: Response,
   ): Promise<void> {
-    // Preparar request para el servicio
-    const reportRequest: ReportRequest = {
-      calculationId: request.calculationId,
-      roomsData: request.roomsData as any,
-      demandData: request.demandData as any,
-      circuitsData: request.circuitsData as any,
-      feederData: request.feederData as any,
-      groundingData: request.groundingData as any,
-      installationType: request.installationType,
-      electricalSystem: request.electricalSystem,
-    };
+    const reportRequest = await this.reportCalculationService.calcular(request);
 
     // Generar reporte
     const result = await this.reportService.generateReport(reportRequest);

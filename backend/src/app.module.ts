@@ -44,6 +44,7 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { MetricsModule } from './modules/metrics/metrics.module';
 import { MetricsInterceptor } from './common/interceptors/metrics.interceptor';
+import { PINO_REDACT } from './common/utils/redact';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
 import { PlansGatewayModule } from './modules/plans-gateway/plans-gateway.module';
@@ -124,6 +125,7 @@ import { AppLoggerService } from './common/services/logger.service';
         if (!loggerConfig || !loggerConfig.pino) {
           return {
             pinoHttp: {
+              redact: PINO_REDACT,
               level: 'info',
               transport: process.env.NODE_ENV === 'development' ? {
                 target: 'pino-pretty',
@@ -139,6 +141,7 @@ import { AppLoggerService } from './common/services/logger.service';
         }
         return {
           pinoHttp: {
+            redact: PINO_REDACT,
             level: loggerConfig.pino.level,
             transport: loggerConfig.pino.transport,
             formatters: loggerConfig.pino.formatters,
