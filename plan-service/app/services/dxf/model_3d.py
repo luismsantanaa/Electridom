@@ -26,6 +26,7 @@ from app.services.dxf.architectural_sheets import (
     restrict_to_sheet,
 )
 from app.services.dxf.doors import Door, cut_doorway, find_doors, without_door_leaves
+from app.services.dxf.furniture import Furniture, find_furniture
 from app.services.dxf.parser import DxfEntities
 
 # Standard residential values in the Dominican Republic (typical construction practice).
@@ -53,6 +54,39 @@ def _round(value: float) -> float:
 def _in_title_block(x1: float, x2: float, sheet: ArchitecturalSheet) -> bool:
     limit = (sheet.bounds[2] - sheet.bounds[0]) - TITLE_BLOCK_WIDTH_M
     return min(x1, x2) - sheet.bounds[0] >= limit
+
+
+# Height of each kind of furniture (typical values, not read from the plan).
+FURNITURE_HEIGHT_M = {
+    "bed": 0.5,
+    "car": 1.45,
+    "sink": 0.9,
+    "stove": 0.9,
+    "toilet": 0.4,
+    "tub": 0.55,
+    "other": 0.75,
+}
+# Blocks drawn over a wall are windows or symbols, not furniture.
+_ROOM_TOLERANCE_M = 0.1
+
+
+def _furniture_items(
+    furniture: list[Furniture],
+    rooms: list[Polygon],
+    sheet: ArchitecturalSheet,
+) -> list[dict[str, Any]]:
+    """Furniture inside a room, in sheet coordinates. Cars may stand in an open carport."""
+    minx, miny = sheet.bounds[0], sheet.bounds[1]
+    areas = [room.buffer(_ROOM_TOLERANCE_M) for room in rooms]
+    return [
+        {
+            "kind": item.kind,
+            "corners": [[_round(x - minx), _round(y - miny)] for x, y in item.corners],
+            "height": FURNITURE_HEIGHT_M[item.kind],
+        }
+        for item in furniture
+        if item.kind == "car" or any(area.contains(Polygon(item.corners)) for area in areas)
+    ]
 
 
 def _candidate_segments(
@@ -180,6 +214,7 @@ def build_model(
                 "depth": _round(maxy - miny),
                 "walls": [],
                 "doors": _door_items(sheet_doors[index], sheet),
+                "furniture": [],
                 "spaces": [],
             }
         )
@@ -214,6 +249,9 @@ def build_model(
         )
         if boundary is not None:
             shapely.prepare(boundary)
+        levels[index]["furniture"] = _furniture_items(
+            find_furniture(sheet_entities[index]), room_polygons[index], sheet
+        )
         levels[index]["walls"] = _wall_segments(sheet_segments[index], sheet, boundary)
 
     return {
@@ -232,6 +270,7 @@ def build_model(
             "Muros: lineas sobre el contorno de cada espacio detectado; muros sin espacio asociado no se dibujan.",
             "Puertas: se reconocen por su hoja y su arco de giro; altura estandar. "
             "Ventanas no se detectan.",
+            "Muebles: solo los dibujados como bloques; volumen simple con altura estandar.",
             "Escaleras no identificadas en este plano.",
         ],
     }

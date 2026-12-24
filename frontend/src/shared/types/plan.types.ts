@@ -225,6 +225,13 @@ export interface Model3DDoor {
   height: number;
 }
 
+/** A piece of furniture: a box standing on a rectangle, in level coordinates. */
+export interface Model3DFurniture {
+  kind: 'stove' | 'sink' | 'tub' | 'toilet' | 'car' | 'bed' | 'other';
+  corners: [number, number][];
+  height: number;
+}
+
 export interface Model3DSpace {
   name: string;
   space_type: string;
@@ -241,6 +248,7 @@ export interface Model3DLevel {
   depth: number;
   walls: Model3DWall[];
   doors: Model3DDoor[];
+  furniture: Model3DFurniture[];
   spaces: Model3DSpace[];
 }
 

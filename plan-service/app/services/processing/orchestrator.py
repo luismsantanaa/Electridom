@@ -11,6 +11,7 @@ from typing import Any, cast
 
 from app.services.detection.yolov8_detector import YOLOv8Detector
 from app.services.dxf.classifier import SpaceClassifier
+from app.services.dxf.furniture import Furniture, name_by_furniture
 from app.services.dxf.space_detection import collect_dxf_space_input
 from app.services.dxf.space_interpretation import without_size_guess
 from app.services.geometry.measurement import SpaceMeasurement
@@ -327,6 +328,7 @@ class ProcessingOrchestrator:
             space_input.texts,
             space_input.scale,
             space_input.entities,
+            space_input.furniture,
         )
 
     def _measure_and_classify(
@@ -448,6 +450,7 @@ class ProcessingOrchestrator:
         texts: list[Any],
         scale: float,
         entities: Any,
+        furniture: list[Furniture],
     ) -> dict[str, Any]:
         """Measure and classify DXF polygons, returning a unified result."""
         measurer = SpaceMeasurement()
@@ -459,7 +462,11 @@ class ProcessingOrchestrator:
             # again here would square the factor.
             dimensions = measurer.calculate(polygon, scale=1.0)
             classification = without_size_guess(
-                classifier.classify(polygon, texts, scale=scale),
+                name_by_furniture(
+                    classifier.classify(polygon, texts, scale=scale),
+                    polygon,
+                    furniture,
+                ),
             )
             if classification["space_type"] == "descartado":
                 continue

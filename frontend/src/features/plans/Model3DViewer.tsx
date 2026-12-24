@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import { plansApi } from '@/shared/api/plans.api';
-import type { Model3D, Model3DLevel } from '@/shared/types/plan.types';
+import type { Model3D, Model3DFurniture, Model3DLevel } from '@/shared/types/plan.types';
 
 // ============================================================================
 // Props and constants
@@ -21,6 +21,16 @@ const WALL_COLOR = 0xe2e8f0;
 const SLAB_COLOR = 0x475569;
 const DOOR_COLOR = 0x9a6b3f;
 const DOOR_THICKNESS_M = 0.045;
+
+const FURNITURE_COLORS: Record<Model3DFurniture['kind'], number> = {
+  stove: 0x475569,
+  sink: 0x94a3b8,
+  tub: 0xf8fafc,
+  toilet: 0xf8fafc,
+  car: 0xb91c1c,
+  bed: 0xfde68a,
+  other: 0xc08457,
+};
 const TOUR_MOVE_SECONDS = 1.8;
 const TOUR_HOLD_SECONDS = 1.4;
 
@@ -159,6 +169,22 @@ function buildLevel(level: Model3DLevel, model: Model3D, disposables: Array<{ di
   for (const door of level.doors) {
     addPanel(door.hinge, door.closed_end, door.height, height, wallThickness, doorMaterials.lintel);
     addPanel(door.hinge, door.leaf_end, 0, door.height, DOOR_THICKNESS_M, doorMaterials.leaf);
+  }
+
+  // Furniture: one simple box per piece.
+  for (const item of level.furniture) {
+    const [a, b, c, d] = item.corners;
+    const middle = (p: [number, number], q: [number, number]): [number, number] => [
+      (p[0] + q[0]) / 2,
+      (p[1] + q[1]) / 2,
+    ];
+    const material = new THREE.MeshStandardMaterial({
+      color: FURNITURE_COLORS[item.kind],
+      roughness: 0.8,
+    });
+    disposables.push(material);
+    const depth = Math.hypot(d[0] - a[0], d[1] - a[1]);
+    addPanel(middle(a, d), middle(b, c), 0, item.height, depth, material);
   }
 
   // Spaces: colored floor per room, with a name label.

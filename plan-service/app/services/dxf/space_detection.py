@@ -19,6 +19,13 @@ from app.services.dxf.architectural_sheets import (
     touches_sheet_edge,
 )
 from app.services.dxf.doors import close_doorways, find_doors
+from app.services.dxf.furniture import (
+    Furniture,
+    confirm_beds,
+    find_furniture,
+    merge_counters,
+    without_fixtures,
+)
 from app.services.dxf.parser import DxfEntities, DxfParser, TextEntity, detect_scale
 from app.services.dxf.polygon_builder import PolygonBuilder
 
@@ -97,17 +104,24 @@ def _build_space_polygons(
     builder: PolygonBuilder,
     entities: DxfEntities,
     scale: float,
+    furniture: list[Furniture],
 ) -> list[Any]:
     """Build the closed polygons of a drawing without noise arcs, slivers or wall outlines.
 
-    Doors are shut first: an open doorway would join two rooms into one.
+    Doors are shut first: an open doorway would join two rooms into one. Fixtures are
+    removed, so a tub or a stove against the wall stays inside its room.
     """
     doors = find_doors(entities, scale)
     if doors:
         logger.info("Closed %d doorways", len(doors))
-    shut = close_doorways(_drop_noise_arcs(entities), doors, scale)
+    shut = close_doorways(
+        without_fixtures(_drop_noise_arcs(entities), furniture),
+        doors,
+        scale,
+    )
     polygons = builder.build_polygons(shut, scale=scale)
-    return _fill_furniture_holes(_drop_wall_outlines(_drop_sliver_artifacts(polygons)))
+    rooms = _drop_wall_outlines(_drop_sliver_artifacts(polygons))
+    return merge_counters(_fill_furniture_holes(rooms), furniture)
 
 
 @dataclass
@@ -119,6 +133,7 @@ class DxfSpaceInput:
     texts: list[TextEntity]
     scale: float
     architectural_levels: list[int] = field(default_factory=list)
+    furniture: list[Furniture] = field(default_factory=list)
 
 
 def collect_dxf_space_input(file_path: str, scale_override: float = 1.0) -> DxfSpaceInput:
@@ -141,27 +156,39 @@ def collect_dxf_space_input(file_path: str, scale_override: float = 1.0) -> DxfS
     if sheets:
         polygons: list[Any] = []
         texts: list[TextEntity] = []
+        furniture: list[Furniture] = []
         for sheet, sheet_entities in sheets:
             logger.info("DXF level %s detected on sheet %s", sheet.level, sheet.bounds)
-            sheet_polygons = _build_space_polygons(builder, sheet_entities, scale)
+            sheet_furniture = find_furniture(sheet_entities, scale)
+            sheet_polygons = _build_space_polygons(
+                builder,
+                sheet_entities,
+                scale,
+                sheet_furniture,
+            )
             for polygon in sheet_polygons:
                 if not touches_sheet_edge(polygon.bounds, sheet):
                     polygons.append(polygon)
             texts.extend(sheet_entities.texts)
+            furniture.extend(sheet_furniture)
         return DxfSpaceInput(
             entities=full,
             polygons=polygons,
             texts=texts,
             scale=scale,
             architectural_levels=[sheet.level for sheet, _ in sheets],
+            furniture=confirm_beds(furniture, polygons, texts),
         )
 
     # No architectural title: keep the top-level linework detection.
     top_level = parser.parse(file_path)
     top_scale = scale_override if scale_override != 1.0 else detect_scale(top_level)
+    top_furniture = find_furniture(full, top_scale)
+    top_polygons = _build_space_polygons(builder, top_level, top_scale, top_furniture)
     return DxfSpaceInput(
         entities=top_level,
-        polygons=_build_space_polygons(builder, top_level, top_scale),
+        polygons=top_polygons,
         texts=top_level.texts,
         scale=top_scale,
+        furniture=confirm_beds(top_furniture, top_polygons, top_level.texts),
     )

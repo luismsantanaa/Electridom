@@ -58,6 +58,7 @@ _UNIT_NAME = {
 @dataclass
 class PolylineEntity:
     """A lightweight polyline entity."""
+    block: int | None = field(default=None, kw_only=True)  # index in DxfEntities.block_refs
     layer: str = field(default="0", kw_only=True)
     color: int = field(default=256, kw_only=True)  # raw ACI index; 256 = BYLAYER
     true_color: int | None = field(default=None, kw_only=True)  # explicit RGB, wins over ACI
@@ -70,6 +71,7 @@ class PolylineEntity:
 @dataclass
 class LineEntity:
     """A straight line segment."""
+    block: int | None = field(default=None, kw_only=True)  # index in DxfEntities.block_refs
     layer: str = field(default="0", kw_only=True)
     color: int = field(default=256, kw_only=True)  # raw ACI index; 256 = BYLAYER
     true_color: int | None = field(default=None, kw_only=True)  # explicit RGB, wins over ACI
@@ -81,6 +83,7 @@ class LineEntity:
 @dataclass
 class ArcEntity:
     """A circular arc."""
+    block: int | None = field(default=None, kw_only=True)  # index in DxfEntities.block_refs
     layer: str = field(default="0", kw_only=True)
     color: int = field(default=256, kw_only=True)  # raw ACI index; 256 = BYLAYER
     true_color: int | None = field(default=None, kw_only=True)  # explicit RGB, wins over ACI
@@ -132,8 +135,18 @@ class InsertEntity:
 
 
 @dataclass
+class BlockRef:
+    """A block reference replaced by its contents; entities point to it with ``block``."""
+
+    name: str
+    parent: int | None  # reference this one is nested in
+    rotation: float  # degrees
+
+
+@dataclass
 class CircleEntity:
     """A circle."""
+    block: int | None = field(default=None, kw_only=True)  # index in DxfEntities.block_refs
     layer: str = field(default="0", kw_only=True)
     color: int = field(default=256, kw_only=True)  # raw ACI index; 256 = BYLAYER
     true_color: int | None = field(default=None, kw_only=True)  # explicit RGB, wins over ACI
@@ -145,6 +158,7 @@ class CircleEntity:
 @dataclass
 class EllipseEntity:
     """An ellipse."""
+    block: int | None = field(default=None, kw_only=True)  # index in DxfEntities.block_refs
     layer: str = field(default="0", kw_only=True)
     color: int = field(default=256, kw_only=True)  # raw ACI index; 256 = BYLAYER
     true_color: int | None = field(default=None, kw_only=True)  # explicit RGB, wins over ACI
@@ -206,6 +220,7 @@ class DxfEntities:
     texts: list[TextEntity] = field(default_factory=list)
     dimensions: list[DimensionEntity] = field(default_factory=list)
     blocks: list[InsertEntity] = field(default_factory=list)
+    block_refs: list[BlockRef] = field(default_factory=list)  # filled when blocks are expanded
     metadata: DxfMetadata = field(
         default_factory=lambda: DxfMetadata(
             dxf_version="unknown",
@@ -662,8 +677,13 @@ def _read_document(path: Path) -> Any:
 _MAX_BLOCK_DEPTH = 8
 
 
-def _iter_drawable(entities: Iterable[Any], depth: int = 0) -> Iterator[Any]:
-    """Yield drawable entities, replacing each INSERT with its block contents.
+def _iter_drawable(
+    entities: Iterable[Any],
+    refs: list[BlockRef],
+    depth: int = 0,
+    parent: int | None = None,
+) -> Iterator[tuple[Any, int | None]]:
+    """Yield drawable entities with their block reference, replacing each INSERT with its block contents.
 
     CAD draws a block reference through its definition (page frames, walls,
     furniture). The INSERT itself is only a reference, so its contents are
@@ -677,19 +697,27 @@ def _iter_drawable(entities: Iterable[Any], depth: int = 0) -> Iterator[Any]:
                 parts = list(entity.virtual_entities())
             except Exception as exc:  # noqa: BLE001
                 logger.warning("Dimension kept as text/line fallback: %s", exc)
-                yield entity
+                yield entity, parent
                 continue
-            yield from _iter_drawable(parts, depth + 1)
+            yield from _iter_drawable(parts, refs, depth + 1, parent)
             continue
         if entity.dxftype() == "INSERT":
             if depth >= _MAX_BLOCK_DEPTH:
                 continue
             try:
-                yield from _iter_drawable(entity.virtual_entities(), depth + 1)
+                contents = entity.virtual_entities()
+                refs.append(
+                    BlockRef(
+                        name=str(entity.dxf.name),
+                        parent=parent,
+                        rotation=float(entity.dxf.get("rotation", 0.0)),
+                    )
+                )
+                yield from _iter_drawable(contents, refs, depth + 1, len(refs) - 1)
             except Exception as exc:  # noqa: BLE001
                 logger.warning("Skipping block reference %s: %s", entity.dxf.name, exc)
             continue
-        yield entity
+        yield entity, parent
 
 
 def _of_type(entities: list[Any], *names: str) -> list[Any]:
@@ -717,26 +745,36 @@ class DxfParser:
             raise FileNotFoundError(f"DXF file not found: {file_path}")
 
         doc = _read_document(path)
-        drawables = list(_iter_drawable(doc.modelspace())) if expand_blocks else list(doc.modelspace())
-
         entities = DxfEntities(metadata=_build_metadata(doc))
+        # Block reference of each entity; the entities stay alive in ``drawables``.
+        owner: dict[int, int | None] = {}
+        if expand_blocks:
+            drawables = []
+            for entity, block in _iter_drawable(doc.modelspace(), entities.block_refs):
+                drawables.append(entity)
+                owner[id(entity)] = block
+        else:
+            drawables = list(doc.modelspace())
 
         # LWPOLYLINE / POLYLINE
         for entity in _of_type(drawables, "LWPOLYLINE", "POLYLINE"):
             poly = _extract_polyline(entity)
             if poly:
+                poly.block = owner.get(id(entity))
                 entities.polylines.append(poly)
 
         # LINE
         for entity in _of_type(drawables, "LINE"):
             line = _extract_line(entity)
             if line:
+                line.block = owner.get(id(entity))
                 entities.lines.append(line)
 
         # ARC
         for entity in _of_type(drawables, "ARC"):
             arc = _extract_arc(entity)
             if arc:
+                arc.block = owner.get(id(entity))
                 entities.arcs.append(arc)
 
         # TEXT / MTEXT
@@ -755,12 +793,14 @@ class DxfParser:
         for entity in _of_type(drawables, "CIRCLE"):
             circle = _extract_circle(entity)
             if circle:
+                circle.block = owner.get(id(entity))
                 entities.circles.append(circle)
 
         # ELLIPSE
         for entity in _of_type(drawables, "ELLIPSE"):
             ellipse = _extract_ellipse(entity)
             if ellipse:
+                ellipse.block = owner.get(id(entity))
                 entities.ellipses.append(ellipse)
 
         # SPLINE
