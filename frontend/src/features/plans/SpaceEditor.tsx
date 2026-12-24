@@ -16,6 +16,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  averageMeasureConfidence,
+  averageNameConfidence,
+  measureSourceLabel,
+  methodLabel,
+  percent,
+  sizeLabel,
+} from '@shared/utils/space-reading';
 import { cn } from '@/lib/utils';
 import { PaginationControls } from '@/shared/components/PaginationControls';
 import { useClientPagination } from '@/shared/hooks/useClientPagination';
@@ -98,10 +106,7 @@ export default function SpaceEditor({ planId, spaces, onSpacesChange }: SpaceEdi
   }, [deleteId, planId, spaces, onSpacesChange]);
 
   const verifiedCount = spaces.filter((s) => s.is_verified).length;
-  const avgConfidence =
-    spaces.length > 0
-      ? spaces.reduce((sum, s) => sum + s.confidence, 0) / spaces.length
-      : 0;
+  const measureConfidence = averageMeasureConfidence(spaces);
 
   const deleteTarget = spaces.find((s) => s.id === deleteId);
 
@@ -113,8 +118,9 @@ export default function SpaceEditor({ planId, spaces, onSpacesChange }: SpaceEdi
             Espacios detectados ({spaces.length})
           </CardTitle>
           <p className="text-xs text-muted-foreground">
-            Verificados: {verifiedCount}/{spaces.length} · Confianza promedio:{' '}
-            {(avgConfidence * 100).toFixed(0)}%
+            Verificados: {verifiedCount}/{spaces.length} · Confianza:{' '}
+            {measureConfidence !== null && `medidas ${percent(measureConfidence)} · `}
+            nombres {percent(averageNameConfidence(spaces))}
           </p>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -184,9 +190,20 @@ export default function SpaceEditor({ planId, spaces, onSpacesChange }: SpaceEdi
                       <Pencil className="ml-auto size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
                     </button>
                   )}
-                  <div className="mt-1 text-xs text-muted-foreground">
-                    Confianza: {(space.confidence * 100).toFixed(0)}% ·{' '}
-                    {space.classification_method}
+                  <div className="mt-1 space-y-0.5 text-xs text-muted-foreground">
+                    {space.measurements && (
+                      <div>
+                        <span className="tabular-nums text-foreground">
+                          {sizeLabel(space.measurements)}
+                        </span>{' '}
+                        · {percent(space.measurements.confidence)} ·{' '}
+                        {measureSourceLabel(space.measurements)}
+                      </div>
+                    )}
+                    <div>
+                      Nombre: {percent(space.confidence)} ·{' '}
+                      {methodLabel(space.classification_method)}
+                    </div>
                   </div>
                 </div>
 

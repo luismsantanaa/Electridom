@@ -80,4 +80,25 @@ describe('SpaceEditor', () => {
 
     expect(within(screen.getByRole('dialog')).getByText(/Dormitorio 2/)).toBeInTheDocument();
   });
+
+  it('tells how sure the size is apart from the name', () => {
+    const measured = {
+      ...space('1', 'Espacio 1', 'otro'),
+      confidence: 0.3,
+      classification_method: 'fallback',
+      measurements: {
+        width_m: 3.8,
+        length_m: 3.4,
+        width_source: 'dimension' as const,
+        length_source: 'geometry' as const,
+        confidence: 0.95,
+      },
+    };
+    render(<Harness initial={[measured]} />);
+
+    expect(screen.getByText('3.80 × 3.40 m').parentElement).toHaveTextContent(
+      '3.80 × 3.40 m · 95% · una cota y los muros',
+    );
+    expect(screen.getByText(/Nombre: 30% · sin rótulo/)).toBeInTheDocument();
+  });
 });

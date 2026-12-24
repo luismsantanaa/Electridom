@@ -58,6 +58,11 @@ class DetectedSpace(Base):
         String(50),
         nullable=True,
     )
+    # Clear width and length, where each comes from and how sure it is.
+    measurements: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB,
+        nullable=True,
+    )
     is_verified: Mapped[bool] = mapped_column(
         Boolean,
         default=False,

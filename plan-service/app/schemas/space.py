@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -12,6 +12,19 @@ class Point(BaseModel):
 
     x: float
     y: float
+
+
+class SpaceMeasurements(BaseModel):
+    """Clear width and length of a room.
+
+    A side comes from a dimension drawn on the plan or from the geometry of the walls.
+    """
+
+    width_m: float
+    length_m: float
+    width_source: Literal["dimension", "geometry"]
+    length_source: Literal["dimension", "geometry"]
+    confidence: float
 
 
 class DetectedSpaceResponse(BaseModel):
@@ -26,6 +39,7 @@ class DetectedSpaceResponse(BaseModel):
     vertices: list[Point]
     confidence: float | None = None
     classification_method: str | None = None
+    measurements: SpaceMeasurements | None = None
     is_verified: bool = False
     created_at: datetime
 

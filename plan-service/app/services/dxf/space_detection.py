@@ -12,14 +12,26 @@ import logging
 from dataclasses import dataclass, field
 from typing import Any
 
-from shapely.geometry import Polygon
+import shapely
+from shapely import affinity
+from shapely.geometry import LineString, Polygon
+from shapely.ops import split
 
 from app.services.dxf.architectural_sheets import (
     select_architectural_entities,
     touches_sheet_edge,
 )
 from app.services.dxf.carport import find_carports
-from app.services.dxf.doors import close_doorways, find_doors
+from app.services.dxf.dimensions import (
+    RECESS_DEPTH_M,
+    DrawnDimension,
+    RoomMeasure,
+    dimensions_on_sheets,
+    measure_room,
+    trim_doorways,
+    wall_between,
+)
+from app.services.dxf.doors import Door, close_doorways, find_doors
 from app.services.dxf.furniture import (
     Furniture,
     confirm_beds,
@@ -27,8 +39,16 @@ from app.services.dxf.furniture import (
     merge_counters,
     without_furniture,
 )
-from app.services.dxf.parser import DxfEntities, DxfParser, TextEntity, detect_scale
+from app.services.dxf.parser import (
+    DxfEntities,
+    DxfParser,
+    TextEntity,
+    detect_scale,
+    in_meters,
+)
 from app.services.dxf.polygon_builder import PolygonBuilder
+from app.services.dxf.space_interpretation import labels_in
+from app.services.dxf.stairs import find_shelves, find_stairs, rooms_with_stairs
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +67,8 @@ MIN_VERTICES_FOR_ARTIFACT = 30
 # parallel lines, not a room. Measured on the reference plan: 0.19 for the wall outline,
 # 0.70 for the narrowest real space.
 MIN_SPACE_WIDTH_M = 0.4
+
+SHELF_CLEARANCE_M = 0.051
 
 
 def _is_sliver_artifact(polygon: Any) -> bool:
@@ -101,41 +123,122 @@ def _drop_noise_arcs(entities: DxfEntities) -> DxfEntities:
     return filtered
 
 
+def _split_open_spaces(
+    rooms: list[Any],
+    texts: list[TextEntity],
+    dims: list[DrawnDimension],
+) -> list[Any]:
+    """Separate rooms with different labels that a partly open wall divides."""
+    result: list[Any] = []
+    pending = list(rooms)
+    while pending:
+        room = pending.pop()
+        labels = labels_in(room, texts)
+        cut = None
+        for (_, _, first), (_, _, second) in zip(labels, labels[1:]):
+            cut = wall_between(room, (first.x, first.y), (second.x, second.y), dims)
+            if cut:
+                break
+        if cut is None:
+            result.append(room)
+            continue
+        position, axis, angle = cut
+        ends = (
+            [(position, -1e6), (position, 1e6)]
+            if axis == 0
+            else [(-1e6, position), (1e6, position)]
+        )
+        line = affinity.rotate(LineString(ends), angle, origin=(0, 0))
+        parts = list(split(room, line).geoms)
+        if len(parts) == 2:
+            pending.extend(parts)
+        else:
+            result.append(room)
+    return result
+
+
+def _with_shelves(rooms: list[Any], texts: list[TextEntity], entities: DxfEntities) -> list[Any]:
+    """Count the shelves of a walk-in closet as part of it.
+
+    Shelves are drawn as strips of close parallel lines, which split the closet floor.
+    """
+    result = list(rooms)
+    shelves: list[Polygon] | None = None
+    for i, room in enumerate(result):
+        if not any(space_type == "deposito" for _, space_type, _ in labels_in(room, texts)):
+            continue
+        shelves = find_shelves(entities) if shelves is None else shelves
+        # Shelves are drawn a little away from the walls and from the closet floor.
+        strips = [s.buffer(SHELF_CLEARANCE_M, join_style="mitre") for s in shelves]
+        touching = [s for s in strips if s.intersection(room.boundary).length > 0.5]
+        if not touching:
+            continue
+        # Shelves on two walls leave an empty corner, so take the whole rectangle. When
+        # they reach the walls, what sticks out of it is the recess of the opening.
+        whole = shapely.unary_union(touching).minimum_rotated_rectangle
+        if not whole.buffer(RECESS_DEPTH_M, join_style="mitre").contains(room):
+            whole = shapely.unary_union([room, *touching]).minimum_rotated_rectangle
+        others = [other for j, other in enumerate(result) if j != i]
+        if all(whole.intersection(other).area < 0.05 for other in others):
+            result[i] = whole
+    return result
+
+
+@dataclass
+class _Rooms:
+    polygons: list[Any]
+    doors: list[Door]
+    stairs: list[Polygon]
+
+
 def _build_space_polygons(
     builder: PolygonBuilder,
     entities: DxfEntities,
-    scale: float,
     furniture: list[Furniture],
-) -> list[Any]:
+    dims: list[DrawnDimension],
+) -> _Rooms:
     """Build the closed polygons of a drawing without noise arcs, slivers or wall outlines.
 
     Doors are shut first: an open doorway would join two rooms into one. Fixtures are
-    removed, so a tub or a stove against the wall stays inside its room.
+    removed, so a tub or a stove against the wall stays inside its room. ``entities`` are
+    in meters.
     """
-    doors = find_doors(entities, scale)
+    doors = find_doors(entities)
     if doors:
         logger.info("Closed %d doorways", len(doors))
-    shut = close_doorways(
-        without_furniture(_drop_noise_arcs(entities), furniture),
-        doors,
-        scale,
-    )
-    polygons = builder.build_polygons(shut, scale=scale)
+    shut = close_doorways(without_furniture(_drop_noise_arcs(entities), furniture), doors)
+    polygons = builder.build_polygons(shut)
     rooms = _drop_wall_outlines(_drop_sliver_artifacts(polygons))
     rooms = merge_counters(_fill_furniture_holes(rooms), furniture)
-    return rooms + find_carports(shut, furniture, rooms, scale)
+    rooms = [trim_doorways(room, doors) for room in rooms]
+    rooms = _split_open_spaces(rooms, entities.texts, dims)
+    rooms = _with_shelves(rooms, entities.texts, shut)
+    rooms += find_carports(shut, furniture, rooms)
+    stairs = find_stairs(shut, rooms)
+    unnamed = [room for room in rooms if not labels_in(room, entities.texts)]
+    return _Rooms(rooms + stairs, doors, stairs + rooms_with_stairs(shut, unnamed))
+
+
+def _as_furniture(stairs: list[Polygon]) -> list[Furniture]:
+    """Mark each staircase, so its room is named after it."""
+    return [
+        Furniture("stairs", "", tuple(s.minimum_rotated_rectangle.exterior.coords)[:4], frozenset())
+        for s in stairs
+    ]
 
 
 @dataclass
 class DxfSpaceInput:
-    """Everything the space classifier needs from a DXF drawing."""
+    """Everything the space classifier needs from a DXF drawing. Coordinates are in meters."""
 
-    entities: DxfEntities
+    entities: DxfEntities  # as drawn, for metadata
     polygons: list[Any]
     texts: list[TextEntity]
-    scale: float
+    scale: float  # drawing units to meters, already applied
     architectural_levels: list[int] = field(default_factory=list)
     furniture: list[Furniture] = field(default_factory=list)
+    doors: list[Door] = field(default_factory=list)
+    measures: list[RoomMeasure] = field(default_factory=list)  # one per polygon
 
 
 def collect_dxf_space_input(file_path: str, scale_override: float = 1.0) -> DxfSpaceInput:
@@ -150,47 +253,42 @@ def collect_dxf_space_input(file_path: str, scale_override: float = 1.0) -> DxfS
 
     # Expanded blocks hold each sheet's rooms, so they are needed to find the
     # architectural plan of each level.
-    full = parser.parse(file_path, expand_blocks=True)
-    full_scale = detect_scale(full)
-    scale = scale_override if scale_override != 1.0 else full_scale
+    drawn = parser.parse(file_path, expand_blocks=True)
+    scale = scale_override if scale_override != 1.0 else detect_scale(drawn)
+    known_units = scale_override != 1.0 or drawn.metadata.units != "unknown"
+    full = in_meters(drawn, scale)
 
+    result = DxfSpaceInput(entities=drawn, polygons=[], texts=[], scale=scale)
     sheets = select_architectural_entities(full)
     if sheets:
-        polygons: list[Any] = []
-        texts: list[TextEntity] = []
-        furniture: list[Furniture] = []
-        for sheet, sheet_entities in sheets:
+        dims_by_sheet = dimensions_on_sheets(full, [sheet.bounds for sheet, _ in sheets])
+        for (sheet, sheet_entities), dims in zip(sheets, dims_by_sheet):
             logger.info("DXF level %s detected on sheet %s", sheet.level, sheet.bounds)
-            sheet_furniture = find_furniture(sheet_entities, scale)
-            sheet_polygons = _build_space_polygons(
-                builder,
-                sheet_entities,
-                scale,
-                sheet_furniture,
-            )
-            for polygon in sheet_polygons:
+            furniture = find_furniture(sheet_entities)
+            rooms = _build_space_polygons(builder, sheet_entities, furniture, dims)
+            for polygon in rooms.polygons:
                 if not touches_sheet_edge(polygon.bounds, sheet):
-                    polygons.append(polygon)
-            texts.extend(sheet_entities.texts)
-            furniture.extend(sheet_furniture)
-        return DxfSpaceInput(
-            entities=full,
-            polygons=polygons,
-            texts=texts,
-            scale=scale,
-            architectural_levels=[sheet.level for sheet, _ in sheets],
-            furniture=confirm_beds(furniture, polygons, texts),
-        )
+                    result.polygons.append(polygon)
+                    result.measures.append(measure_room(polygon, dims, known_units=known_units))
+            result.texts.extend(sheet_entities.texts)
+            result.furniture.extend(furniture + _as_furniture(rooms.stairs))
+            result.doors.extend(rooms.doors)
+            result.architectural_levels.append(sheet.level)
+    else:
+        # No architectural title: keep the top-level linework detection.
+        result.entities = parser.parse(file_path)
+        top_level = in_meters(result.entities, scale)
+        xs = [p[0] for line in top_level.lines for p in (line.start, line.end)]
+        ys = [p[1] for line in top_level.lines for p in (line.start, line.end)]
+        bounds = (min(xs), min(ys), max(xs), max(ys)) if xs else (0.0, 0.0, 0.0, 0.0)
+        dims = dimensions_on_sheets(top_level, [bounds])[0]
+        furniture = find_furniture(full)
+        rooms = _build_space_polygons(builder, top_level, furniture, dims)
+        result.polygons = rooms.polygons
+        result.measures = [measure_room(p, dims, known_units=known_units) for p in rooms.polygons]
+        result.texts = top_level.texts
+        result.furniture = furniture + _as_furniture(rooms.stairs)
+        result.doors = rooms.doors
 
-    # No architectural title: keep the top-level linework detection.
-    top_level = parser.parse(file_path)
-    top_scale = scale_override if scale_override != 1.0 else detect_scale(top_level)
-    top_furniture = find_furniture(full, top_scale)
-    top_polygons = _build_space_polygons(builder, top_level, top_scale, top_furniture)
-    return DxfSpaceInput(
-        entities=top_level,
-        polygons=top_polygons,
-        texts=top_level.texts,
-        scale=top_scale,
-        furniture=confirm_beds(top_furniture, top_polygons, top_level.texts),
-    )
+    result.furniture = confirm_beds(result.furniture, result.polygons, result.texts)
+    return result
