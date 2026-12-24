@@ -33,7 +33,6 @@ export const loggerConfig = registerAs('logger', () => ({
         method: req.method,
         url: req.url,
         headers: req.headers,
-        body: req.body,
         ip: req.ip,
         userAgent: req.get('User-Agent'),
       }),
