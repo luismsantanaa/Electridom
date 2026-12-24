@@ -12,6 +12,7 @@ from typing import Any, cast
 from app.services.detection.yolov8_detector import YOLOv8Detector
 from app.services.dxf.classifier import SpaceClassifier
 from app.services.dxf.space_detection import collect_dxf_space_input
+from app.services.dxf.space_interpretation import without_size_guess
 from app.services.geometry.measurement import SpaceMeasurement
 from app.services.pdf.mixed_parser import PdfMixedParser
 from app.services.pdf.ocr_engine import OcrEngine
@@ -457,7 +458,9 @@ class ProcessingOrchestrator:
             # Polygons are already scaled to meters by the builder; scaling
             # again here would square the factor.
             dimensions = measurer.calculate(polygon, scale=1.0)
-            classification = classifier.classify(polygon, texts, scale=scale)
+            classification = without_size_guess(
+                classifier.classify(polygon, texts, scale=scale),
+            )
             if classification["space_type"] == "descartado":
                 continue
             spaces.append(

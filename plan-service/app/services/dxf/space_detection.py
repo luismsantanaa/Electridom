@@ -7,6 +7,7 @@ without such titles keep the top-level linework detection.
 
 from __future__ import annotations
 
+import copy
 import logging
 from dataclasses import dataclass, field
 from typing import Any
@@ -19,6 +20,66 @@ from app.services.dxf.parser import DxfEntities, DxfParser, TextEntity, detect_s
 from app.services.dxf.polygon_builder import PolygonBuilder
 
 logger = logging.getLogger(__name__)
+
+# Arcs below this radius (meters) are hatch fillets and tiny tessellation noise, not walls
+# or door leaves. Keeping them makes polygonize build spurious rings (e.g. a 166-vertex
+# polygon for a 1.7 m2 dining area). Door swings (~0.6-1.2 m) are kept on purpose.
+MIN_ARC_RADIUS_M = 0.5
+
+
+# Real rooms have at most a few vertices per square meter (measured: median ~2.7 on the
+# reference plan). Ring artifacts built from hatch and door-swing fragments have dozens.
+MAX_VERTICES_PER_M2 = 15.0
+MIN_VERTICES_FOR_ARTIFACT = 30
+
+# A polygon that is nowhere this wide (meters) is the thickness of a wall drawn as two
+# parallel lines, not a room. Measured on the reference plan: 0.19 for the wall outline,
+# 0.70 for the narrowest real space.
+MIN_SPACE_WIDTH_M = 0.4
+
+
+def _is_sliver_artifact(polygon: Any) -> bool:
+    vertices = len(polygon.exterior.coords) - 1
+    if vertices < MIN_VERTICES_FOR_ARTIFACT or polygon.area <= 0:
+        return False
+    return vertices / polygon.area > MAX_VERTICES_PER_M2
+
+
+def _drop_sliver_artifacts(polygons: list[Any]) -> list[Any]:
+    """Remove polygons whose outline is far more complex than their area justifies."""
+    kept = [p for p in polygons if not _is_sliver_artifact(p)]
+    if len(kept) != len(polygons):
+        logger.debug("Dropped %d sliver artifact polygons", len(polygons) - len(kept))
+    return kept
+
+
+def _drop_wall_outlines(polygons: list[Any]) -> list[Any]:
+    """Remove polygons that are only as wide as a wall along their whole outline."""
+    kept = [p for p in polygons if not p.buffer(-MIN_SPACE_WIDTH_M / 2).is_empty]
+    if len(kept) != len(polygons):
+        logger.debug("Dropped %d wall outline polygons", len(polygons) - len(kept))
+    return kept
+
+
+def _drop_noise_arcs(entities: DxfEntities) -> DxfEntities:
+    """Return a shallow copy of ``entities`` without tiny arcs before polygon building."""
+    kept = [arc for arc in entities.arcs if arc.radius >= MIN_ARC_RADIUS_M]
+    dropped = len(entities.arcs) - len(kept)
+    if dropped:
+        logger.debug("Dropped %d noise arcs (radius < %.2f m)", dropped, MIN_ARC_RADIUS_M)
+    filtered = copy.copy(entities)
+    filtered.arcs = kept
+    return filtered
+
+
+def _build_space_polygons(
+    builder: PolygonBuilder,
+    entities: DxfEntities,
+    scale: float,
+) -> list[Any]:
+    """Build the closed polygons of a drawing without noise arcs, slivers or wall outlines."""
+    polygons = builder.build_polygons(_drop_noise_arcs(entities), scale=scale)
+    return _drop_wall_outlines(_drop_sliver_artifacts(polygons))
 
 
 @dataclass
@@ -54,7 +115,8 @@ def collect_dxf_space_input(file_path: str, scale_override: float = 1.0) -> DxfS
         texts: list[TextEntity] = []
         for sheet, sheet_entities in sheets:
             logger.info("DXF level %s detected on sheet %s", sheet.level, sheet.bounds)
-            for polygon in builder.build_polygons(sheet_entities, scale=scale):
+            sheet_polygons = _build_space_polygons(builder, sheet_entities, scale)
+            for polygon in sheet_polygons:
                 if not touches_sheet_edge(polygon.bounds, sheet):
                     polygons.append(polygon)
             texts.extend(sheet_entities.texts)
@@ -71,7 +133,7 @@ def collect_dxf_space_input(file_path: str, scale_override: float = 1.0) -> DxfS
     top_scale = scale_override if scale_override != 1.0 else detect_scale(top_level)
     return DxfSpaceInput(
         entities=top_level,
-        polygons=builder.build_polygons(top_level, scale=top_scale),
+        polygons=_build_space_polygons(builder, top_level, top_scale),
         texts=top_level.texts,
         scale=top_scale,
     )
