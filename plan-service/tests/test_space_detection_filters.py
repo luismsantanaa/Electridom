@@ -54,6 +54,27 @@ _ROOM = [(1, 1), (5, 1), (5, 4), (1, 4)]
 _NARROW_HALLWAY = [(6, 1), (6.7, 1), (6.7, 5), (6, 5)]
 
 
+def test_furniture_does_not_reduce_the_room_area(tmp_path):
+    """Floor under a table counts; a room enclosed by another one does not."""
+    doc = ezdxf.new(units=6)
+    msp = doc.modelspace()
+
+    def box(x0, y0, x1, y1):
+        corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]
+        for a, b in zip(corners, corners[1:]):
+            msp.add_line(a, b)
+
+    box(0, 0, 8, 5)  # 40 m2
+    box(1, 1, 2, 2)  # table, 1 m2
+    box(4, 1, 6, 4)  # enclosed room, 6 m2
+    path = tmp_path / "furniture.dxf"
+    doc.saveas(path)
+
+    polygons = collect_dxf_space_input(str(path)).polygons
+
+    assert 34.0 in [round(p.area, 2) for p in polygons]
+
+
 @pytest.mark.parametrize("with_level_title", [False, True])
 def test_wall_outline_is_not_detected_as_space(tmp_path, with_level_title):
     doc = ezdxf.new(units=6)

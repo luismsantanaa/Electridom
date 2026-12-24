@@ -136,7 +136,7 @@ def restrict_to_sheet(entities: DxfEntities, sheet: ArchitecturalSheet) -> DxfEn
         circles=[circle for circle in entities.circles if _inside(circle.center, b)],
         texts=[text for text in entities.texts if _inside(text.position, b)],
         dimensions=[dim for dim in entities.dimensions if _inside(dim.position, b)],
-        ellipses=[],
+        ellipses=[ellipse for ellipse in entities.ellipses if _inside(ellipse.center, b)],
         splines=[],
         hatches=[],
         blocks=[],

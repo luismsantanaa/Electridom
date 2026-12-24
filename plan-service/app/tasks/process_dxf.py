@@ -18,6 +18,7 @@ from app.core.storage import storage
 from app.models.detected_space import DetectedSpace
 from app.models.plan import Plan
 from app.services.dxf.classifier import SpaceClassifier
+from app.services.dxf.furniture import name_by_furniture
 from app.services.dxf.parser import DxfEntities
 from app.services.dxf.space_detection import collect_dxf_space_input
 from app.services.dxf.space_interpretation import interpret_spaces, without_size_guess
@@ -94,7 +95,11 @@ async def _process_dxf_async(plan_id: str) -> dict[str, Any]:
                 # scaling again here would square the factor.
                 dimensions = measurer.calculate(polygon, scale=1.0)
                 classification = without_size_guess(
-                    classifier.classify(polygon, space_input.texts, scale=scale),
+                    name_by_furniture(
+                        classifier.classify(polygon, space_input.texts, scale=scale),
+                        polygon,
+                        space_input.furniture,
+                    ),
                 )
                 measured.append((dimensions, classification))
                 fallback_types.append(str(classification["space_type"]))

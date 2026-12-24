@@ -217,6 +217,21 @@ export interface Model3DWall {
   y2: number;
 }
 
+/** A door in level coordinates. The leaf is drawn open, from the hinge to `leaf_end`. */
+export interface Model3DDoor {
+  hinge: [number, number];
+  closed_end: [number, number];
+  leaf_end: [number, number];
+  height: number;
+}
+
+/** A piece of furniture: a box standing on a rectangle, in level coordinates. */
+export interface Model3DFurniture {
+  kind: 'stove' | 'sink' | 'tub' | 'toilet' | 'car' | 'bed' | 'other';
+  corners: [number, number][];
+  height: number;
+}
+
 export interface Model3DSpace {
   name: string;
   space_type: string;
@@ -232,6 +247,8 @@ export interface Model3DLevel {
   width: number;
   depth: number;
   walls: Model3DWall[];
+  doors: Model3DDoor[];
+  furniture: Model3DFurniture[];
   spaces: Model3DSpace[];
 }
 
