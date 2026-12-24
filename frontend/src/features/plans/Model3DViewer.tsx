@@ -527,7 +527,7 @@ export default function Model3DViewer({ planId, height = 'min(88vh, 960px)' }: M
                 Altura libre {model.standards.ceiling_height_m.toFixed(2)} m · losa {model.standards.slab_thickness_m.toFixed(2)} m · muros {model.standards.wall_thickness_m.toFixed(2)} m
               </div>
               <div className="text-slate-400">
-                {model.stairs.length === 0 ? 'Escaleras: no identificadas en el plano' : `Escaleras: ${model.stairs.length}`}
+                {model.stairs.length === 0 ? 'Escaleras: no identificadas en el plano' : `Escaleras: ${model.stairs.length} (sin dibujar en 3D)`}
               </div>
             </div>
             <div className="rounded-lg bg-slate-900/80 px-3 py-2 text-slate-400 backdrop-blur">

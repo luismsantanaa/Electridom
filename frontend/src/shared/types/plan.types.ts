@@ -3,6 +3,15 @@ export interface Point {
   y: number;
 }
 
+/** Clear width and length; each one comes from a dimension of the plan or from its walls. */
+export interface SpaceMeasurements {
+  width_m: number;
+  length_m: number;
+  width_source: 'dimension' | 'geometry';
+  length_source: 'dimension' | 'geometry';
+  confidence: number;
+}
+
 export interface DetectedSpace {
   id: string;
   name: string;
@@ -12,6 +21,8 @@ export interface DetectedSpace {
   vertices: Point[];
   confidence: number;
   classification_method: string;
+  /** Missing in PDF and image plans, and in plans processed before it existed. */
+  measurements?: SpaceMeasurements | null;
   is_verified: boolean;
 }
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useCallback, useState } from 'react';
 import * as fabric from 'fabric';
 import { Download, Focus, ZoomIn } from 'lucide-react';
 import type { DetectedSpace, Point } from '@shared/types/plan.types';
+import { measureSourceLabel, methodLabel, percent, sizeLabel } from '@shared/utils/space-reading';
 import { SPACE_TYPE_COLORS, SPACE_TYPE_LABELS } from '@shared/types/plan.types';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -413,7 +414,8 @@ export default function PlanViewer({
               {tooltip.space.area_m2.toFixed(1)} m²
             </div>
             <div className="text-xs text-muted-foreground">
-              Confianza: {(tooltip.space.confidence * 100).toFixed(0)}%
+              {tooltip.space.measurements && `${sizeLabel(tooltip.space.measurements)} · `}
+              Nombre: {percent(tooltip.space.confidence)}
             </div>
           </div>
         )}
@@ -440,9 +442,16 @@ export default function PlanViewer({
               {selectedSpace.perimeter_m.toFixed(1)} m
             </div>
             <div className="mt-0.5 text-xs text-muted-foreground">
-              Confianza: {(selectedSpace.confidence * 100).toFixed(0)}% · Método:{' '}
-              {selectedSpace.classification_method}
+              Nombre: {percent(selectedSpace.confidence)} ·{' '}
+              {methodLabel(selectedSpace.classification_method)}
             </div>
+            {selectedSpace.measurements && (
+              <div className="mt-0.5 text-xs text-muted-foreground">
+                Medida: {sizeLabel(selectedSpace.measurements)} ·{' '}
+                {percent(selectedSpace.measurements.confidence)} ·{' '}
+                {measureSourceLabel(selectedSpace.measurements)}
+              </div>
+            )}
           </div>
         )}
       </CardContent>

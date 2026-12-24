@@ -16,6 +16,11 @@ import SpaceGraphics from './SpaceGraphics';
 import DrawingViewer from './DrawingViewer';
 const Model3DViewer = lazy(() => import('./Model3DViewer'));
 import { plansApi } from '@shared/api/plans.api';
+import {
+  averageMeasureConfidence,
+  averageNameConfidence,
+  percent,
+} from '@shared/utils/space-reading';
 import type { DetectedSpace, PlanListItem } from '@shared/types/plan.types';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -223,6 +228,8 @@ export default function PlansPage() {
       setDeleting(false);
     }
   };
+
+  const measureConfidence = averageMeasureConfidence(spaces);
 
   return (
     <div className="space-y-6 motion-safe:animate-[fadeIn_200ms_ease-out]">
@@ -525,14 +532,12 @@ export default function PlansPage() {
                         </div>
                       </div>
                       <div className="rounded-lg bg-muted/60 p-3">
-                        <div className="text-xs text-muted-foreground">Confianza prom.</div>
+                        <div className="text-xs text-muted-foreground">
+                          {measureConfidence === null ? 'Confianza' : 'Medidas · nombres'}
+                        </div>
                         <div className="font-bold tabular-nums">
-                          {(
-                            (spaces.reduce((sum, s) => sum + s.confidence, 0) /
-                              spaces.length) *
-                            100
-                          ).toFixed(0)}
-                          %
+                          {measureConfidence !== null && `${percent(measureConfidence)} · `}
+                          {percent(averageNameConfidence(spaces))}
                         </div>
                       </div>
                     </div>
