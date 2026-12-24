@@ -143,7 +143,9 @@ export class ReportService {
    * Preparar datos del reporte
    */
   private async prepareReportData(request: ReportRequest): Promise<ReportData> {
-    const calculationDate = new Date().toLocaleString('es-DO');
+    const calculationDate = new Date().toLocaleString('es-DO', {
+      timeZone: 'America/Santo_Domingo',
+    });
     const systemVersion = '1.0.0';
     const normsHash = await this.calculateNormsHash();
 
@@ -283,7 +285,12 @@ export class ReportService {
     if (!this.browser) {
       this.browser = await puppeteer.launch({
         headless: true,
-        args: ['--no-sandbox', '--disable-setuid-sandbox'],
+        args: [
+          '--no-sandbox',
+          '--disable-setuid-sandbox',
+          // En Docker /dev/shm solo tiene 64 MB y el navegador se cerraría
+          '--disable-dev-shm-usage',
+        ],
       });
     }
 

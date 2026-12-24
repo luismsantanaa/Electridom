@@ -3,6 +3,9 @@ FROM node:20-alpine AS builder
 
 WORKDIR /app
 
+# The image uses the browser from the Alpine packages, not Puppeteer's own
+ENV PUPPETEER_SKIP_DOWNLOAD=true
+
 # Copy package files
 COPY package*.json ./
 
@@ -24,6 +27,11 @@ RUN mkdir -p dist/src/database/seeds && cp -r src/database/seeds/*.json dist/src
 FROM node:20-alpine AS production
 
 WORKDIR /app
+
+# Browser and fonts for the PDF reports
+RUN apk add --no-cache chromium font-liberation font-noto-emoji
+ENV PUPPETEER_SKIP_DOWNLOAD=true
+ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
 
 # Create non-root user
 RUN addgroup -g 1001 -S nodejs
