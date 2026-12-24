@@ -11,6 +11,7 @@ describe('PlansGatewayController', () => {
     healthCheck: jest.fn(),
     proxyRequest: jest.fn(),
     proxyMultipart: jest.fn(),
+    fetchFile: jest.fn(),
   };
 
   const mockResponse = () => {
@@ -39,6 +40,27 @@ describe('PlansGatewayController', () => {
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  // ─── archivos ─────────────────────────────────────────────────────────
+
+  it.each(['image', 'download'])('should send the bytes of /%s untouched', async (name) => {
+    const data = Buffer.from([0xff, 0xd8, 0xff, 0x00]);
+    mockPlansGatewayService.fetchFile.mockResolvedValue({
+      status: 200,
+      data,
+      headers: { 'content-type': 'image/jpeg', 'cache-control': 'no-store' },
+    });
+    const res = { ...mockResponse(), send: jest.fn() };
+    res.status = jest.fn().mockReturnValue(res);
+    const req: any = { method: 'GET', params: { path: ['id', name] }, query: {} };
+
+    await controller.proxyAll(req, res as any, {});
+
+    expect(mockPlansGatewayService.fetchFile).toHaveBeenCalledWith(`/id/${name}`, {});
+    expect(res.setHeader).toHaveBeenCalledWith('content-type', 'image/jpeg');
+    expect(res.send).toHaveBeenCalledWith(data);
+    expect(mockPlansGatewayService.proxyRequest).not.toHaveBeenCalled();
   });
 
   // ─── healthCheck ───────────────────────────────────────────────────────

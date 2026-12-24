@@ -77,6 +77,16 @@ export class PlansGatewayController {
       return;
     }
 
+    // Un archivo pasado por JSON llega dañado
+    if (req.method === 'GET' && /\/(download|image)$/.test(fullPath)) {
+      const file = await this.plansGatewayService.fetchFile(fullPath, headers);
+      for (const name of ['content-type', 'content-disposition', 'cache-control']) {
+        if (file.headers[name]) res.setHeader(name, file.headers[name]);
+      }
+      res.status(file.status).send(file.data);
+      return;
+    }
+
     const result = await this.plansGatewayService.proxyRequest(
       req.method,
       fullPath,
