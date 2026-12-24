@@ -173,6 +173,7 @@ describe('LlmService', () => {
     });
 
     it('should handle errors in stream', async () => {
+      // eslint-disable-next-line require-yield
       mockGateway.generateStream.mockImplementation(async function* () {
         throw new Error('Stream failed');
       });

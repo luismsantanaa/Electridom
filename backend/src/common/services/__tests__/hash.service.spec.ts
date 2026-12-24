@@ -319,24 +319,21 @@ describe('HashService', () => {
       const validTimes: number[] = [];
       const invalidTimes: number[] = [];
 
-      // Medir tiempos múltiples veces (reducido para tests más rápidos)
-      for (let i = 0; i < 3; i++) {
-        let startTime = Date.now();
+      for (let i = 0; i < 5; i++) {
+        let startTime = performance.now();
         await service.verifyPassword(validPassword, hash);
-        validTimes.push(Date.now() - startTime);
+        validTimes.push(performance.now() - startTime);
 
-        startTime = Date.now();
+        startTime = performance.now();
         await service.verifyPassword(invalidPassword, hash);
-        invalidTimes.push(Date.now() - startTime);
+        invalidTimes.push(performance.now() - startTime);
       }
 
-      const avgValidTime =
-        validTimes.reduce((a, b) => a + b, 0) / validTimes.length;
-      const avgInvalidTime =
-        invalidTimes.reduce((a, b) => a + b, 0) / invalidTimes.length;
-
-      // La diferencia no debe ser significativa (< 200ms de diferencia promedio)
-      expect(Math.abs(avgValidTime - avgInvalidTime)).toBeLessThan(200);
+      // The fastest run is the one least disturbed by other work on the machine.
+      // A shortcut for wrong passwords would make them many times faster.
+      const ratio = Math.min(...invalidTimes) / Math.min(...validTimes);
+      expect(ratio).toBeGreaterThan(0.5);
+      expect(ratio).toBeLessThan(2);
     });
   });
 });

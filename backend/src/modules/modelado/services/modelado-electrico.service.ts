@@ -197,7 +197,7 @@ export class ModeladoElectricoService {
     numeroCircuitoInicial: number
   ): Promise<Circuito[]> {
     const circuitos: Circuito[] = [];
-    let numeroCircuito = numeroCircuitoInicial;
+    const numeroCircuito = numeroCircuitoInicial;
 
     // Calcular potencia total del tipo
     const potenciaTotalW = cargas.reduce((sum, carga) => sum + carga.potencia_w, 0);

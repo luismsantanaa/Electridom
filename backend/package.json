@@ -7,7 +7,7 @@
   "license": "UNLICENSED",
   "scripts": {
     "build": "nest build --tsc",
-    "postbuild": "powershell -Command \"if (Test-Path 'dist/src/database/seeds') { if (Test-Path 'src/database/seeds/*.json') { Copy-Item 'src/database/seeds/*.json' 'dist/src/database/seeds/' -ErrorAction SilentlyContinue } }\"",
+    "postbuild": "node scripts/copy-seed-files.js",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
     "start:dev": "nest start --watch",
