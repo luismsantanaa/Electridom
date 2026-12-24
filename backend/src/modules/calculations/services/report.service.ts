@@ -11,6 +11,27 @@ import { CalcCircuitsResponseDto } from '../dtos/calc-circuits-response.dto';
 import { CalcFeederResponseDto } from '../dtos/calc-feeder-response.dto';
 import { CalcGroundingResponseDto } from '../dtos/calc-grounding-response.dto';
 
+const CATEGORIAS: Record<string, string> = {
+  lighting_general: 'Iluminación',
+  tomas_generales: 'Tomacorrientes',
+  electrodomesticos: 'Electrodomésticos',
+  climatizacion: 'Climatización',
+  especiales: 'Especiales',
+};
+
+const ESTADOS: Record<string, string> = {
+  OK: 'Cumple',
+  WARNING: 'Cerca del límite',
+  ERROR: 'No cumple',
+};
+
+const nombreCategoria = (category: string) => CATEGORIAS[category] ?? category;
+const nombreEstado = (status: string) => ESTADOS[status] ?? status;
+const redondear = (value: number) => Math.round(value * 100) / 100;
+
+const escaparHtml = (text: string) =>
+  text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+
 export interface ReportData {
   calculationDate: string;
   normsVersion: string;
@@ -133,42 +154,61 @@ export class ReportService {
     const feederData = request.feederData;
     const groundingData = request.groundingData;
 
-    // Preparar loads por environment
+    // Cargas por ambiente
     const roomLoads =
-      roomsData?.environments?.map((environment) => ({
-        name: environment.name,
-        area: environment.area_m2,
-        lightingLoad: environment.carga_va * 0.4, // Estimación: 40% iluminación
-        outletLoad: environment.carga_va * 0.6, // Estimación: 60% tomas
-        specialLoad: 0,
-        totalLoad: environment.carga_va,
-      })) || [];
+      roomsData?.environments?.map((environment) => {
+        const load = (category: string) =>
+          redondear(
+            environment.cargas_por_categoria.find(
+              (c) => c.category === category,
+            )?.carga_va ?? 0,
+          );
+        return {
+          name: environment.name,
+          area: environment.area_m2,
+          lightingLoad: load('lighting_general'),
+          outletLoad: load('tomas_generales'),
+          applianceLoad: load('electrodomesticos'),
+          hvacLoad: load('climatizacion'),
+          specialLoad: load('especiales'),
+          totalLoad: redondear(environment.carga_va),
+        };
+      }) || [];
 
-    // Preparar análisis de demanda
+    // Análisis de demanda
     const demandAnalysis =
       demandData?.cargas_diversificadas?.map((analisis) => ({
-        category: analisis.category,
+        category: nombreCategoria(analisis.category),
         grossLoad: analisis.carga_original_va,
         demandFactor: analisis.demand_factor,
         diversifiedLoad: analisis.carga_diversificada_va,
-        percentage:
+        percentage: redondear(
           (analisis.carga_diversificada_va /
-            (demandData?.totales_diversificados?.carga_total_original_va ||
+            (demandData?.totales_diversificados?.carga_total_diversificada_va ||
               1)) *
-          100,
+            100,
+        ),
       })) || [];
 
-    // Preparar circuits
+    // Circuitos
     const circuits =
-      circuitsData?.circuitos_ramales?.map((circuit) => ({
-        id: circuit.id_circuito,
-        name: circuit.name,
-        current: circuit.corriente_total_a,
-        load: circuit.carga_total_va,
-        conductor: `${circuit.conductor.section_mm2}mm² ${circuit.conductor.calibre_awg}`,
-        breaker: `${circuit.breaker.amp}A ${circuit.breaker.poles}P`,
-        status: 'OK', // Estado por defecto
-      })) || [];
+      circuitsData?.circuitos_ramales?.map((circuit) => {
+        const ambientes = circuit.loads
+          .map((l) => l.environment)
+          .filter(Boolean)
+          .join(', ');
+        const categoria = circuit.loads[0]?.category;
+        const nombre = categoria ? nombreCategoria(categoria) : circuit.name;
+        return {
+          id: circuit.id_circuito,
+          name: ambientes ? `${nombre}: ${ambientes}` : nombre,
+          current: circuit.corriente_total_a,
+          load: circuit.carga_total_va,
+          conductor: `${circuit.conductor.calibre_awg} AWG (${circuit.conductor.section_mm2} mm²) ${circuit.conductor.material}`,
+          breaker: `${circuit.breaker.amp} A ${circuit.breaker.poles}P`,
+          status: this.estadoCircuito(circuit),
+        };
+      }) || [];
 
     // Preparar análisis de caída de tensión
     const voltageDropAnalysis =
@@ -190,13 +230,13 @@ export class ReportService {
     const generalStatus = this.determineGeneralStatus(
       circuits,
       voltageDropAnalysis,
+      feederData,
       groundingData,
     );
 
     // Preparar observaciones
     const observations = this.generateObservations(
-      roomsData,
-      demandData,
+      generalStatus,
       circuitsData,
       feederData,
       groundingData,
@@ -267,6 +307,8 @@ export class ReportService {
       // The previous `'networkidle' as any` was a latent bug: 'networkidle' is
       // not a valid setContent lifecycle event. Use 'load' (window.onload) as
       // the closest behavior-preserving choice that waits for resources.
+      // El contenido es estático: nada de lo que escriba el usuario se ejecuta
+      await page.setJavaScriptEnabled(false);
       await page.setContent(template, { waitUntil: 'load' });
       await page.setViewport({ width: 1200, height: 800 });
 
@@ -298,18 +340,18 @@ export class ReportService {
     const summaryData = [
       ['REPORTE DE CÁLCULO ELÉCTRICO'],
       [''],
-      ['Información del project'],
+      ['Información del Proyecto'],
       ['Fecha de Cálculo', reportData.calculationDate],
-      ['Versión de norms', reportData.normsVersion],
-      ['Hash de norms', reportData.normsHash],
-      ['type de Instalación', reportData.installationType],
-      ['system Eléctrico', reportData.electricalSystem],
+      ['Versión de Normas', reportData.normsVersion],
+      ['Hash de Normas', reportData.normsHash],
+      ['Tipo de Instalación', reportData.installationType],
+      ['Sistema Eléctrico', reportData.electricalSystem],
       [''],
       ['Resumen Ejecutivo'],
       ['Corriente Total', `${reportData.totalCurrent} A`],
-      ['load Total', `${reportData.totalLoad} VA`],
-      ['Número de circuits', reportData.circuitCount],
-      ['Estado General', reportData.generalStatus],
+      ['Carga Total', `${reportData.totalLoad} VA`],
+      ['Número de Circuitos', reportData.circuitCount],
+      ['Estado General', nombreEstado(reportData.generalStatus)],
     ];
 
     const summarySheet = XLSX.utils.aoa_to_sheet(summaryData);
@@ -318,18 +360,22 @@ export class ReportService {
     // Hoja 2: Cuadro de loads por environment
     const roomLoadsData = [
       [
-        'environment',
+        'Ambiente',
         'Área (m²)',
-        'load Iluminación (VA)',
-        'load Tomas (VA)',
-        'load Especial (VA)',
-        'Total environment (VA)',
+        'Iluminación (VA)',
+        'Tomas (VA)',
+        'Electrodomésticos (VA)',
+        'Climatización (VA)',
+        'Especiales (VA)',
+        'Total Ambiente (VA)',
       ],
       ...reportData.roomLoads.map((room) => [
         room.name,
         room.area,
         room.lightingLoad,
         room.outletLoad,
+        room.applianceLoad,
+        room.hvacLoad,
         room.specialLoad,
         room.totalLoad,
       ]),
@@ -339,16 +385,16 @@ export class ReportService {
     XLSX.utils.book_append_sheet(
       workbook,
       roomLoadsSheet,
-      'loads por environment',
+      'Cargas por Ambiente',
     );
 
     // Hoja 3: Análisis de Demanda
     const demandData = [
       [
         'Categoría',
-        'load Bruta (VA)',
+        'Carga Bruta (VA)',
         'Factor de Demanda',
-        'load Diversificada (VA)',
+        'Carga Diversificada (VA)',
         'Porcentaje (%)',
       ],
       ...reportData.demandAnalysis.map((demand) => [
@@ -366,12 +412,12 @@ export class ReportService {
     // Hoja 4: circuits Ramales
     const circuitsData = [
       [
-        'circuit',
-        'name',
+        'Circuito',
+        'Nombre',
         'Corriente (A)',
-        'load (VA)',
-        'conductor',
-        'breaker',
+        'Carga (VA)',
+        'Conductor',
+        'Breaker',
         'Estado',
       ],
       ...reportData.circuits.map((circuit) => [
@@ -381,25 +427,25 @@ export class ReportService {
         circuit.load,
         circuit.conductor,
         circuit.breaker,
-        circuit.status,
+        nombreEstado(circuit.status),
       ]),
     ];
 
     const circuitsSheet = XLSX.utils.aoa_to_sheet(circuitsData);
-    XLSX.utils.book_append_sheet(workbook, circuitsSheet, 'circuits Ramales');
+    XLSX.utils.book_append_sheet(workbook, circuitsSheet, 'Circuitos Ramales');
 
     // Hoja 5: Análisis de Caída de Tensión
     const voltageDropData = [
-      ['circuit', 'Longitud (m)', 'Caída Ramal (%)', 'Estado'],
+      ['Circuito', 'Longitud (m)', 'Caída Ramal (%)', 'Estado'],
       ...reportData.voltageDropAnalysis.map((vd) => [
         vd.circuitId,
         vd.length,
         vd.voltageDrop,
-        vd.status,
+        nombreEstado(vd.status),
       ]),
       [''],
-      ['feeder Principal'],
-      ['material', reportData.feederMaterial],
+      ['Alimentador Principal'],
+      ['Material', reportData.feederMaterial],
       ['Sección', `${reportData.feederSection} mm²`],
       ['Longitud', `${reportData.feederLength} m`],
       ['Caída Total', `${reportData.totalVoltageDrop}%`],
@@ -414,26 +460,26 @@ export class ReportService {
 
     // Hoja 6: system de Puesta a Tierra
     const groundingData = [
-      ['system de Puesta a Tierra'],
+      ['Sistema de Puesta a Tierra'],
       [''],
-      ['Componente', 'type', 'Sección (mm²)', 'Calibre AWG', 'material'],
+      ['Componente', 'Tipo', 'Sección (mm²)', 'Calibre AWG', 'Material'],
       [
-        'conductor de Protección',
+        'Conductor de Protección',
         'EGC',
         reportData.egcSection,
         reportData.egcAwg,
         reportData.egcMaterial,
       ],
       [
-        'conductor de Tierra',
+        'Conductor de Tierra',
         'GEC',
         reportData.gecSection,
         reportData.gecAwg,
         reportData.gecMaterial,
       ],
       [''],
-      ['Configuración del system'],
-      ['type de system', reportData.groundingSystemType],
+      ['Configuración del Sistema'],
+      ['Tipo de Sistema', reportData.groundingSystemType],
       ['Número de Electrodos', reportData.electrodeCount],
       ['Resistencia Máxima', `${reportData.maxResistance} Ω`],
       ['Estado', reportData.groundingStatus],
@@ -460,101 +506,67 @@ export class ReportService {
    * Reemplazar variables en la plantilla HTML
    */
   private replaceTemplateVariables(template: string, data: ReportData): string {
-    let result = template;
-
-    // Reemplazar variables simples
-    const simpleReplacements = {
-      '{{calculationDate}}': data.calculationDate,
-      '{{normsVersion}}': data.normsVersion,
-      '{{normsHash}}': data.normsHash,
-      '{{systemVersion}}': data.systemVersion,
-      '{{installationType}}': data.installationType,
-      '{{electricalSystem}}': data.electricalSystem,
-      '{{totalCurrent}}': data.totalCurrent.toString(),
-      '{{totalLoad}}': data.totalLoad.toString(),
-      '{{circuitCount}}': data.circuitCount.toString(),
-      '{{generalStatus}}': data.generalStatus.toLowerCase(),
-      '{{feederMaterial}}': data.feederMaterial,
-      '{{feederSection}}': data.feederSection.toString(),
-      '{{feederLength}}': data.feederLength.toString(),
-      '{{totalVoltageDrop}}': data.totalVoltageDrop.toFixed(2),
-      '{{egcSection}}': data.egcSection.toString(),
-      '{{egcAwg}}': data.egcAwg,
-      '{{egcMaterial}}': data.egcMaterial,
-      '{{gecSection}}': data.gecSection.toString(),
-      '{{gecAwg}}': data.gecAwg,
-      '{{gecMaterial}}': data.gecMaterial,
-      '{{groundingSystemType}}': data.groundingSystemType,
-      '{{electrodeCount}}': data.electrodeCount.toString(),
-      '{{maxResistance}}': data.maxResistance.toString(),
-      '{{groundingStatus}}': data.groundingStatus.toLowerCase(),
+    const conEstado = <T extends { status: string }>(item: T) => ({
+      ...item,
+      status: nombreEstado(item.status),
+      statusClass: item.status.toLowerCase(),
+    });
+    const listas: Record<string, Array<Record<string, unknown> | string>> = {
+      roomLoads: data.roomLoads,
+      demandAnalysis: data.demandAnalysis,
+      circuits: data.circuits.map(conEstado),
+      voltageDropAnalysis: data.voltageDropAnalysis.map(conEstado),
+      observations: data.observations,
     };
 
-    for (const [key, value] of Object.entries(simpleReplacements)) {
-      result = result.replace(new RegExp(key, 'g'), value);
-    }
-
-    // Reemplazar arrays usando Handlebars-like syntax
-    result = this.replaceArrayVariable(result, 'roomLoads', data.roomLoads);
-    result = this.replaceArrayVariable(
-      result,
-      'demandAnalysis',
-      data.demandAnalysis,
-    );
-    result = this.replaceArrayVariable(result, 'circuits', data.circuits);
-    result = this.replaceArrayVariable(
-      result,
-      'voltageDropAnalysis',
-      data.voltageDropAnalysis,
-    );
-    result = this.replaceArrayVariable(
-      result,
-      'observations',
-      data.observations,
+    // Primero las listas: comparten nombres con las variables generales
+    // (totalLoad es la carga del ambiente dentro de la tabla de ambientes)
+    const conListas = Object.entries(listas).reduce(
+      (html, [nombre, items]) => this.replaceList(html, nombre, items),
+      template,
     );
 
-    return result;
+    return this.fill(conListas, {
+      ...data,
+      totalVoltageDrop: data.totalVoltageDrop.toFixed(2),
+      generalStatus: nombreEstado(data.generalStatus),
+      generalStatusClass: data.generalStatus.toLowerCase(),
+    });
   }
 
-  /**
-   * Reemplazar variables de array en la plantilla
-   */
-  private replaceArrayVariable(
+  /** Repite el bloque {{#each nombre}} por cada elemento. */
+  private replaceList(
     template: string,
-    variableName: string,
-    array: any[],
+    nombre: string,
+    items: Array<Record<string, unknown> | string>,
   ): string {
-    const startTag = `{{#each ${variableName}}}`;
-    const endTag = '{{/each}}';
-
-    const startIndex = template.indexOf(startTag);
-    if (startIndex === -1) return template;
-
-    const endIndex = template.indexOf(endTag, startIndex);
-    if (endIndex === -1) return template;
-
-    const beforeArray = template.substring(0, startIndex);
-    const afterArray = template.substring(endIndex + endTag.length);
-
-    const arrayTemplate = template.substring(
-      startIndex + startTag.length,
-      endIndex,
+    const bloque = new RegExp(
+      `\\{\\{#each ${nombre}\\}\\}([\\s\\S]*?)\\{\\{/each\\}\\}`,
     );
+    return template.replace(bloque, (_, contenido: string) =>
+      items
+        .map((item) =>
+          this.fill(contenido, typeof item === 'string' ? { this: item } : item),
+        )
+        .join(''),
+    );
+  }
 
-    const arrayContent = array
-      .map((item) => {
-        let itemContent = arrayTemplate;
-        for (const [key, value] of Object.entries(item)) {
-          itemContent = itemContent.replace(
-            new RegExp(`{{${key}}}`, 'g'),
-            value?.toString() || '',
-          );
-        }
-        return itemContent;
-      })
-      .join('');
+  /** Sustituye cada {{variable}} conocida por su valor, escapado para HTML. */
+  private fill(template: string, values: Record<string, unknown>): string {
+    return template.replace(/\{\{(\w+)\}\}/g, (marca, clave: string) =>
+      clave in values ? escaparHtml(String(values[clave] ?? '')) : marca,
+    );
+  }
 
-    return beforeArray + arrayContent + afterArray;
+  /** Un circuit con avisos del cálculo no puede salir como correcto. */
+  private estadoCircuito(
+    circuit: CalcCircuitsResponseDto['circuitos_ramales'][number],
+  ): string {
+    if (circuit.utilizacion_pct > 100) return 'ERROR';
+    return circuit.observaciones?.some((o) => o.startsWith('⚠️'))
+      ? 'WARNING'
+      : 'OK';
   }
 
   /**
@@ -576,16 +588,19 @@ export class ReportService {
   private determineGeneralStatus(
     circuits: any[],
     voltageDropAnalysis: any[],
+    feederData: CalcFeederResponseDto | undefined,
     groundingData: CalcGroundingResponseDto | undefined,
   ): string {
     const hasErrors =
       circuits.some((c) => c.status === 'ERROR') ||
       voltageDropAnalysis.some((vd) => vd.status === 'ERROR') ||
+      feederData?.feeder?.estado === 'ERROR' ||
       groundingData?.resumen?.estado === 'CRÍTICO';
 
     const hasWarnings =
       circuits.some((c) => c.status === 'WARNING') ||
       voltageDropAnalysis.some((vd) => vd.status === 'WARNING') ||
+      feederData?.feeder?.estado === 'WARNING' ||
       groundingData?.resumen?.estado === 'ESTRICTO';
 
     if (hasErrors) return 'ERROR';
@@ -597,8 +612,7 @@ export class ReportService {
    * Generar observaciones del reporte
    */
   private generateObservations(
-    roomsData?: CalcRoomsResponseDto,
-    demandData?: CalcDemandResponseDto,
+    generalStatus: string,
     circuitsData?: CalcCircuitsResponseDto,
     feederData?: CalcFeederResponseDto,
     groundingData?: CalcGroundingResponseDto,
@@ -610,19 +624,21 @@ export class ReportService {
       'Reporte generado automáticamente por Calculadora Eléctrica RD',
     );
     observations.push(
-      'Todos los cálculos cumplen con las norms NEC 2023 y RIE RD',
+      generalStatus === 'OK'
+        ? 'Todos los cálculos cumplen con las normas NEC 2023 y RIE RD'
+        : '⚠️ Hay resultados fuera de los límites o cerca de ellos: revise los estados señalados',
     );
 
     // Observaciones de circuits
     if (circuitsData?.circuitos_ramales) {
       const circuitCount = circuitsData.circuitos_ramales.length;
-      observations.push(`Se dimensionaron ${circuitCount} circuits ramales`);
+      observations.push(`Se dimensionaron ${circuitCount} circuitos ramales`);
 
       const errorCircuits = circuitsData.circuitos_ramales.filter(
         (c) => c.utilizacion_pct > 100,
       ).length;
       if (errorCircuits > 0) {
-        observations.push(`⚠️ ${errorCircuits} circuit(s) requieren atención`);
+        observations.push(`⚠️ ${errorCircuits} circuito(s) requieren atención`);
       }
     }
 
@@ -639,11 +655,11 @@ export class ReportService {
     // Observaciones de puesta a tierra
     if (groundingData?.resumen) {
       observations.push(
-        `system de puesta a tierra: ${groundingData.resumen.estado}`,
+        `Sistema de puesta a tierra: ${groundingData.resumen.estado}`,
       );
       if (groundingData.resumen.estado === 'CRÍTICO') {
         observations.push(
-          '⚠️ system de puesta a tierra requiere revisión inmediata',
+          '⚠️ El sistema de puesta a tierra requiere revisión inmediata',
         );
       }
     }

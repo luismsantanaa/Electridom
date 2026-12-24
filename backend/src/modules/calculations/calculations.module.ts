@@ -22,6 +22,7 @@ import { VoltageDropService } from './services/voltage-drop.service';
 import { FeederAnalysisService } from './services/feeder-analysis.service';
 import { GroundingService } from './services/grounding.service';
 import { ReportService } from './services/report.service';
+import { ReportCalculationService } from './services/report-calculation.service';
 // Nuevos servicios del Sprint 16
 import { CircuitAllocatorService } from './services/circuit-allocator.service';
 import { ConductorSizerService } from './services/conductor-sizer.service';
@@ -91,6 +92,7 @@ import { MetricsModule } from '../metrics/metrics.module';
     FeederAnalysisService,
     GroundingService,
     ReportService,
+    ReportCalculationService,
     // Nuevos servicios del Sprint 16
     CircuitAllocatorService,
     ConductorSizerService,

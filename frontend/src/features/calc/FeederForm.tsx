@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useFeederCalc } from './useCalculations';
-import type { CircuitsResponse, FeederResponse } from '@shared/types/calc.types';
+import type { CircuitsResponse, FeederResponse, FeederRequest } from '@shared/types/calc.types';
 import { categoryLabel } from '@shared/utils/demand-categories';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,7 +22,7 @@ interface FeederFormProps {
   circuitsResult: CircuitsResponse | null;
   voltage: number;
   phases: number;
-  onComplete: (data: FeederResponse) => void;
+  onComplete: (data: FeederResponse, request: FeederRequest) => void;
 }
 
 export default function FeederForm({

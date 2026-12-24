@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
+import * as XLSX from 'xlsx';
 import {
   createTestApp,
   resetDatabase,
@@ -123,6 +124,105 @@ describe('CalcReportController (e2e)', () => {
           expect(res.headers['x-excel-hash']).toBeDefined();
           expect(res.headers['x-report-date']).toBeDefined();
         });
+    });
+
+    it('should include the calculated results in the files', async () => {
+      const system = {
+        voltage_v: 120,
+        phases: 1,
+        corriente_total_a: 7.41,
+        carga_total_va: 888.89,
+      };
+      const res = await request(app.getHttpServer())
+        .post('/api/calc/report')
+        .send({
+          installationType: 'residencial',
+          roomsData: {
+            surfaces: [{ name: 'Cocina', area_m2: 10 }],
+            consumptions: [
+              { name: 'Nevera', environment: 'Cocina', power_w: 900 },
+            ],
+          },
+          demandData: {
+            cargas_por_categoria: [
+              { category: 'electrodomesticos', carga_va: 1000 },
+            ],
+            totales: { carga_total_va: 1000, voltage_v: 120, phases: 1 },
+          },
+          circuitsData: {
+            cargas_diversificadas: [
+              {
+                category: 'electrodomesticos',
+                carga_diversificada_va: 850,
+                environment: 'Cocina',
+              },
+            ],
+            system: { voltage_v: 120, phases: 1, system_type: 1 },
+          },
+          feederData: {
+            circuitos_ramales: [
+              {
+                id_circuito: 'C001',
+                name: 'Cocina',
+                corriente_total_a: 7.08,
+                carga_total_va: 850,
+                length_m: 15,
+              },
+            ],
+            system,
+            parameters: { longitud_alimentador_m: 30 },
+          },
+          groundingData: {
+            system,
+            feeder: {
+              current_a: 7.41,
+              section_mm2: 6,
+              material: 'Cu',
+              length_m: 30,
+            },
+            parameters: { main_breaker_amp: 100 },
+          },
+        })
+        .expect(200);
+
+      const { metadata, excelBase64 } = res.body.data;
+      expect(metadata).toMatchObject({
+        totalLoad: 850,
+        totalCurrent: 7.08,
+        circuitCount: 1,
+      });
+
+      const { Sheets } = XLSX.read(excelBase64, { type: 'base64' });
+      const rows = (name: string) =>
+        XLSX.utils.sheet_to_json<unknown[]>(Sheets[name], { header: 1 });
+      expect(rows('Cargas por Ambiente')[1]).toEqual([
+        'Cocina',
+        10,
+        323,
+        0,
+        1000,
+        0,
+        0,
+        1323,
+      ]);
+      expect(rows('Análisis de Demanda')[1]).toEqual([
+        'Electrodomésticos',
+        1000,
+        0.85,
+        850,
+        100,
+      ]);
+      expect(rows('Circuitos Ramales')[1]).toEqual([
+        'C001',
+        'Electrodomésticos: Cocina',
+        7.08,
+        850,
+        '12 AWG (3.31 mm²) Cu',
+        '15 A 1P',
+        'Cumple',
+      ]);
+      expect(rows('Caída de Tensión')[1].slice(0, 2)).toEqual(['C001', 15]);
+      expect(rows('Puesta a Tierra')[4]).toContain('GEC');
     });
 
     it('should generate report with minimal data', () => {

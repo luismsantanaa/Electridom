@@ -258,3 +258,22 @@ export interface GroundingResponse {
   };
   observaciones_generales?: string[];
 }
+
+// Report: the server recalculates every step from its request
+export interface ReportSteps {
+  roomsData: RoomsRequest;
+  demandData: DemandRequest;
+  circuitsData: CircuitsRequest;
+  feederData: FeederRequest;
+  groundingData: GroundingRequest;
+}
+
+export interface ReportRequest extends ReportSteps {
+  installationType?: string;
+  electricalSystem?: string;
+}
+
+export interface ReportResponse {
+  pdfBase64: string;
+  excelBase64: string;
+}

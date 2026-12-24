@@ -14,6 +14,7 @@ import type {
   CircuitsResponse,
   FeederResponse,
   GroundingResponse,
+  ReportSteps,
 } from '@shared/types/calc.types';
 
 const steps = [
@@ -25,6 +26,14 @@ const steps = [
   { key: 'results', label: 'Resultados', code: 'Fin' },
 ];
 
+const REQUEST_KEYS = [
+  'roomsData',
+  'demandData',
+  'circuitsData',
+  'feederData',
+  'groundingData',
+] as const;
+
 export default function CalculatorPage() {
   const [step, setStep] = useState(0);
   const [roomsResult, setRoomsResult] = useState<RoomsResponse | null>(null);
@@ -32,6 +41,26 @@ export default function CalculatorPage() {
   const [circuitsResult, setCircuitsResult] = useState<CircuitsResponse | null>(null);
   const [feederResult, setFeederResult] = useState<FeederResponse | null>(null);
   const [groundingResult, setGroundingResult] = useState<GroundingResponse | null>(null);
+
+  const [requests, setRequests] = useState<Partial<ReportSteps>>({});
+
+  // Later steps are built on earlier ones, so recalculating a step discards them
+  const completeStep = (done: number, request: Partial<ReportSteps>) => {
+    const setters = [
+      setRoomsResult,
+      setDemandResult,
+      setCircuitsResult,
+      setFeederResult,
+      setGroundingResult,
+    ];
+    setters.slice(done + 1).forEach((clear) => clear(null));
+    const keep = REQUEST_KEYS.slice(0, done);
+    setRequests((prev) => ({
+      ...Object.fromEntries(keep.map((key) => [key, prev[key]])),
+      ...request,
+    }));
+    goNext();
+  };
 
   const voltage = roomsResult?.totales.voltage_v || 120;
   const phases = roomsResult?.totales.phases || 1;
@@ -122,18 +151,18 @@ export default function CalculatorPage() {
       >
         {step === 0 && (
           <RoomsForm
-            onComplete={(data) => {
+            onComplete={(data, request) => {
               setRoomsResult(data);
-              goNext();
+              completeStep(0, { roomsData: request });
             }}
           />
         )}
         {step === 1 && (
           <DemandForm
             roomsResult={roomsResult}
-            onComplete={(data) => {
+            onComplete={(data, request) => {
               setDemandResult(data);
-              goNext();
+              completeStep(1, { demandData: request });
             }}
           />
         )}
@@ -141,9 +170,9 @@ export default function CalculatorPage() {
           <CircuitsForm
             roomsResult={roomsResult}
             demandResult={demandResult}
-            onComplete={(data) => {
+            onComplete={(data, request) => {
               setCircuitsResult(data);
-              goNext();
+              completeStep(2, { circuitsData: request });
             }}
           />
         )}
@@ -152,9 +181,9 @@ export default function CalculatorPage() {
             circuitsResult={circuitsResult}
             voltage={voltage}
             phases={phases}
-            onComplete={(data) => {
+            onComplete={(data, request) => {
               setFeederResult(data);
-              goNext();
+              completeStep(3, { feederData: request });
             }}
           />
         )}
@@ -165,9 +194,9 @@ export default function CalculatorPage() {
             phases={phases}
             totalVA={totalVA}
             totalA={totalA}
-            onComplete={(data) => {
+            onComplete={(data, request) => {
               setGroundingResult(data);
-              goNext();
+              completeStep(4, { groundingData: request });
             }}
           />
         )}
@@ -178,6 +207,7 @@ export default function CalculatorPage() {
             circuits={circuitsResult}
             feeder={feederResult}
             grounding={groundingResult}
+            requests={requests}
           />
         )}
       </div>

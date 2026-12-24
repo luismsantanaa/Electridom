@@ -67,7 +67,9 @@
         }
         th, td {
             border: 1px solid #ddd;
-            padding: 8px 12px;
+            padding: 6px;
+            overflow-wrap: break-word;
+            font-size: 12px;
             text-align: left;
         }
         th {
@@ -75,6 +77,8 @@
             color: white;
             font-weight: bold;
         }
+        tr, .summary-box { break-inside: avoid; }
+        h2 { break-after: avoid; }
         tr:nth-child(even) {
             background-color: #f2f2f2;
         }
@@ -164,7 +168,7 @@
                 </div>
                 <div class="summary-item">
                     <span>Estado General:</span>
-                    <span class="status-{{generalStatus}}">{{generalStatus}}</span>
+                    <span class="status-{{generalStatusClass}}">{{generalStatus}}</span>
                 </div>
             </div>
         </div>
@@ -177,10 +181,12 @@
                 <tr>
                     <th>Ambiente</th>
                     <th>Área (m²)</th>
-                    <th>Carga Iluminación (VA)</th>
-                    <th>Carga Tomas (VA)</th>
-                    <th>Carga Especial (VA)</th>
-                    <th>Total Ambiente (VA)</th>
+                    <th>Iluminación (VA)</th>
+                    <th>Tomas (VA)</th>
+                    <th>Electrodom. (VA)</th>
+                    <th>Climatización (VA)</th>
+                    <th>Especiales (VA)</th>
+                    <th>Total (VA)</th>
                 </tr>
             </thead>
             <tbody>
@@ -190,6 +196,8 @@
                     <td>{{area}}</td>
                     <td>{{lightingLoad}}</td>
                     <td>{{outletLoad}}</td>
+                    <td>{{applianceLoad}}</td>
+                    <td>{{hvacLoad}}</td>
                     <td>{{specialLoad}}</td>
                     <td><strong>{{totalLoad}}</strong></td>
                 </tr>
@@ -247,7 +255,7 @@
                     <td>{{load}}</td>
                     <td>{{conductor}}</td>
                     <td>{{breaker}}</td>
-                    <td class="status-{{status}}">{{status}}</td>
+                    <td class="status-{{statusClass}}">{{status}}</td>
                 </tr>
                 {{/each}}
             </tbody>
@@ -271,7 +279,7 @@
                     <td>{{circuitId}}</td>
                     <td>{{length}}</td>
                     <td>{{voltageDrop}}</td>
-                    <td class="status-{{status}}">{{status}}</td>
+                    <td class="status-{{statusClass}}">{{status}}</td>
                 </tr>
                 {{/each}}
             </tbody>
@@ -347,7 +355,7 @@
                 </div>
                 <div class="summary-item">
                     <span>Estado:</span>
-                    <span class="status-{{groundingStatus}}">{{groundingStatus}}</span>
+                    <span>{{groundingStatus}}</span>
                 </div>
             </div>
         </div>
@@ -365,7 +373,7 @@
     <div class="footer">
         <p>Reporte generado automáticamente por Calculadora Eléctrica RD</p>
         <p>Versión del sistema: {{systemVersion}} | Hash de normas: {{normsHash}}</p>
-        <p>Este reporte cumple con las normas eléctricas vigentes en República Dominicana</p>
+        <p>Resultados calculados por el sistema: deben ser revisados por un profesional autorizado</p>
     </div>
 </body>
 </html>

@@ -11,6 +11,8 @@ import type {
   FeederResponse,
   GroundingRequest,
   GroundingResponse,
+  ReportRequest,
+  ReportResponse,
 } from '@shared/types/calc.types';
 
 export function useRoomsCalc() {
@@ -40,5 +42,11 @@ export function useFeederCalc() {
 export function useGroundingCalc() {
   return useMutation<GroundingResponse, Error, GroundingRequest>({
     mutationFn: calcApi.grounding,
+  });
+}
+
+export function useReport() {
+  return useMutation<ReportResponse, Error, ReportRequest>({
+    mutationFn: calcApi.report,
   });
 }

@@ -10,6 +10,8 @@ import type {
   FeederResponse,
   GroundingRequest,
   GroundingResponse,
+  ReportRequest,
+  ReportResponse,
 } from '../types/calc.types';
 
 export const calcApi = {
@@ -35,6 +37,11 @@ export const calcApi = {
 
   grounding: async (data: GroundingRequest): Promise<GroundingResponse> => {
     const response = await apiClient.post<GroundingResponse>('/calc/grounding/preview', data);
+    return response.data;
+  },
+
+  report: async (data: ReportRequest): Promise<ReportResponse> => {
+    const response = await apiClient.post<ReportResponse>('/calc/report', data);
     return response.data;
   },
 };
