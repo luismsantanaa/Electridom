@@ -680,7 +680,7 @@ describe('ReportService', () => {
       );
     });
 
-    it('should determine general status based on grounding status', async () => {
+    it('should not treat a demanding grounding level as a failure', async () => {
       const request: ReportRequest = {
         groundingData: {
           conductor_proteccion: {
@@ -711,7 +711,7 @@ describe('ReportService', () => {
             tipo_sistema_tierra: 'TN-S',
             egc_mm2: 10,
             gec_mm2: 16,
-            resistencia_maxima_ohm: 25,
+            resistencia_maxima_ohm: 1,
             estado: 'CRÍTICO',
             cumplimiento_normas: 'NEC 250.66',
           },
@@ -720,13 +720,10 @@ describe('ReportService', () => {
 
       const result = await service.generateReport(request);
 
+      expect(result.reportData.generalStatus).toBe('OK');
       expect(result.reportData.observations).toContain(
-        'Sistema de puesta a tierra: CRÍTICO',
+        'Puesta a tierra de nivel CRÍTICO: verificar en sitio que la resistencia no supere 1 Ω',
       );
-      expect(result.reportData.observations).toContain(
-        '⚠️ El sistema de puesta a tierra requiere revisión inmediata',
-      );
-      expect(result.reportData.generalStatus).toBe('ERROR');
     });
   });
 

@@ -1,35 +1,30 @@
 # =============================================================================
 # Calculadora Eléctrica RD — Unified Docker Compose
 # =============================================================================
-# Orchestrates all services: existing stack + V2 migration services.
-#
-# Existing services:
-#   - frontend: Angular app
+# Services:
+#   - frontend: React app served by nginx, which also forwards /api
 #   - api: NestJS backend
-#   - mariadb: Current database (until Fase 1 migration)
-#   - ollama: Local LLM
-#   - openwebui: LLM web interface
-#   - prometheus: Metrics
-#
-# V2 Migration services (new):
-#   - postgres: PostgreSQL 16 + PostGIS (will replace MariaDB in Fase 1)
-#   - redis: Message broker for Celery async tasks
-#   - minio: S3-compatible object storage for plan files
+#   - api-init: creates or migrates the backend database, then exits
 #   - plan-service: Python FastAPI microservice for PDF/DXF processing
 #   - celery-worker: Async task processor
+#   - postgres: PostgreSQL 16 + PostGIS (databases electridom and electridom_plans)
+#   - redis: Message broker for Celery async tasks
+#   - minio: S3-compatible object storage for plan files
 #   - adminer: Database management UI (PostgreSQL)
+#   - ollama, openwebui: Local LLM and its web interface
+#   - prometheus: Metrics
 #
 # Usage:
 #   docker compose up -d              # Start ALL services
-#   docker compose up api mariadb     # Start only existing stack
-#   docker compose up plan-service    # Start V2 services only
+#   docker compose up -d frontend     # Start the app and what it needs
+#   docker compose up -d plan-service # Start only the plan service
 #   docker compose logs -f            # Follow logs
 #   docker compose down -v            # Stop and remove volumes
 # =============================================================================
 
 services:
   # ===========================================================================
-  # EXISTING STACK
+  # APPLICATION
   # ===========================================================================
 
   # Frontend React
@@ -48,6 +43,29 @@ services:
     environment:
       - NODE_ENV=production
 
+  # Prepares the backend database and exits; the API waits for it
+  api-init:
+    build:
+      context: ../../backend
+      dockerfile: Dockerfile
+    container_name: electridom-api-init
+    command: sh -c "node dist/database/init-database.js && node dist/database/run-seeds-fresh.js"
+    environment: &api-database
+      NODE_ENV: production
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_USERNAME: electridom
+      DATABASE_PASSWORD: electridom
+      DATABASE_NAME: electridom
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    restart: 'no'
+    networks:
+      - electridom-network
+
   # Backend NestJS API
   api:
     build:
@@ -57,31 +75,27 @@ services:
     ports:
       - '3000:3000'
     environment:
-      - NODE_ENV=production
-      - PORT=3000
-      - DATABASE_HOST=mariadb
-      - DATABASE_PORT=3306
-      - DATABASE_USERNAME=electridom
-      - DATABASE_PASSWORD=electridom123
-      - DATABASE_NAME=electridom
-      - JWT_SECRET=your-super-secret-jwt-key-change-in-production
-      - JWT_EXPIRES_IN=900s
-      - RULE_CACHE_TTL_MS=60000
-      - APPLY_MIGRATIONS_ON_STARTUP=true
-      - OPENAI_API_KEY=${OPENAI_API_KEY:-your-openai-api-key-here}
-      - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4o-mini}
-      - AI_TIMEOUT_MS=30000
-      - METRICS_ENABLED=true
-      - CORS_ORIGIN=*
-      - RATE_LIMIT_TTL=60
-      - RATE_LIMIT_LIMIT=100
-      - REFRESH_TTL=30d
-      - REFRESH_ROTATE=true
-      - REFRESH_SALT=your-refresh-salt-here-make-it-long-and-random
-      - REFRESH_COOKIE_ENABLED=false
-      - PLAN_SERVICE_URL=http://plan-service:8000
+      <<: *api-database
+      PORT: 3000
+      JWT_SECRET: your-super-secret-jwt-key-change-in-production
+      JWT_EXPIRES_IN: 900s
+      RULE_CACHE_TTL_MS: 60000
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-your-openai-api-key-here}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      AI_TIMEOUT_MS: 30000
+      METRICS_ENABLED: 'true'
+      CORS_ORIGIN: '*'
+      RATE_LIMIT_TTL: 60
+      RATE_LIMIT_LIMIT: 100
+      REFRESH_TTL: 30d
+      REFRESH_ROTATE: 'true'
+      REFRESH_SALT: your-refresh-salt-here-make-it-long-and-random
+      REFRESH_COOKIE_ENABLED: 'false'
+      PLAN_SERVICE_URL: http://plan-service:8000
     depends_on:
-      mariadb:
+      api-init:
+        condition: service_completed_successfully
+      plan-service:
         condition: service_healthy
     volumes:
       - ../../backend/logs:/app/logs
@@ -100,31 +114,6 @@ services:
       timeout: 10s
       retries: 3
       start_period: 40s
-
-  # MariaDB (current — will be replaced by PostgreSQL in Fase 1)
-  mariadb:
-    image: mariadb:11
-    container_name: electridom-mariadb
-    environment:
-      - MARIADB_ROOT_PASSWORD=rootpassword
-      - MARIADB_DATABASE=electridom
-      - MARIADB_USER=electridom
-      - MARIADB_PASSWORD=electridom123
-      - MARIADB_ALLOW_EMPTY_PASSWORD=no
-      - MARIADB_CHARACTER_SET_SERVER=utf8mb4
-      - MARIADB_COLLATION_SERVER=utf8mb4_unicode_ci
-    ports:
-      - '3306:3306'
-    volumes:
-      - mariadb_data:/var/lib/mysql
-    command: --default-authentication-plugin=mysql_native_password --bind-address=0.0.0.0
-    healthcheck:
-      test:
-        ['CMD', 'mariadb', '-u', 'root', '-prootpassword', '-e', 'SELECT 1;']
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 60s
 
   # Ollama - LLM Local
   ollama:
@@ -187,12 +176,14 @@ services:
       - '--web.enable-lifecycle'
     depends_on:
       - api
+    networks:
+      - electridom-network
 
   # ===========================================================================
-  # V2 MIGRATION SERVICES (new)
+  # DATA AND PLAN PROCESSING
   # ===========================================================================
 
-  # PostgreSQL 16 + PostGIS (will replace MariaDB in Fase 1)
+  # PostgreSQL 16 + PostGIS
   postgres:
     image: postgis/postgis:16-3.4
     container_name: electridom-postgres
@@ -207,7 +198,8 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ../../scripts/init-multiple-databases.sh:/docker-entrypoint-initdb.d/init-multiple-databases.sh
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U electridom -d electridom"]
+      # Over TCP: the socket also answers while the first-start scripts still run
+      test: ["CMD-SHELL", "pg_isready -h localhost -U electridom -d electridom"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -260,6 +252,7 @@ services:
       context: ../../plan-service
       dockerfile: Dockerfile
     container_name: electridom-plan-service
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
     environment:
       APP_ENV: development
       DEBUG: "true"
@@ -301,6 +294,9 @@ services:
       dockerfile: Dockerfile
     container_name: electridom-celery-worker
     command: celery -A app.core.celery_app worker --loglevel=info
+    # The image checks the HTTP API, which the worker does not run
+    healthcheck:
+      disable: true
     environment:
       DATABASE_URL: postgresql+asyncpg://electridom:electridom@postgres:5432/electridom_plans
       REDIS_URL: redis://redis:6379/0
@@ -340,14 +336,10 @@ services:
 # Volumes
 # =============================================================================
 volumes:
-  # Existing
-  mariadb_data:
-    driver: local
   ollama_data:
     driver: local
   prometheus_data:
     driver: local
-  # V2 Migration
   postgres_data:
     driver: local
   redis_data:
