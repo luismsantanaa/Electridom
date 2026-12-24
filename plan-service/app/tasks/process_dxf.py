@@ -8,7 +8,7 @@ import os
 import tempfile
 import uuid
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 from sqlalchemy import delete, select
 
@@ -17,11 +17,9 @@ from app.core.database import task_session_factory as async_session_factory
 from app.core.storage import storage
 from app.models.detected_space import DetectedSpace
 from app.models.plan import Plan
-from app.services.dxf.classifier import SpaceClassifier
-from app.services.dxf.furniture import name_by_furniture
 from app.services.dxf.parser import DxfEntities
+from app.services.dxf.room_reading import read_rooms
 from app.services.dxf.space_detection import collect_dxf_space_input
-from app.services.dxf.space_interpretation import interpret_spaces, without_size_guess
 from app.services.geometry.measurement import SpaceMeasurement
 
 logger = logging.getLogger(__name__)
@@ -83,46 +81,29 @@ async def _process_dxf_async(plan_id: str) -> dict[str, Any]:
                 delete(DetectedSpace).where(DetectedSpace.plan_id == plan_uuid),
             )
 
-            # Measure and classify each polygon.
+            # Name and measure each room.
             measurer = SpaceMeasurement()
-            classifier = SpaceClassifier()
             detected_spaces: list[DetectedSpace] = []
-
-            measured = []
-            fallback_types: list[str] = []
-            for polygon in polygons:
-                # Polygons are already scaled to meters by the builder;
-                # scaling again here would square the factor.
-                dimensions = measurer.calculate(polygon, scale=1.0)
-                classification = without_size_guess(
-                    name_by_furniture(
-                        classifier.classify(polygon, space_input.texts, scale=scale),
-                        polygon,
-                        space_input.furniture,
-                    ),
+            for room in read_rooms(space_input):
+                # Polygons are already in meters; scaling again would square the factor.
+                dimensions = measurer.calculate(room.polygon, scale=1.0)
+                detected_spaces.append(
+                    DetectedSpace(
+                        id=uuid.uuid4(),
+                        plan_id=plan_uuid,
+                        name=room.name,
+                        space_type=room.space_type,
+                        area_m2=round(dimensions.area_m2, 4),
+                        perimeter_m=round(dimensions.perimeter_m, 4),
+                        vertices=[
+                            {"x": round(x, 6), "y": round(y, 6)} for x, y in dimensions.vertices
+                        ],
+                        confidence=round(room.confidence, 4),
+                        classification_method=room.method,
+                        measurements=room.measure.as_dict(),
+                        is_verified=False,
+                    )
                 )
-                measured.append((dimensions, classification))
-                fallback_types.append(str(classification["space_type"]))
-
-            # One name per room, duplicates and containers removed.
-            rooms = interpret_spaces(list(polygons), space_input.texts, fallback_types)
-            for room in rooms:
-                dimensions, classification = measured[room.index]
-                space = DetectedSpace(
-                    id=uuid.uuid4(),
-                    plan_id=plan_uuid,
-                    name=room.name,
-                    space_type=room.space_type,
-                    area_m2=round(dimensions.area_m2, 4),
-                    perimeter_m=round(dimensions.perimeter_m, 4),
-                    vertices=[{"x": round(x, 6), "y": round(y, 6)} for x, y in dimensions.vertices],
-                    confidence=round(cast(float, classification["confidence"]), 4),
-                    classification_method=(
-                        "room_label" if room.from_label else str(classification["method"])
-                    ),
-                    is_verified=False,
-                )
-                detected_spaces.append(space)
             session.add_all(detected_spaces)
 
             # Compute statistics.
@@ -135,12 +116,16 @@ async def _process_dxf_async(plan_id: str) -> dict[str, Any]:
             ]
             average_confidence = sum(confidences) / len(confidences) if confidences else 0.0
 
+            measures = [(s.measurements or {}).get("confidence", 0.0) for s in detected_spaces]
+            average_measure = sum(measures) / len(measures) if measures else 0.0
+
             statistics = {
                 "total_spaces": len(detected_spaces),
                 "total_area_m2": round(total_area, 4),
                 "classified_spaces": classified,
                 "unclassified_spaces": len(detected_spaces) - classified,
                 "average_confidence": round(average_confidence, 4),
+                "average_measure_confidence": round(average_measure, 4),
             }
 
             plan.processing_status = "completed"

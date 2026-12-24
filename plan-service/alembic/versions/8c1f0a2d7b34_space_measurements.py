@@ -1,0 +1,30 @@
+"""Add the measured width and length of each space
+
+Revision ID: 8c1f0a2d7b34
+Revises: 306f6f2fcabf
+Create Date: 2026-12-24 16:10:00
+
+"""
+from typing import Sequence, Union
+
+from alembic import op
+import sqlalchemy as sa
+from sqlalchemy.dialects import postgresql
+
+revision: str = '8c1f0a2d7b34'
+down_revision: Union[str, Sequence[str], None] = '306f6f2fcabf'
+branch_labels: Union[str, Sequence[str], None] = None
+depends_on: Union[str, Sequence[str], None] = None
+
+
+def upgrade() -> None:
+    """Upgrade schema."""
+    op.add_column(
+        'detected_spaces',
+        sa.Column('measurements', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
+    )
+
+
+def downgrade() -> None:
+    """Downgrade schema."""
+    op.drop_column('detected_spaces', 'measurements')

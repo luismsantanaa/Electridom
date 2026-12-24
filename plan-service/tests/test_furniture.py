@@ -157,7 +157,7 @@ def test_label_wins_over_furniture(tmp_path) -> None:
     doc.modelspace().add_blockref(STOVE, (1, 1))
     doc.modelspace().add_text("SALA", height=0.2).set_placement((3, 3))
 
-    assert _process(doc, tmp_path) == [("sala", "text_match", "SALA")]
+    assert _process(doc, tmp_path) == [("sala", "room_label", "Sala")]
 
 
 def test_contradictory_furniture_does_not_name_the_room(tmp_path) -> None:

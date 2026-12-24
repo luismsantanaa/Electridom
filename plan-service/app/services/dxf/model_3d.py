@@ -238,6 +238,7 @@ def build_model(
     levels: list[dict[str, Any]] = []
     room_polygons: list[list[Polygon]] = [[] for _ in sheets]
     garages: list[list[Polygon]] = [[] for _ in sheets]
+    stairs: list[dict[str, Any]] = []
     for index, sheet in enumerate(sheets):
         minx, miny, maxx, maxy = sheet.bounds
         levels.append(
@@ -275,6 +276,11 @@ def build_model(
                 "points": [[_round(x - ox), _round(y - oy)] for x, y in pts],
             }
         )
+        if space.get("space_type") == "escalera":
+            # Its outline includes the first tread, which is not a wall. The walls around
+            # it belong to the rooms next to it.
+            stairs.append({"level": sheets[index].level, "name": str(space.get("name") or "")})
+            continue
         polygon = Polygon(pts)
         if polygon.is_valid and polygon.area > 0:
             room_polygons[index].append(polygon)
@@ -305,8 +311,7 @@ def build_model(
             "source": "Republica Dominicana, vivienda residencial estandar",
         },
         "levels": levels,
-        # Stairs are not labelled in the plan and are not detected yet.
-        "stairs": [],
+        "stairs": stairs,
         "limitations": [
             "Altura libre y espesor de losa son valores estandar, no leidos del plano.",
             "Muros: lineas sobre el contorno de cada espacio detectado; "
@@ -314,7 +319,9 @@ def build_model(
             "Puertas: se reconocen por su hoja y su arco de giro; altura estandar. "
             "Ventanas no se detectan.",
             "Muebles: solo los dibujados como bloques; volumen simple con altura estandar.",
-            "Escaleras no identificadas en este plano.",
+            "Escaleras: se identifican, pero todavia no se dibujan sus escalones."
+            if stairs
+            else "Escaleras no identificadas en este plano.",
         ],
     }
 

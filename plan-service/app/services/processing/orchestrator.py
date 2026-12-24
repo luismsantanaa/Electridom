@@ -11,9 +11,8 @@ from typing import Any, cast
 
 from app.services.detection.yolov8_detector import YOLOv8Detector
 from app.services.dxf.classifier import SpaceClassifier
-from app.services.dxf.furniture import Furniture, name_by_furniture
-from app.services.dxf.space_detection import collect_dxf_space_input
-from app.services.dxf.space_interpretation import without_size_guess
+from app.services.dxf.room_reading import read_rooms
+from app.services.dxf.space_detection import DxfSpaceInput, collect_dxf_space_input
 from app.services.geometry.measurement import SpaceMeasurement
 from app.services.pdf.mixed_parser import PdfMixedParser
 from app.services.pdf.ocr_engine import OcrEngine
@@ -323,13 +322,7 @@ class ProcessingOrchestrator:
         space_input = collect_dxf_space_input(str(path), scale)
         # YOLOv8 enrichment is PDF-only: DXF vector data is classified directly.
 
-        return self._measure_and_classify_dxf(
-            space_input.polygons,
-            space_input.texts,
-            space_input.scale,
-            space_input.entities,
-            space_input.furniture,
-        )
+        return self._read_dxf_rooms(space_input)
 
     def _measure_and_classify(
         self,
@@ -444,55 +437,37 @@ class ProcessingOrchestrator:
         )
         return texts
 
-    def _measure_and_classify_dxf(
-        self,
-        polygons: list[Any],
-        texts: list[Any],
-        scale: float,
-        entities: Any,
-        furniture: list[Furniture],
-    ) -> dict[str, Any]:
-        """Measure and classify DXF polygons, returning a unified result."""
+    def _read_dxf_rooms(self, space_input: DxfSpaceInput) -> dict[str, Any]:
+        """Name and measure the rooms of a DXF, returning a unified result."""
         measurer = SpaceMeasurement()
-        classifier = SpaceClassifier()
-
         spaces: list[dict[str, Any]] = []
-        for polygon in polygons:
-            # Polygons are already scaled to meters by the builder; scaling
-            # again here would square the factor.
-            dimensions = measurer.calculate(polygon, scale=1.0)
-            classification = without_size_guess(
-                name_by_furniture(
-                    classifier.classify(polygon, texts, scale=scale),
-                    polygon,
-                    furniture,
-                ),
-            )
-            if classification["space_type"] == "descartado":
-                continue
+        for room in read_rooms(space_input):
+            dimensions = measurer.calculate(room.polygon, scale=1.0)
             spaces.append(
                 {
-                    "name": str(classification["suggested_name"]),
-                    "space_type": str(classification["space_type"]),
+                    "name": room.name,
+                    "space_type": room.space_type,
                     "area_m2": round(dimensions.area_m2, 4),
                     "perimeter_m": round(dimensions.perimeter_m, 4),
-                    "width_m": round(dimensions.width_m, 4),
-                    "length_m": round(dimensions.length_m, 4),
+                    "width_m": round(room.measure.width.value, 4),
+                    "length_m": round(room.measure.length.value, 4),
                     "vertices": [
                         {"x": round(x, 6), "y": round(y, 6)} for x, y in dimensions.vertices
                     ],
-                    "confidence": round(float(cast("Any", classification["confidence"])), 4),
-                    "classification_method": str(classification["method"]),
+                    "confidence": round(room.confidence, 4),
+                    "classification_method": room.method,
+                    "measurements": room.measure.as_dict(),
                 },
             )
 
-        result = self._build_result("dxf", spaces, scale)
+        result = self._build_result("dxf", spaces, space_input.scale)
+        metadata = space_input.entities.metadata
         result["metadata"].update(
             {
-                "dxf_version": entities.metadata.dxf_version,
-                "units": entities.metadata.units,
-                "extents_min": entities.metadata.extents_min,
-                "extents_max": entities.metadata.extents_max,
+                "dxf_version": metadata.dxf_version,
+                "units": metadata.units,
+                "extents_min": metadata.extents_min,
+                "extents_max": metadata.extents_max,
             },
         )
         return result

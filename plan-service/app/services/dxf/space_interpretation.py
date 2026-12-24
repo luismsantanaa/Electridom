@@ -131,6 +131,16 @@ def _keep_non_duplicates(polygons: list[Polygon]) -> list[int]:
     return kept
 
 
+def labels_in(polygon: Polygon, texts: list[TextEntity]) -> list[tuple[str, str, Point]]:
+    """Different room labels written inside a polygon: (name, type, position)."""
+    found: dict[str, tuple[str, str, Point]] = {}
+    for text in sorted(texts, key=lambda t: (-t.position[1], t.position[0])):
+        label = room_label_of(text.content)
+        if label and label[0] not in found and polygon.contains(Point(text.position)):
+            found[label[0]] = (*label, Point(text.position))
+    return list(found.values())
+
+
 def _assign_labels(
     polygons: list[Polygon],
     kept: list[int],
@@ -148,6 +158,11 @@ def _assign_labels(
             continue
         target = min(containing, key=lambda i: polygons[i].area)
         assigned[target] = label
+    # An open space can hold several rooms without a wall in between: it takes every name.
+    for i, (name, space_type) in assigned.items():
+        others = [n for n, _, _ in labels_in(polygons[i], texts) if n != name]
+        if others:
+            assigned[i] = (" / ".join([name, *others]), space_type)
     return assigned
 
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import math
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -117,6 +117,12 @@ class DimensionEntity:
     color: int = field(default=256, kw_only=True)  # raw ACI index; 256 = BYLAYER
     true_color: int | None = field(default=None, kw_only=True)  # explicit RGB, wins over ACI
 
+    # Points measured by a linear dimension, its direction and its value (drawing units).
+    start: tuple[float, float] | None = field(default=None, kw_only=True)
+    end: tuple[float, float] | None = field(default=None, kw_only=True)
+    angle: float = field(default=0.0, kw_only=True)
+    value: float | None = field(default=None, kw_only=True)
+
     measurement_text: str
     position: tuple[float, float]
     def_point: tuple[float, float]
@@ -219,6 +225,8 @@ class DxfEntities:
     hatches: list[HatchEntity] = field(default_factory=list)
     texts: list[TextEntity] = field(default_factory=list)
     dimensions: list[DimensionEntity] = field(default_factory=list)
+    # Every dimension, also when its drawing was expanded into lines and text.
+    measured: list[DimensionEntity] = field(default_factory=list)
     blocks: list[InsertEntity] = field(default_factory=list)
     block_refs: list[BlockRef] = field(default_factory=list)  # filled when blocks are expanded
     metadata: DxfMetadata = field(
@@ -348,6 +356,25 @@ def _extract_text(entity: Any) -> TextEntity | None:
     return None
 
 
+def _measured_points(entity: Any, text: str) -> dict[str, Any]:
+    """Points, direction and value of a linear or aligned dimension."""
+    if entity.dimtype not in (0, 1):  # angular, radius, diameter, ordinate
+        return {}
+    start, end = _point_2d(entity.dxf.defpoint2), _point_2d(entity.dxf.defpoint3)
+    if entity.dimtype == 1:
+        angle = math.degrees(math.atan2(end[1] - start[1], end[0] - start[0]))
+    else:
+        angle = float(entity.dxf.get("angle", 0.0))
+    ux, uy = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+    value = abs((end[0] - start[0]) * ux + (end[1] - start[1]) * uy)
+    # A number typed by hand replaces the measured one. Anything too different is in
+    # other units or a note, so the geometry is kept.
+    typed = _parse_dimension_text(text)
+    if typed and value and 0.8 <= typed / value <= 1.25:
+        value = typed
+    return {"start": start, "end": end, "angle": angle, "value": value}
+
+
 def _extract_dimension(entity: Any) -> DimensionEntity | None:
     """Extract a DimensionEntity from a DIMENSION entity."""
     try:
@@ -366,6 +393,7 @@ def _extract_dimension(entity: Any) -> DimensionEntity | None:
             measurement_text=text,
             position=position,
             def_point=def_point,
+            **_measured_points(entity, str(entity.dxf.text)),
         )
     except Exception as exc:  # noqa: BLE001
         logger.warning("Skipping corrupt DIMENSION entity: %s", exc)
@@ -575,8 +603,9 @@ def detect_scale(entities: DxfEntities) -> float:
 
     Priority:
     1. $INSUNITS header value.
-    2. Dimension text vs geometric distance ratio.
-    3. Default to 1.0.
+    2. Size of the door swings.
+    3. Dimension text vs geometric distance ratio.
+    4. Default to 1.0.
     """
     # 1. Header units
     units_value = _units_value_from_name(entities.metadata.units)
@@ -585,14 +614,20 @@ def detect_scale(entities: DxfEntities) -> float:
         logger.debug("Detected scale from $INSUNITS (%s): %s", entities.metadata.units, scale)
         return scale
 
-    # 2. Dimension inference
+    # 2. Doors have a known size, whatever the units of the drawing
+    from_doors = _scale_from_doors(entities)
+    if from_doors is not None:
+        return from_doors
+
+    # 3. Dimension inference
     for dimension in entities.dimensions:
         measured_value = _parse_dimension_text(dimension.measurement_text)
         if measured_value is None or measured_value <= 0:
             continue
-        dx = dimension.position[0] - dimension.def_point[0]
-        dy = dimension.position[1] - dimension.def_point[1]
-        geometric_distance = math.hypot(dx, dy)
+        a, b = dimension.start, dimension.end
+        if a is None or b is None:
+            a, b = dimension.position, dimension.def_point
+        geometric_distance = math.dist(a, b)
         if geometric_distance > 1e-9:
             scale = measured_value / geometric_distance
             logger.debug(
@@ -605,6 +640,67 @@ def detect_scale(entities: DxfEntities) -> float:
 
     logger.debug("No scale detected, defaulting to 1.0")
     return 1.0
+
+
+# Units a plan without $INSUNITS may be drawn in, most usual first.
+_LIKELY_UNITS_M = (1.0, 0.01, 0.001, 0.0254, 0.3048)
+_DOOR_SWING_M = (0.55, 1.1)
+_MIN_DOORS = 3
+
+
+def _scale_from_doors(entities: DxfEntities) -> float | None:
+    """Unit that makes the quarter circles of the plan as large as real doors."""
+    radii = sorted(
+        arc.radius
+        for arc in entities.arcs
+        if 75 <= (arc.end_angle - arc.start_angle) % 360 <= 100
+    )
+    for unit in _LIKELY_UNITS_M:
+        doors = [r for r in radii if _DOOR_SWING_M[0] <= r * unit <= _DOOR_SWING_M[1]]
+        if len(doors) >= _MIN_DOORS and len(doors) >= len(radii) / 4:
+            logger.info("Drawing without units: %d door swings suggest %s", len(doors), unit)
+            return unit
+    return None
+
+
+def in_meters(entities: DxfEntities, scale: float) -> DxfEntities:
+    """Copy of the geometry used to detect rooms, with every coordinate in meters."""
+    if scale == 1.0:
+        return entities
+
+    def at(point: tuple[float, float]) -> tuple[float, float]:
+        return (point[0] * scale, point[1] * scale)
+
+    return replace(
+        entities,
+        lines=[replace(e, start=at(e.start), end=at(e.end)) for e in entities.lines],
+        polylines=[replace(e, points=[at(p) for p in e.points]) for e in entities.polylines],
+        arcs=[replace(e, center=at(e.center), radius=e.radius * scale) for e in entities.arcs],
+        circles=[
+            replace(e, center=at(e.center), radius=e.radius * scale) for e in entities.circles
+        ],
+        ellipses=[
+            replace(e, center=at(e.center), major_axis=at(e.major_axis))
+            for e in entities.ellipses
+        ],
+        texts=[
+            replace(e, position=at(e.position), height=e.height * scale) for e in entities.texts
+        ],
+        measured=[
+            replace(
+                e,
+                position=at(e.position),
+                def_point=at(e.def_point),
+                start=at(e.start) if e.start else None,
+                end=at(e.end) if e.end else None,
+                value=e.value * scale if e.value is not None else None,
+            )
+            for e in entities.measured
+        ],
+        dimensions=[],
+        splines=[],
+        hatches=[],
+    )
 
 
 def _units_value_from_name(units_name: str) -> int | None:
@@ -685,6 +781,7 @@ def _iter_drawable(
     refs: list[BlockRef],
     depth: int = 0,
     parent: int | None = None,
+    dimensions: list[Any] | None = None,
 ) -> Iterator[tuple[Any, int | None]]:
     """Yield drawable entities with their block reference, replacing each INSERT with its contents.
 
@@ -695,6 +792,8 @@ def _iter_drawable(
     """
     for entity in entities:
         if entity.dxftype() == "DIMENSION":
+            if dimensions is not None:
+                dimensions.append(entity)
             # ezdxf renders the dimension block (lines, arrows, formatted text).
             try:
                 parts = list(entity.virtual_entities())
@@ -702,7 +801,7 @@ def _iter_drawable(
                 logger.warning("Dimension kept as text/line fallback: %s", exc)
                 yield entity, parent
                 continue
-            yield from _iter_drawable(parts, refs, depth + 1, parent)
+            yield from _iter_drawable(parts, refs, depth + 1, parent, dimensions)
             continue
         if entity.dxftype() == "INSERT":
             if depth >= _MAX_BLOCK_DEPTH:
@@ -716,7 +815,9 @@ def _iter_drawable(
                         rotation=float(entity.dxf.get("rotation", 0.0)),
                     )
                 )
-                yield from _iter_drawable(contents, refs, depth + 1, len(refs) - 1)
+                yield from _iter_drawable(
+                    contents, refs, depth + 1, len(refs) - 1, dimensions
+                )
             except Exception as exc:  # noqa: BLE001
                 logger.warning("Skipping block reference %s: %s", entity.dxf.name, exc)
             continue
@@ -751,13 +852,17 @@ class DxfParser:
         entities = DxfEntities(metadata=_build_metadata(doc))
         # Block reference of each entity; the entities stay alive in ``drawables``.
         owner: dict[int, int | None] = {}
+        measured: list[Any] = []
         if expand_blocks:
             drawables = []
-            for entity, block in _iter_drawable(doc.modelspace(), entities.block_refs):
+            for entity, block in _iter_drawable(
+                doc.modelspace(), entities.block_refs, dimensions=measured
+            ):
                 drawables.append(entity)
                 owner[id(entity)] = block
         else:
             drawables = list(doc.modelspace())
+            measured = list(_of_type(drawables, "DIMENSION"))
 
         # LWPOLYLINE / POLYLINE
         for entity in _of_type(drawables, "LWPOLYLINE", "POLYLINE"):
@@ -791,6 +896,7 @@ class DxfParser:
             dimension = _extract_dimension(entity)
             if dimension:
                 entities.dimensions.append(dimension)
+        entities.measured = [d for d in map(_extract_dimension, measured) if d]
 
         # CIRCLE
         for entity in _of_type(drawables, "CIRCLE"):

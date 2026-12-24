@@ -112,7 +112,7 @@ def _create_unlabelled_dxf(tmp_path: Path) -> Path:
 @patch("app.tasks.process_dxf.storage")
 @patch("app.tasks.process_dxf.async_session_factory")
 def test_unlabelled_rooms_are_not_named_by_size(mock_session_factory, mock_storage, tmp_path):
-    """Without a label a room is never a bathroom, kitchen or living room; hallways stay."""
+    """Without a label a room is never a bathroom, kitchen or living room."""
     plan = _make_plan()
     session = _mock_session(plan)
     mock_session_factory.return_value = session
@@ -128,10 +128,11 @@ def test_unlabelled_rooms_are_not_named_by_size(mock_session_factory, mock_stora
         ("Espacio 1", "otro", "fallback", 0.3),
         ("Espacio 2", "otro", "fallback", 0.3),
         ("Espacio 3", "otro", "fallback", 0.3),
-        ("Pasillo", "pasillo", "heuristic_ratio", 0.5),
+        # Long and narrow, but no door leads to it: not a hallway.
+        ("Espacio 4", "otro", "fallback", 0.3),
     ]
-    assert result["statistics"]["classified_spaces"] == 2
-    assert result["statistics"]["unclassified_spaces"] == 3
+    assert result["statistics"]["classified_spaces"] == 1
+    assert result["statistics"]["unclassified_spaces"] == 4
 
 
 @patch("app.tasks.process_dxf.storage")

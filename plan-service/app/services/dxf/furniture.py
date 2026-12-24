@@ -52,6 +52,7 @@ _ROOM_TYPE = {
     "stove": "cocina",
     "car": "garaje",
     "bed": "dormitorio",
+    "stairs": "escalera",
 }
 
 
@@ -59,7 +60,7 @@ _ROOM_TYPE = {
 class Furniture:
     """A piece of furniture, in meters."""
 
-    kind: str  # stove, sink, tub, toilet, car, bed or other
+    kind: str  # stove, sink, tub, toilet, car, bed, stairs or other
     block: str  # block name
     corners: tuple[Point2D, Point2D, Point2D, Point2D]
     members: frozenset[int]  # block references that draw it
@@ -291,6 +292,14 @@ def confirm_beds(
     ]
 
 
+def confirmed_by_furniture(space_type: str, polygon: Any, furniture: list[Furniture]) -> bool:
+    """True when a room holds a piece that only belongs in that type of room."""
+    return any(
+        _ROOM_TYPE.get(item.kind) == space_type and polygon.contains(Point(item.center))
+        for item in furniture
+    )
+
+
 def name_by_furniture(
     classification: dict[str, object],
     polygon: Any,
@@ -313,7 +322,7 @@ def name_by_furniture(
     [space_type] = types
     return {
         "space_type": space_type,
-        "confidence": 0.7,
+        "confidence": 0.9 if space_type == "escalera" else 0.7,
         "method": "furniture",
         "suggested_name": TYPE_DISPLAY[space_type],
     }
