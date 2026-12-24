@@ -265,6 +265,7 @@ async def get_plan_result(
             "confidence": space.confidence,
             "classification_method": space.classification_method,
             "measurements": space.measurements,
+            "location": space.location,
             "is_verified": space.is_verified,
         }
         for space in (plan.detected_spaces or [])

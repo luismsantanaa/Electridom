@@ -209,6 +209,23 @@ describe('CalcCircuitsController (e2e)', () => {
         });
     });
 
+    it('should keep each floor on its own circuits', async () => {
+      const loads = [1, 2].map((level) => ({
+        category: 'lighting_general',
+        carga_diversificada_va: 300,
+        environment: `Sala ${level}`,
+        level,
+      }));
+      const res = await request(app.getHttpServer())
+        .post('/api/calc/circuits/preview')
+        .send({ ...validRequest, cargas_diversificadas: loads })
+        .expect(200);
+
+      expect(res.body.data.circuitos_ramales.map((c: any) => c.level)).toEqual([
+        1, 2,
+      ]);
+    });
+
     it('should calculate utilization correctly', () => {
       return request(app.getHttpServer())
         .post('/api/calc/circuits/preview')

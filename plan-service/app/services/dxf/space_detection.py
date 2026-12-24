@@ -227,6 +227,19 @@ def _as_furniture(stairs: list[Polygon]) -> list[Furniture]:
     ]
 
 
+@dataclass(frozen=True)
+class SpaceLocation:
+    """Floor of a room and the origin of its sheet.
+
+    The sheets of all floors have the same frame, so coordinates minus this origin place
+    the rooms of every floor in the same building.
+    """
+
+    level: int
+    origin_x: float
+    origin_y: float
+
+
 @dataclass
 class DxfSpaceInput:
     """Everything the space classifier needs from a DXF drawing. Coordinates are in meters."""
@@ -239,6 +252,7 @@ class DxfSpaceInput:
     furniture: list[Furniture] = field(default_factory=list)
     doors: list[Door] = field(default_factory=list)
     measures: list[RoomMeasure] = field(default_factory=list)  # one per polygon
+    locations: list[SpaceLocation] = field(default_factory=list)  # one per polygon
 
 
 def collect_dxf_space_input(file_path: str, scale_override: float = 1.0) -> DxfSpaceInput:
@@ -270,6 +284,9 @@ def collect_dxf_space_input(file_path: str, scale_override: float = 1.0) -> DxfS
                 if not touches_sheet_edge(polygon.bounds, sheet):
                     result.polygons.append(polygon)
                     result.measures.append(measure_room(polygon, dims, known_units=known_units))
+                    result.locations.append(
+                        SpaceLocation(sheet.level, sheet.bounds[0], sheet.bounds[1])
+                    )
             result.texts.extend(sheet_entities.texts)
             result.furniture.extend(furniture + _as_furniture(rooms.stairs))
             result.doors.extend(rooms.doors)
@@ -286,6 +303,7 @@ def collect_dxf_space_input(file_path: str, scale_override: float = 1.0) -> DxfS
         rooms = _build_space_polygons(builder, top_level, furniture, dims)
         result.polygons = rooms.polygons
         result.measures = [measure_room(p, dims, known_units=known_units) for p in rooms.polygons]
+        result.locations = [SpaceLocation(1, 0.0, 0.0) for _ in rooms.polygons]
         result.texts = top_level.texts
         result.furniture = furniture + _as_furniture(rooms.stairs)
         result.doors = rooms.doors

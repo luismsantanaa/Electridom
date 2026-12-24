@@ -27,6 +27,9 @@ export class AmbienteResultDto {
   @ApiPropertyOptional({ description: 'Observaciones del cálculo' })
   observaciones?: string;
 
+  @ApiPropertyOptional({ description: 'Piso donde se encuentra' })
+  level?: number;
+
   @ApiProperty({
     type: [CargaCategoriaAmbienteDto],
     description: 'Desglose de la load por categoría de demanda',

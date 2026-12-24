@@ -7,6 +7,7 @@ import logging
 import os
 import tempfile
 import uuid
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -101,6 +102,7 @@ async def _process_dxf_async(plan_id: str) -> dict[str, Any]:
                         confidence=round(room.confidence, 4),
                         classification_method=room.method,
                         measurements=room.measure.as_dict(),
+                        location=asdict(room.location),
                         is_verified=False,
                     )
                 )

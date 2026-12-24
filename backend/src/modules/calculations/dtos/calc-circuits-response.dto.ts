@@ -67,6 +67,9 @@ export class CircuitoRamalDto {
   })
   loads: CargaEnCircuitoDto[];
 
+  @ApiPropertyOptional({ description: 'Piso que alimenta el circuit' })
+  level?: number;
+
   @ApiProperty({ description: 'load total del circuit en VA' })
   carga_total_va: number;
 
