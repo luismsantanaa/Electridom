@@ -14,16 +14,9 @@ from pathlib import Path
 from typing import Any
 
 from app.services.dxf.parser import (
-    ArcEntity,
     DxfEntities,
-    DxfParser,
-    InsertEntity,
-    LineEntity,
-    PolylineEntity,
-    TextEntity,
     aci_to_hex,
 )
-from app.services.pdf.vector_parser import PdfVectorParser
 
 logger = logging.getLogger(__name__)
 

@@ -14,7 +14,7 @@ from app.core.storage import StorageService
 router = APIRouter(tags=["health"])
 
 
-@router.get("/health")  # type: ignore[untyped-decorator]
+@router.get("/health")
 async def health_check(
     db: AsyncSession = Depends(get_db),
     storage_service: StorageService = Depends(get_storage),
@@ -43,7 +43,7 @@ async def health_check(
         checks["minio"] = f"error: {e}"
 
     # Check Redis
-    redis_client: Redis[Any] | None = None
+    redis_client: Redis | None = None
     try:
         redis_client = Redis.from_url(settings.redis_url)
         await redis_client.ping()
@@ -62,7 +62,7 @@ async def health_check(
     return {"status": status, "checks": checks}
 
 
-@router.get("/health/ai")  # type: ignore[untyped-decorator]
+@router.get("/health/ai")
 async def ai_health_check() -> dict[str, Any]:
     """Check AI/Vision API availability and usage stats."""
     from app.services.ai.vision_classifier import get_daily_stats

@@ -55,7 +55,7 @@ def _validate_file(filename: str, content_length: int) -> tuple[str, str]:
     return file_type, ext
 
 
-@router.post("/upload", response_model=PlanUploadResponse, status_code=201)  # type: ignore[untyped-decorator]
+@router.post("/upload", response_model=PlanUploadResponse, status_code=201)
 async def upload_plan(
     file: UploadFile,
     project_id: uuid.UUID | None = None,
@@ -116,7 +116,7 @@ async def upload_plan(
     )
 
 
-@router.get("", response_model=PlanListResponse)  # type: ignore[untyped-decorator]
+@router.get("", response_model=PlanListResponse)
 async def list_plans(
     page: int = 1,
     page_size: int = 20,
@@ -166,7 +166,7 @@ async def list_plans(
     )
 
 
-@router.get("/{plan_id}", response_model=PlanDetail)  # type: ignore[untyped-decorator]
+@router.get("/{plan_id}", response_model=PlanDetail)
 async def get_plan(
     plan_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
@@ -197,7 +197,7 @@ async def get_plan(
     )
 
 
-@router.get("/{plan_id}/status", response_model=ProcessingStatusResponse)  # type: ignore[untyped-decorator]
+@router.get("/{plan_id}/status", response_model=ProcessingStatusResponse)
 async def get_plan_status(
     plan_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
@@ -229,7 +229,7 @@ async def get_plan_status(
     )
 
 
-@router.get("/{plan_id}/result")  # type: ignore[untyped-decorator]
+@router.get("/{plan_id}/result")
 async def get_plan_result(
     plan_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
@@ -254,7 +254,7 @@ async def get_plan_result(
             "spaces": [],
         }
 
-    spaces = [
+    spaces: list[dict[str, Any]] = [
         {
             "id": str(space.id),
             "name": space.name,
@@ -269,7 +269,7 @@ async def get_plan_result(
         for space in (plan.detected_spaces or [])
     ]
 
-    processing_meta = {}
+    processing_meta: dict[str, Any] = {}
     if isinstance(plan.processing_result, dict):
         processing_meta = plan.processing_result.get("metadata") or {}
 
@@ -297,7 +297,7 @@ async def get_plan_result(
     }
 
 
-@router.delete("/{plan_id}", status_code=204)  # type: ignore[untyped-decorator]
+@router.delete("/{plan_id}", status_code=204)
 async def delete_plan(
     plan_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
@@ -321,7 +321,7 @@ async def delete_plan(
     await db.delete(plan)
 
 
-@router.patch("/{plan_id}/spaces/{space_id}", response_model=DetectedSpaceResponse)  # type: ignore[untyped-decorator]
+@router.patch("/{plan_id}/spaces/{space_id}", response_model=DetectedSpaceResponse)
 async def update_detected_space(
     plan_id: uuid.UUID,
     space_id: uuid.UUID,
@@ -360,7 +360,7 @@ async def update_detected_space(
     return DetectedSpaceResponse.model_validate(space)
 
 
-@router.get("/{plan_id}/download")  # type: ignore[untyped-decorator]
+@router.get("/{plan_id}/download")
 async def download_plan(
     plan_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),

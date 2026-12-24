@@ -15,7 +15,6 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 
 from app.api.deps import get_db, get_storage
 from app.core.storage import StorageService
@@ -25,7 +24,6 @@ from app.services.dxf.cad_render import render_cad_cached
 from app.services.dxf.model_3d import cached_model
 from app.services.dxf.parser import DxfParser
 from app.services.dxf.visualization import (
-    DrawingData,
     convert_dxf_to_drawing_data,
     convert_pdf_to_drawing_data,
 )
@@ -35,7 +33,7 @@ router = APIRouter(prefix="/api/drawings", tags=["drawings"])
 ALLOWED_EXTENSIONS = {".dxf", ".dwg", ".pdf"}
 
 
-@router.post("/parse")  # type: ignore[untyped-decorator]
+@router.post("/parse")
 async def parse_drawing_for_view(
     file: UploadFile,
 ) -> dict[str, Any]:
@@ -88,7 +86,7 @@ async def parse_drawing_for_view(
         Path(tmp_path).unlink(missing_ok=True)
 
 
-@router.get("/{plan_id}/geometry")  # type: ignore[untyped-decorator]
+@router.get("/{plan_id}/geometry")
 async def get_plan_geometry(
     plan_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
@@ -112,7 +110,10 @@ async def get_plan_geometry(
     if plan.file_type not in ("dxf", "dwg", "pdf"):
         raise HTTPException(
             status_code=400,
-            detail=f"Visualization not supported for file type '{plan.file_type}'. Supported: dxf, dwg, pdf",
+            detail=(
+                f"Visualization not supported for file type '{plan.file_type}'. "
+                "Supported: dxf, dwg, pdf"
+            ),
         )
 
     # Download file from storage to temp
@@ -148,7 +149,7 @@ async def get_plan_geometry(
         Path(tmp_path).unlink(missing_ok=True)
 
 
-@router.post("/cad")  # type: ignore[untyped-decorator]
+@router.post("/cad")
 async def render_uploaded_cad(file: UploadFile) -> dict[str, Any]:
     """Resolve an uploaded DXF/DWG to the geometry, layers and sheets the viewer draws."""
     suffix = Path(file.filename or "").suffix.lower()
@@ -161,7 +162,7 @@ async def render_uploaded_cad(file: UploadFile) -> dict[str, Any]:
         raise HTTPException(status_code=422, detail=f"Failed to render drawing: {exc}") from exc
 
 
-@router.get("/{plan_id}/cad")  # type: ignore[untyped-decorator]
+@router.get("/{plan_id}/cad")
 async def render_plan_cad(
     plan_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
@@ -190,7 +191,7 @@ async def render_plan_cad(
         raise HTTPException(status_code=422, detail=f"Failed to render drawing: {exc}") from exc
 
 
-@router.get("/{plan_id}/model3d")  # type: ignore[untyped-decorator]
+@router.get("/{plan_id}/model3d")
 async def get_plan_model_3d(
     plan_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),

@@ -2,12 +2,16 @@
 
 import uuid
 from datetime import datetime
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import Boolean, DateTime, Double, ForeignKey, String, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
+
+if TYPE_CHECKING:
+    from app.models.plan import Plan
 
 
 class DetectedSpace(Base):
@@ -42,7 +46,7 @@ class DetectedSpace(Base):
         Double,
         nullable=True,
     )
-    vertices: Mapped[dict | list] = mapped_column(
+    vertices: Mapped[dict[str, Any] | list[Any]] = mapped_column(
         JSONB,
         nullable=False,
     )
@@ -64,7 +68,7 @@ class DetectedSpace(Base):
     )
 
     # Relationships
-    plan: Mapped["Plan"] = relationship(  # noqa: F821
+    plan: Mapped["Plan"] = relationship(
         "Plan",
         back_populates="detected_spaces",
     )

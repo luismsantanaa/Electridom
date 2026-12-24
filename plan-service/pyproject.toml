@@ -89,3 +89,13 @@ filterwarnings = ["ignore::DeprecationWarning"]
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
+
+# These ship without usable type information.
+[[tool.mypy.overrides]]
+module = ["pymupdf", "pymupdf.*", "fitz", "fitz.*", "ezdxf.addons.odafc"]
+follow_imports = "skip"
+
+# ezdxf is typed, but its public names are imported without being re-exported.
+[[tool.mypy.overrides]]
+module = ["ezdxf", "ezdxf.*"]
+implicit_reexport = true

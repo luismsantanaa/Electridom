@@ -1,13 +1,10 @@
 """Tests for OpenAI Vision API fallback classifier."""
 
-import json
-from unittest.mock import AsyncMock, patch
 
 import pytest
 
 from app.services.ai.vision_classifier import (
     _daily_cache,
-    _daily_call_count,
     get_daily_stats,
 )
 

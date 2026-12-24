@@ -235,6 +235,5 @@ def test_model_has_the_furniture_of_each_room(tmp_path) -> None:
     ]
     stove = next(f for f in level["furniture"] if f["kind"] == "stove")
     # Sheet origin is (-0.5, -0.5).
-    assert sorted(map(tuple, stove["corners"])) == pytest.approx(
-        [(1.5, 1.5), (1.5, 2.15), (2.2, 1.5), (2.2, 2.15)]
-    )
+    corners = sorted((round(x, 2), round(y, 2)) for x, y in stove["corners"])
+    assert corners == [(1.5, 1.5), (1.5, 2.15), (2.2, 1.5), (2.2, 2.15)]

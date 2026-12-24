@@ -16,7 +16,6 @@ import math
 from typing import Any
 
 import shapely
-
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
@@ -264,9 +263,10 @@ def build_model(
         pts = [(float(v["x"]), float(v["y"])) for v in vertices]
         cx = sum(p[0] for p in pts) / len(pts)
         cy = sum(p[1] for p in pts) / len(pts)
-        index = _sheet_index_for((cx, cy), sheets)
-        if index is None:
+        found = _sheet_index_for((cx, cy), sheets)
+        if found is None:
             continue
+        index = found
         ox, oy = sheets[index].bounds[0], sheets[index].bounds[1]
         levels[index]["spaces"].append(
             {
@@ -309,7 +309,8 @@ def build_model(
         "stairs": [],
         "limitations": [
             "Altura libre y espesor de losa son valores estandar, no leidos del plano.",
-            "Muros: lineas sobre el contorno de cada espacio detectado; muros sin espacio asociado no se dibujan.",
+            "Muros: lineas sobre el contorno de cada espacio detectado; "
+            "muros sin espacio asociado no se dibujan.",
             "Puertas: se reconocen por su hoja y su arco de giro; altura estandar. "
             "Ventanas no se detectan.",
             "Muebles: solo los dibujados como bloques; volumen simple con altura estandar.",

@@ -465,7 +465,9 @@ def _extract_hatch(entity: Any) -> HatchEntity | None:
                             end_a = float(getattr(edge, 'end_angle', 360))
                             for i in range(13):
                                 angle = _math.radians(start_a + (end_a - start_a) * i / 12)
-                                boundary_points.append((cx + r * _math.cos(angle), cy + r * _math.sin(angle)))
+                                boundary_points.append(
+                                    (cx + r * _math.cos(angle), cy + r * _math.sin(angle))
+                                )
             if boundary_points:
                 boundaries.append(boundary_points)
 
@@ -548,10 +550,11 @@ def _extract_layers(doc: Any) -> list[dict[str, Any]]:
 def _style(entity: Any) -> dict[str, Any]:
     """Return the layer name and raw ACI color index of a DXF entity."""
     try:
+        true_color = entity.dxf.get("true_color")
         return {
             "layer": str(entity.dxf.get("layer", "0")),
             "color": int(entity.dxf.get("color", 256)),
-            "true_color": (int(entity.dxf.get("true_color")) if entity.dxf.get("true_color") is not None else None),
+            "true_color": int(true_color) if true_color is not None else None,
         }
     except Exception:  # noqa: BLE001
         return {"layer": "0", "color": 256, "true_color": None}
@@ -655,7 +658,7 @@ def _configure_dwg_converter() -> bool:
                     "win_exec_path",
                     str(candidates[-1]),
                 )
-                return odafc.is_installed()
+                return bool(odafc.is_installed())
     return False
 
 
@@ -683,7 +686,7 @@ def _iter_drawable(
     depth: int = 0,
     parent: int | None = None,
 ) -> Iterator[tuple[Any, int | None]]:
-    """Yield drawable entities with their block reference, replacing each INSERT with its block contents.
+    """Yield drawable entities with their block reference, replacing each INSERT with its contents.
 
     CAD draws a block reference through its definition (page frames, walls,
     furniture). The INSERT itself is only a reference, so its contents are

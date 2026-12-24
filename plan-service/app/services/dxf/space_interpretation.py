@@ -117,7 +117,7 @@ def _overlap_ratio(a: Polygon, b: Polygon) -> float:
     smaller = min(a.area, b.area)
     if smaller <= 0:
         return 0.0
-    return a.intersection(b).area / smaller
+    return float(a.intersection(b).area / smaller)
 
 
 def _keep_non_duplicates(polygons: list[Polygon]) -> list[int]:
@@ -197,5 +197,7 @@ def interpret_spaces(
         if totals[name] > 1:
             counters[name] = counters.get(name, 0) + 1
             name = f"{name} {counters[name]}"
-        result.append(InterpretedSpace(index=i, name=name, space_type=space_type, from_label=from_label))
+        result.append(
+            InterpretedSpace(index=i, name=name, space_type=space_type, from_label=from_label)
+        )
     return result
