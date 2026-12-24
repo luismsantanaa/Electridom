@@ -16,7 +16,7 @@ export interface Consumption {
   environment: string;
   power_w: number;
   fp?: number;
-  type?: 'iluminacion' | 'toma_general' | 'electrodomstico' | 'climatizacion' | 'especial';
+  type?: 'iluminacion' | 'toma_general' | 'electrodomestico' | 'climatizacion' | 'especial';
 }
 
 export interface RoomsRequest {
@@ -121,21 +121,57 @@ export interface CircuitsRequest {
 export interface CircuitResult {
   id_circuito: string;
   name: string;
-  corriente_total_a: number;
   carga_total_va: number;
-  length_m?: number;
+  corriente_total_a: number;
+  breaker: { amp: number; poles: number; curve: string };
+  conductor: {
+    calibre_awg: number;
+    section_mm2: number;
+    material: string;
+    ampacity: number;
+  };
+  utilizacion_pct: number;
+  voltage_v: number;
+  phases: number;
+  observaciones?: string[];
 }
 
 export interface CircuitsResponse {
-  circuitos: CircuitResult[];
-  totales: {
+  circuitos_ramales: CircuitResult[];
+  resumen: {
     total_circuitos: number;
     carga_total_va: number;
     corriente_total_a: number;
+    utilizacion_promedio_pct: number;
   };
+  observaciones_generales?: string[];
 }
 
 // CE-04: Feeder
+export type VoltageDropStatus = 'OK' | 'WARNING' | 'ERROR';
+
+export interface FeederCircuitInput {
+  id_circuito: string;
+  name: string;
+  corriente_total_a: number;
+  carga_total_va: number;
+  /** El backend asume 20 m si no se indica. */
+  length_m?: number;
+  /** Sección del conductor elegido en CE-03. */
+  section_mm2?: number;
+}
+
+export interface FeederCircuitAnalysis {
+  id_circuito: string;
+  name: string;
+  current_a: number;
+  length_m: number;
+  caida_tension_ramal_v: number;
+  caida_tension_ramal_pct: number;
+  estado: VoltageDropStatus;
+  observaciones?: string[];
+}
+
 export interface FeederSystem {
   voltage_v: number;
   phases: number;
@@ -151,21 +187,30 @@ export interface FeederParams {
 }
 
 export interface FeederRequest {
-  circuitos_ramales: CircuitResult[];
+  circuitos_ramales: FeederCircuitInput[];
   system: FeederSystem;
   parameters: FeederParams;
   observaciones?: string[];
 }
 
 export interface FeederResponse {
-  alimentador: {
-    calibre_awg: string;
-    section_mm2: number;
-    ampacidad_a: number;
-    caida_tension_pct: number;
+  circuitos_analisis: FeederCircuitAnalysis[];
+  feeder: {
+    length_m: number;
     material: string;
+    section_mm2: number;
+    caida_tension_alimentador_pct: number;
+    caida_tension_total_max_pct: number;
+    estado: VoltageDropStatus;
+    observaciones?: string[];
   };
-  observaciones?: string[];
+  resumen: {
+    limite_caida_ramal_pct: number;
+    limite_caida_total_pct: number;
+    circuitos_fuera_limite: number;
+    estado_general: VoltageDropStatus;
+  };
+  observaciones_generales?: string[];
 }
 
 // CE-05: Grounding
@@ -190,17 +235,24 @@ export interface GroundingRequest {
   observaciones?: string[];
 }
 
+export interface GroundingConductor {
+  section_mm2: number;
+  calibre_awg: string;
+  material: string;
+}
+
 export interface GroundingResponse {
-  electrodo: {
-    tipo: string;
-    cantidad: number;
-    profundidad_m: number;
-    resistencia_ohm: number;
+  /** EGC: conductor de protección de los equipos. */
+  conductor_proteccion: GroundingConductor;
+  /** GEC: conductor que va al electrodo de tierra. */
+  conductor_tierra: GroundingConductor;
+  sistema_tierra: {
+    tipo_sistema: string;
+    resistencia_maxima_ohm: number;
+    numero_electrodos: number;
+    tipo_electrodo: string;
+    longitud_electrodo_m: number;
+    separacion_electrodos_m: number;
   };
-  conductor: {
-    section_mm2: number;
-    calibre_awg: string;
-    material: string;
-  };
-  observaciones?: string[];
+  observaciones_generales?: string[];
 }

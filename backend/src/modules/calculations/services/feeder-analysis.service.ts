@@ -76,10 +76,9 @@ export class FeederAnalysisService {
 
     const ramales = request.circuitos_ramales.map((circuit) => {
       const longitud = circuit.length_m || LONGITUD_RAMAL_POR_DEFECTO_M;
-      const conductor = this.conductorPorCorriente(
-        circuit.corriente_total_a,
-        conductores,
-      );
+      const conductor = circuit.section_mm2
+        ? this.conductorPorSeccion(circuit.section_mm2, conductores)
+        : this.conductorPorCorriente(circuit.corriente_total_a, conductores);
       const caidaV = this.calcularCaida(
         circuit.corriente_total_a,
         longitud,
@@ -224,6 +223,26 @@ export class FeederAnalysisService {
       conductores.find((c) => c.seccionMm2 >= minima) ??
       conductores[conductores.length - 1]
     );
+  }
+
+  /**
+   * Los calibres AWG no coinciden con las secciones de la tabla: se parte de la
+   * más cercana, ya que la resistencia es inversamente proporcional a la sección.
+   */
+  private conductorPorSeccion(
+    seccionMm2: number,
+    conductores: Conductor[],
+  ): Conductor {
+    const cercano = conductores.reduce((mejor, c) =>
+      Math.abs(c.seccionMm2 - seccionMm2) <
+      Math.abs(mejor.seccionMm2 - seccionMm2)
+        ? c
+        : mejor,
+    );
+    return {
+      seccionMm2,
+      ohmKm: (cercano.ohmKm * cercano.seccionMm2) / seccionMm2,
+    };
   }
 
   private evaluar(caidaPct: number, limitePct: number): Estado {

@@ -50,9 +50,9 @@ export default function GroundingForm({
         },
         feeder: {
           current_a: totalA,
-          section_mm2: feederResult?.alimentador.section_mm2 || 0,
-          material: feederResult?.alimentador.material || 'Cu',
-          length_m: 0,
+          section_mm2: feederResult?.feeder.section_mm2 || 0,
+          material: feederResult?.feeder.material || 'Cu',
+          length_m: feederResult?.feeder.length_m || 0,
         },
         parameters: {
           main_breaker_amp: breakerAmp,

@@ -2,6 +2,7 @@
   IsArray,
   IsNumber,
   IsOptional,
+  IsPositive,
   IsString,
   IsDefined,
   ValidateNested,
@@ -34,6 +35,15 @@ export class CircuitoRamalInputDto {
   @IsNumber()
   @Min(0)
   length_m?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Sección del conductor del circuit en mm². Si falta, se estima por la corriente',
+  })
+  @IsOptional()
+  @IsNumber()
+  @IsPositive()
+  section_mm2?: number;
 }
 
 export class SistemaElectricoInputDto {

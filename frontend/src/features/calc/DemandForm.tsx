@@ -24,7 +24,7 @@ export default function DemandForm({ roomsResult, onComplete }: DemandFormProps)
   const [categories, setCategories] = useState<CategoryLoad[]>(
     roomsResult?.environments.map((e) => ({
       category: e.name,
-      carga_va: e.carga_va,
+      carga_va: Math.round(e.carga_va * 100) / 100,
     })) || [{ category: '', carga_va: 0 }],
   );
   const [voltage, setVoltage] = useState(roomsResult?.totales.voltage_v || 120);
@@ -79,6 +79,7 @@ export default function DemandForm({ roomsResult, onComplete }: DemandFormProps)
                 onChange={(e) => updateCategory(i, 'carga_va', +e.target.value)}
                 className="sm:w-36"
                 min={0}
+                step="any"
                 aria-label={`Carga VA ${i + 1}`}
               />
               {categories.length > 1 && (

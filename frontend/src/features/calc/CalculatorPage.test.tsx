@@ -1,0 +1,167 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { calcApi } from '@shared/api/calc.api';
+import type {
+  CircuitsResponse,
+  DemandResponse,
+  FeederResponse,
+  GroundingResponse,
+  RoomsResponse,
+} from '@shared/types/calc.types';
+import CalculatorPage from './CalculatorPage';
+
+vi.mock('@shared/api/calc.api', () => ({
+  calcApi: {
+    rooms: vi.fn(),
+    demand: vi.fn(),
+    circuits: vi.fn(),
+    feeder: vi.fn(),
+    grounding: vi.fn(),
+  },
+}));
+
+// Values returned by the real API
+const rooms: RoomsResponse = {
+  environments: [{ name: 'Cocina', area_m2: 12, carga_va: 1499.9999, fp: 0.9 }],
+  totales: {
+    carga_total_va: 1500,
+    carga_diversificada_va: 1500,
+    corriente_total_a: 12.5,
+    voltage_v: 120,
+    phases: 1,
+  },
+};
+
+const demand: DemandResponse = {
+  cargas_diversificadas: [
+    {
+      category: 'Cocina',
+      carga_original_va: 1500,
+      demand_factor: 1,
+      carga_diversificada_va: 1500,
+    },
+  ],
+  totales_diversificados: {
+    carga_total_original_va: 1500,
+    carga_total_diversificada_va: 1500,
+    factor_diversificacion_efectivo: 1,
+    corriente_total_diversificada_a: 12.5,
+    ahorro_carga_va: 0,
+    porcentaje_ahorro: 0,
+    voltage_v: 120,
+    phases: 1,
+  },
+};
+
+const circuits: CircuitsResponse = {
+  circuitos_ramales: [
+    {
+      id_circuito: 'C001',
+      name: 'circuit 1 - Cocina',
+      carga_total_va: 1500,
+      corriente_total_a: 12.5,
+      breaker: { amp: 20, poles: 1, curve: 'C' },
+      conductor: { calibre_awg: 12, section_mm2: 3.31, material: 'Cu', ampacity: 20 },
+      utilizacion_pct: 62.5,
+      voltage_v: 120,
+      phases: 1,
+    },
+  ],
+  resumen: {
+    total_circuitos: 1,
+    carga_total_va: 1500,
+    corriente_total_a: 12.5,
+    utilizacion_promedio_pct: 62.5,
+  },
+};
+
+const feeder: FeederResponse = {
+  circuitos_analisis: [
+    {
+      id_circuito: 'C001',
+      name: 'circuit 1 - Cocina',
+      current_a: 12.5,
+      length_m: 20,
+      caida_tension_ramal_v: 3.71,
+      caida_tension_ramal_pct: 3.09,
+      estado: 'ERROR',
+    },
+  ],
+  feeder: {
+    length_m: 30,
+    material: 'Cu',
+    section_mm2: 10,
+    caida_tension_alimentador_pct: 1.68,
+    caida_tension_total_max_pct: 4.77,
+    estado: 'WARNING',
+  },
+  resumen: {
+    limite_caida_ramal_pct: 3,
+    limite_caida_total_pct: 5,
+    circuitos_fuera_limite: 1,
+    estado_general: 'ERROR',
+  },
+};
+
+const grounding: GroundingResponse = {
+  conductor_proteccion: { section_mm2: 10, calibre_awg: '8', material: 'Cu' },
+  conductor_tierra: { section_mm2: 16, calibre_awg: '6', material: 'Cu' },
+  sistema_tierra: {
+    tipo_sistema: 'TN-S',
+    resistencia_maxima_ohm: 25,
+    numero_electrodos: 1,
+    tipo_electrodo: 'Varilla de cobre',
+    longitud_electrodo_m: 2.4,
+    separacion_electrodos_m: 0,
+  },
+};
+
+describe('CalculatorPage', () => {
+  beforeEach(() => {
+    vi.mocked(calcApi.rooms).mockResolvedValue(rooms);
+    vi.mocked(calcApi.demand).mockResolvedValue(demand);
+    vi.mocked(calcApi.circuits).mockResolvedValue(circuits);
+    vi.mocked(calcApi.feeder).mockResolvedValue(feeder);
+    vi.mocked(calcApi.grounding).mockResolvedValue(grounding);
+  });
+
+  it('carries each result to the next step and shows them all at the end', async () => {
+    const user = userEvent.setup();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <CalculatorPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    for (const code of ['CE-01', 'CE-02', 'CE-03', 'CE-04', 'CE-05']) {
+      await user.click(
+        await screen.findByRole('button', { name: new RegExp(`Calcular .*\\(${code}\\)`) }),
+      );
+    }
+
+    expect(await screen.findByText('Total circuitos')).toBeInTheDocument();
+    expect(screen.getByText('10 mm²')).toBeInTheDocument();
+    expect(screen.getByText('4.77%')).toBeInTheDocument();
+    expect(screen.getByText(/1 circuito\(s\) superan el 3%/)).toBeInTheDocument();
+    expect(screen.getByText('Varilla de cobre')).toBeInTheDocument();
+    expect(screen.getByText('16 mm² (6 AWG) Cu')).toBeInTheDocument();
+    expect(screen.getByText('10 mm² (8 AWG) Cu')).toBeInTheDocument();
+
+    // The load goes to the demand step rounded to two decimals
+    expect(vi.mocked(calcApi.demand).mock.calls[0][0].cargas_por_categoria).toEqual([
+      { category: 'Cocina', carga_va: 1500 },
+    ]);
+    expect(vi.mocked(calcApi.feeder).mock.calls[0][0]).toMatchObject({
+      circuitos_ramales: [{ id_circuito: 'C001', section_mm2: 3.31 }],
+      system: { corriente_total_a: 12.5, carga_total_va: 1500 },
+    });
+    expect(vi.mocked(calcApi.grounding).mock.calls[0][0]).toMatchObject({
+      feeder: { section_mm2: 10, material: 'Cu', length_m: 30 },
+    });
+  });
+});
