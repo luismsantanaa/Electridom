@@ -19,6 +19,7 @@ import { NormParamService } from './services/norm-param.service';
 import { DemandService } from './services/demand.service';
 import { CircuitService } from './services/circuit.service';
 import { VoltageDropService } from './services/voltage-drop.service';
+import { FeederAnalysisService } from './services/feeder-analysis.service';
 import { GroundingService } from './services/grounding.service';
 import { ReportService } from './services/report.service';
 // Nuevos servicios del Sprint 16
@@ -87,6 +88,7 @@ import { MetricsModule } from '../metrics/metrics.module';
     DemandService,
     CircuitService,
     VoltageDropService,
+    FeederAnalysisService,
     GroundingService,
     ReportService,
     // Nuevos servicios del Sprint 16
