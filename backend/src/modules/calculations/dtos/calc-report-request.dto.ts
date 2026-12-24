@@ -1,4 +1,4 @@
-﻿import { IsOptional, IsString, ValidateNested } from 'class-validator';
+﻿import { IsIn, IsOptional, IsString, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { CalcRoomsRequestDto } from './calc-rooms-request.dto';
@@ -67,7 +67,7 @@ export class CalcReportRequestDto {
     enum: ['residencial', 'comercial', 'industrial'],
   })
   @IsOptional()
-  @IsString()
+  @IsIn(['residencial', 'comercial', 'industrial'])
   installationType?: string;
 
   @ApiPropertyOptional({

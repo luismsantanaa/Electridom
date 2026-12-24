@@ -5,6 +5,9 @@
   Body,
   Patch,
   Param,
+  ParseBoolPipe,
+  ParseIntPipe,
+  ParseUUIDPipe,
   Query,
   HttpCode,
   HttpStatus,
@@ -39,6 +42,11 @@ import {
 import { ProjectInputDto, ProjectResponseDto } from '../dtos/project-crud.dto';
 import { Roles, UserRole } from '../../../common/decorators/roles.decorator';
 import { RolesGuard } from '../../../common/guards/roles.guard';
+
+/** Un identificador que no es un UUID no corresponde a ningún registro. */
+const uuidOr404 = new ParseUUIDPipe({
+  errorHttpStatusCode: HttpStatus.NOT_FOUND,
+});
 
 @ApiTags('projects Eléctricos')
 @Controller('v1/projects')
@@ -161,7 +169,7 @@ export class ProjectsController {
     description: 'Límite de versiones alcanzado',
   })
   async createVersion(
-    @Param('projectId') projectId: string,
+    @Param('projectId', uuidOr404) projectId: string,
     @Body() request: CreateVersionRequestDto,
   ): Promise<ProjectVersionDetailDto> {
     return this.projectsAppService.createVersion(projectId, request);
@@ -209,7 +217,7 @@ export class ProjectsController {
     description: 'project no encontrado',
   })
   async getProject(
-    @Param('projectId') projectId: string,
+    @Param('projectId', uuidOr404) projectId: string,
     @Query('includeArchived') includeArchived?: boolean,
   ): Promise<ProjectSummaryDto> {
     return this.projectsAppService.getProject(projectId, includeArchived);
@@ -241,8 +249,8 @@ export class ProjectsController {
     description: 'project o versión no encontrada',
   })
   async getVersion(
-    @Param('projectId') projectId: string,
-    @Param('versionId') versionId: string,
+    @Param('projectId', uuidOr404) projectId: string,
+    @Param('versionId', uuidOr404) versionId: string,
   ): Promise<ProjectVersionDetailDto> {
     return this.projectsAppService.getVersion(projectId, versionId);
   }
@@ -297,12 +305,13 @@ export class ProjectsController {
     type: ProjectListResponseDto,
   })
   async listProjects(
-    @Query('page') page = 1,
-    @Query('pageSize') pageSize = 20,
+    @Query('page', new ParseIntPipe({ optional: true })) page = 1,
+    @Query('pageSize', new ParseIntPipe({ optional: true })) pageSize = 20,
     @Query('sort') sort?: string,
     @Query('order') order: 'asc' | 'desc' = 'asc',
     @Query('q') q?: string,
-    @Query('includeArchived') includeArchived = false,
+    @Query('includeArchived', new ParseBoolPipe({ optional: true }))
+    includeArchived = false,
   ): Promise<ProjectListResponseDto> {
     return this.projectsAppService.listProjects(
       page,
@@ -348,7 +357,7 @@ export class ProjectsController {
     description: 'project no encontrado',
   })
   async updateProjectStatus(
-    @Param('projectId') projectId: string,
+    @Param('projectId', uuidOr404) projectId: string,
     @Body() request: UpdateProjectStatusDto,
   ): Promise<ProjectSummaryDto> {
     return this.projectsAppService.updateProjectStatus(projectId, request);
@@ -374,7 +383,7 @@ export class ProjectsController {
     description: 'project no encontrado',
   })
   async exportProject(
-    @Param('projectId') projectId: string,
+    @Param('projectId', uuidOr404) projectId: string,
   ): Promise<ProjectExportDto> {
     return this.projectsAppService.exportProject(projectId);
   }
@@ -436,7 +445,7 @@ export class ProjectsController {
     description: 'Proyecto no encontrado',
   })
   async updateProject(
-    @Param('id') id: string,
+    @Param('id', uuidOr404) id: string,
     @Body() request: ProjectInputDto,
   ): Promise<ProjectResponseDto> {
     return this.projectsAppService.updateProject(id, request);
@@ -466,7 +475,7 @@ export class ProjectsController {
     status: 409,
     description: 'No se puede eliminar proyecto con exportaciones activas',
   })
-  async deleteProject(@Param('id') id: string): Promise<void> {
+  async deleteProject(@Param('id', uuidOr404) id: string): Promise<void> {
     return this.projectsAppService.deleteProject(id);
   }
 }

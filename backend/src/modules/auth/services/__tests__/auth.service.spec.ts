@@ -196,6 +196,7 @@ describe('AuthService', () => {
         sub: mockUser.id,
         email: mockUser.email,
         role: mockUser.role,
+        jti: expect.stringMatching(/^jti-/),
       });
       expect(result).toEqual({
         access_token: mockToken,

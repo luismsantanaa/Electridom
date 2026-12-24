@@ -81,6 +81,7 @@ export class OpcionesDto {
   })
   @IsOptional()
   @IsNumber()
+  @Min(1)
   tensionV?: number;
 
   @ApiProperty({

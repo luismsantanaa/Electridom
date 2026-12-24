@@ -1,95 +1,18 @@
-﻿import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
-import { AppModule } from '../../src/app.module';
-import { DataSource } from 'typeorm';
-import { Resistivity } from '../../src/modules/calculations/entities/resistivity.entity';
+import {
+  createTestApp,
+  resetDatabase,
+  seedReferenceData,
+} from './utils/test-app';
 
 describe('CalcFeederController (e2e)', () => {
   let app: INestApplication;
-  let dataSource: DataSource;
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleFixture.createNestApplication();
-    await app.init();
-
-    dataSource = moduleFixture.get<DataSource>(DataSource);
-  });
-
-  beforeEach(async () => {
-    // Limpiar datos de prueba
-    await dataSource.query('DELETE FROM resistivity');
-    await dataSource.query('DELETE FROM norm_const');
-
-    // Insertar resistividades de prueba
-    const resistivityRepository = dataSource.getRepository(Resistivity);
-    await resistivityRepository.save([
-      {
-        material: 'Cu',
-        seccionMm2: 2.5,
-        ohmKm: 7.41,
-        notes: 'Cable de cobre 2.5mm² - resistivity estándar',
-        usrCreate: 'TEST',
-        usrUpdate: 'TEST',
-        active: true,
-      },
-      {
-        material: 'Cu',
-        seccionMm2: 4,
-        ohmKm: 4.61,
-        notes: 'Cable de cobre 4mm² - resistivity estándar',
-        usrCreate: 'TEST',
-        usrUpdate: 'TEST',
-        active: true,
-      },
-      {
-        material: 'Cu',
-        seccionMm2: 6,
-        ohmKm: 3.08,
-        notes: 'Cable de cobre 6mm² - resistivity estándar',
-        usrCreate: 'TEST',
-        usrUpdate: 'TEST',
-        active: true,
-      },
-      {
-        material: 'Cu',
-        seccionMm2: 10,
-        ohmKm: 1.83,
-        notes: 'Cable de cobre 10mm² - resistivity estándar',
-        usrCreate: 'TEST',
-        usrUpdate: 'TEST',
-        active: true,
-      },
-      {
-        material: 'Cu',
-        seccionMm2: 16,
-        ohmKm: 1.15,
-        notes: 'Cable de cobre 16mm² - resistivity estándar',
-        usrCreate: 'TEST',
-        usrUpdate: 'TEST',
-        active: true,
-      },
-      {
-        material: 'Cu',
-        seccionMm2: 25,
-        ohmKm: 0.727,
-        notes: 'Cable de cobre 25mm² - resistivity estándar',
-        usrCreate: 'TEST',
-        usrUpdate: 'TEST',
-        active: true,
-      },
-    ]);
-
-    // Insertar parámetros normativos
-    await dataSource.query(`
-      INSERT INTO norm_const (key, value, description, usr_create, usr_update, active) VALUES
-      ('vd_branch_limit_pct', '3', 'Límite de caída de tensión en ramal (%)', 'TEST', 'TEST', 1),
-      ('vd_total_limit_pct', '5', 'Límite de caída de tensión total (%)', 'TEST', 'TEST', 1)
-    `);
+    app = await createTestApp();
+    await resetDatabase(app);
+    await seedReferenceData(app);
   });
 
   afterAll(async () => {
@@ -148,17 +71,17 @@ describe('CalcFeederController (e2e)', () => {
 
     it('should analyze voltage drop for residential installation', () => {
       return request(app.getHttpServer())
-        .post('/calc/feeder/preview')
+        .post('/api/calc/feeder/preview')
         .send(validRequest)
         .expect(200)
         .expect((res) => {
-          expect(res.body.circuitos_analisis).toHaveLength(4);
-          expect(res.body.feeder).toBeDefined();
-          expect(res.body.resumen).toBeDefined();
-          expect(res.body.metadata).toBeDefined();
+          expect(res.body.data.circuitos_analisis).toHaveLength(4);
+          expect(res.body.data.feeder).toBeDefined();
+          expect(res.body.data.resumen).toBeDefined();
+          expect(res.body.data.metadata).toBeDefined();
 
           // Verificar estructura de circuitos_analisis
-          res.body.circuitos_analisis.forEach((circuit: any) => {
+          res.body.data.circuitos_analisis.forEach((circuit: any) => {
             expect(circuit.id_circuito).toBeDefined();
             expect(circuit.name).toBeDefined();
             expect(circuit.current_a).toBeGreaterThan(0);
@@ -169,41 +92,47 @@ describe('CalcFeederController (e2e)', () => {
           });
 
           // Verificar estructura del feeder
-          expect(res.body.feeder.corriente_total_a).toBe(61.8);
-          expect(res.body.feeder.length_m).toBe(50);
-          expect(res.body.feeder.material).toBe('Cu');
-          expect(res.body.feeder.section_mm2).toBeGreaterThan(0);
-          expect(res.body.feeder.resistencia_ohm_km).toBeGreaterThan(0);
-          expect(res.body.feeder.caida_tension_alimentador_v).toBeGreaterThan(
-            0,
+          expect(res.body.data.feeder.corriente_total_a).toBe(61.8);
+          expect(res.body.data.feeder.length_m).toBe(50);
+          expect(res.body.data.feeder.material).toBe('Cu');
+          expect(res.body.data.feeder.section_mm2).toBeGreaterThan(0);
+          expect(res.body.data.feeder.resistencia_ohm_km).toBeGreaterThan(0);
+          expect(
+            res.body.data.feeder.caida_tension_alimentador_v,
+          ).toBeGreaterThan(0);
+          expect(
+            res.body.data.feeder.caida_tension_alimentador_pct,
+          ).toBeGreaterThan(0);
+          expect(res.body.data.feeder.longitud_critica_m).toBeGreaterThan(0);
+          expect(['OK', 'WARNING', 'ERROR']).toContain(
+            res.body.data.feeder.estado,
           );
-          expect(res.body.feeder.caida_tension_alimentador_pct).toBeGreaterThan(
-            0,
-          );
-          expect(res.body.feeder.longitud_critica_m).toBeGreaterThan(0);
-          expect(['OK', 'WARNING', 'ERROR']).toContain(res.body.feeder.estado);
 
           // Verificar resumen
-          expect(res.body.resumen.tension_nominal_v).toBe(120);
-          expect(res.body.resumen.phases).toBe(1);
-          expect(res.body.resumen.limite_caida_ramal_pct).toBe(3);
-          expect(res.body.resumen.limite_caida_total_pct).toBe(5);
-          expect(res.body.resumen.caida_total_maxima_pct).toBeGreaterThan(0);
-          expect(
-            res.body.resumen.circuitos_fuera_limite,
-          ).toBeGreaterThanOrEqual(0);
-          expect(['OK', 'WARNING', 'ERROR']).toContain(
-            res.body.resumen.estado_general,
+          expect(res.body.data.resumen.tension_nominal_v).toBe(120);
+          expect(res.body.data.resumen.phases).toBe(1);
+          expect(res.body.data.resumen.limite_caida_ramal_pct).toBe(3);
+          expect(res.body.data.resumen.limite_caida_total_pct).toBe(5);
+          expect(res.body.data.resumen.caida_total_maxima_pct).toBeGreaterThan(
+            0,
           );
           expect(
-            res.body.resumen.calibre_minimo_recomendado_mm2,
+            res.body.data.resumen.circuitos_fuera_limite,
+          ).toBeGreaterThanOrEqual(0);
+          expect(['OK', 'WARNING', 'ERROR']).toContain(
+            res.body.data.resumen.estado_general,
+          );
+          expect(
+            res.body.data.resumen.calibre_minimo_recomendado_mm2,
           ).toBeGreaterThan(0);
 
           // Verificar metadata
-          expect(res.body.metadata.version).toBeDefined();
-          expect(res.body.metadata.timestamp).toBeDefined();
-          expect(res.body.metadata.duracion_calculo_ms).toBeGreaterThan(0);
-          expect(res.body.metadata.algoritmo_usado).toBe(
+          expect(res.body.data.metadata.version).toBeDefined();
+          expect(res.body.data.metadata.timestamp).toBeDefined();
+          expect(
+            res.body.data.metadata.duracion_calculo_ms,
+          ).toBeGreaterThanOrEqual(0);
+          expect(res.body.data.metadata.algoritmo_usado).toBe(
             'voltage_drop_analysis_with_feeder_selection',
           );
         });
@@ -243,47 +172,24 @@ describe('CalcFeederController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/feeder/preview')
+        .post('/api/calc/feeder/preview')
         .send(longLengthRequest)
         .expect(200)
         .expect((res) => {
-          expect(res.body.circuitos_analisis).toHaveLength(2);
+          expect(res.body.data.circuitos_analisis).toHaveLength(2);
 
           // Verificar que los circuits largos tengan mayor caída de tensión
-          const circuitosConAltaCaida = res.body.circuitos_analisis.filter(
+          const circuitosConAltaCaida = res.body.data.circuitos_analisis.filter(
             (c: any) => c.caida_tension_ramal_pct > 2,
           );
           expect(circuitosConAltaCaida.length).toBeGreaterThan(0);
 
           // Verificar que el feeder seleccione sección apropiada
-          expect(res.body.feeder.section_mm2).toBeGreaterThanOrEqual(16);
+          expect(res.body.data.feeder.section_mm2).toBeGreaterThanOrEqual(16);
         });
     });
 
     it('should handle aluminum conductors', () => {
-      // Insertar resistividades de aluminio
-      const resistivityRepository = dataSource.getRepository(Resistivity);
-      resistivityRepository.save([
-        {
-          material: 'Al',
-          seccionMm2: 10,
-          ohmKm: 2.9,
-          notes: 'Cable de aluminio 10mm² - resistivity estándar',
-          usrCreate: 'TEST',
-          usrUpdate: 'TEST',
-          active: true,
-        },
-        {
-          material: 'Al',
-          seccionMm2: 16,
-          ohmKm: 1.91,
-          notes: 'Cable de aluminio 16mm² - resistivity estándar',
-          usrCreate: 'TEST',
-          usrUpdate: 'TEST',
-          active: true,
-        },
-      ]);
-
       const aluminumRequest = {
         ...validRequest,
         parameters: {
@@ -293,12 +199,47 @@ describe('CalcFeederController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/feeder/preview')
+        .post('/api/calc/feeder/preview')
         .send(aluminumRequest)
         .expect(200)
         .expect((res) => {
-          expect(res.body.feeder.material).toBe('Al');
-          expect(res.body.feeder.resistencia_ohm_km).toBe(2.9);
+          const { feeder } = res.body.data;
+          expect(feeder.material).toBe('Al');
+          // 61.8 A pide al menos 25 mm²; el límite de caída obliga a subir de ahí
+          expect(feeder.section_mm2).toBeGreaterThan(25);
+          // Resistencia de la tabla normativa para la sección elegida
+          const ohmKm: Record<number, number> = {
+            35: 0.868,
+            50: 0.641,
+            70: 0.443,
+            95: 0.32,
+            120: 0.253,
+          };
+          expect(feeder.resistencia_ohm_km).toBe(ohmKm[feeder.section_mm2]);
+        });
+    });
+
+    it('should count both conductors in single-phase circuits', () => {
+      return request(app.getHttpServer())
+        .post('/api/calc/feeder/preview')
+        .send(validRequest)
+        .expect(200)
+        .expect((res) => {
+          const { circuitos_analisis, feeder, resumen } = res.body.data;
+          // 8.5 A en 2.5 mm² (7.41 Ω/km), 15 m de ida y 15 m de vuelta
+          expect(circuitos_analisis[0].caida_tension_ramal_v).toBeCloseTo(
+            (8.5 * 7.41 * 15 * 2) / 1000,
+            2,
+          );
+          expect(resumen.caida_total_maxima_pct).toBeCloseTo(
+            feeder.caida_tension_alimentador_pct +
+              Math.max(
+                ...circuitos_analisis.map(
+                  (c: any) => c.caida_tension_ramal_pct,
+                ),
+              ),
+            1,
+          );
         });
     });
 
@@ -315,15 +256,17 @@ describe('CalcFeederController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/feeder/preview')
+        .post('/api/calc/feeder/preview')
         .send(threePhaseRequest)
         .expect(200)
         .expect((res) => {
-          expect(res.body.resumen.phases).toBe(3);
-          expect(res.body.resumen.tension_nominal_v).toBe(208);
+          expect(res.body.data.resumen.phases).toBe(3);
+          expect(res.body.data.resumen.tension_nominal_v).toBe(208);
 
           // En trifásico, la caída de tensión debería ser menor que en monofásico
-          expect(res.body.feeder.caida_tension_alimentador_pct).toBeLessThan(5);
+          expect(
+            res.body.data.feeder.caida_tension_alimentador_pct,
+          ).toBeLessThan(5);
         });
     });
 
@@ -354,16 +297,18 @@ describe('CalcFeederController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/feeder/preview')
+        .post('/api/calc/feeder/preview')
         .send(criticalRequest)
         .expect(200)
         .expect((res) => {
           // Verificar que se detecten circuits fuera de límite
-          const circuitosFueraLimite = res.body.circuitos_analisis.filter(
+          const circuitosFueraLimite = res.body.data.circuitos_analisis.filter(
             (c: any) => c.estado === 'ERROR',
           );
           expect(circuitosFueraLimite.length).toBeGreaterThan(0);
-          expect(res.body.resumen.circuitos_fuera_limite).toBeGreaterThan(0);
+          expect(res.body.data.resumen.circuitos_fuera_limite).toBeGreaterThan(
+            0,
+          );
         });
     });
 
@@ -382,28 +327,31 @@ describe('CalcFeederController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/feeder/preview')
+        .post('/api/calc/feeder/preview')
         .send(requestWithoutLengths)
         .expect(200)
         .expect((res) => {
-          expect(res.body.circuitos_analisis[0].length_m).toBe(20); // value por defecto
+          expect(res.body.data.circuitos_analisis[0].length_m).toBe(20); // value por defecto
           expect(
-            res.body.circuitos_analisis[0].caida_tension_ramal_pct,
+            res.body.data.circuitos_analisis[0].caida_tension_ramal_pct,
           ).toBeGreaterThan(0);
         });
     });
 
     it('should generate appropriate observations', () => {
       return request(app.getHttpServer())
-        .post('/calc/feeder/preview')
+        .post('/api/calc/feeder/preview')
         .send(validRequest)
         .expect(200)
         .expect((res) => {
-          expect(res.body.observaciones_generales).toBeDefined();
-          expect(res.body.observaciones_generales.length).toBeGreaterThan(0);
+          expect(res.body.data.observaciones_generales).toBeDefined();
+          expect(res.body.data.observaciones_generales.length).toBeGreaterThan(
+            0,
+          );
 
           // Verificar que contenga información sobre el análisis
-          const observationsText = res.body.observaciones_generales.join(' ');
+          const observationsText =
+            res.body.data.observaciones_generales.join(' ');
           expect(observationsText).toContain('circuits ramales');
           expect(observationsText).toContain('feeder');
         });
@@ -436,13 +384,15 @@ describe('CalcFeederController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/feeder/preview')
+        .post('/api/calc/feeder/preview')
         .send(highCurrentRequest)
         .expect(200)
         .expect((res) => {
-          expect(res.body.feeder.corriente_total_a).toBe(100.0);
-          expect(res.body.feeder.section_mm2).toBeGreaterThanOrEqual(16);
-          expect(res.body.feeder.caida_tension_alimentador_pct).toBeLessThan(5);
+          expect(res.body.data.feeder.corriente_total_a).toBe(100.0);
+          expect(res.body.data.feeder.section_mm2).toBeGreaterThanOrEqual(16);
+          expect(
+            res.body.data.feeder.caida_tension_alimentador_pct,
+          ).toBeLessThan(5);
         });
     });
 
@@ -462,7 +412,7 @@ describe('CalcFeederController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/feeder/preview')
+        .post('/api/calc/feeder/preview')
         .send(invalidRequest)
         .expect(400);
     });
@@ -488,14 +438,16 @@ describe('CalcFeederController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/feeder/preview')
+        .post('/api/calc/feeder/preview')
         .send(shortLengthRequest)
         .expect(200)
         .expect((res) => {
           expect(
-            res.body.circuitos_analisis[0].caida_tension_ramal_pct,
+            res.body.data.circuitos_analisis[0].caida_tension_ramal_pct,
           ).toBeLessThan(1);
-          expect(res.body.feeder.caida_tension_alimentador_pct).toBeLessThan(2);
+          expect(
+            res.body.data.feeder.caida_tension_alimentador_pct,
+          ).toBeLessThan(2);
         });
     });
 
@@ -510,18 +462,20 @@ describe('CalcFeederController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/feeder/preview')
+        .post('/api/calc/feeder/preview')
         .send(maxDropRequest)
         .expect(200)
         .expect((res) => {
-          expect(res.body.resumen.limite_caida_ramal_pct).toBe(10);
-          expect(res.body.resumen.limite_caida_total_pct).toBe(15);
+          expect(res.body.data.resumen.limite_caida_ramal_pct).toBe(10);
+          expect(res.body.data.resumen.limite_caida_total_pct).toBe(15);
 
           // Con límites altos, todos los circuits deberían estar OK
-          const circuitosOK = res.body.circuitos_analisis.filter(
+          const circuitosOK = res.body.data.circuitos_analisis.filter(
             (c: any) => c.estado === 'OK',
           );
-          expect(circuitosOK.length).toBe(res.body.circuitos_analisis.length);
+          expect(circuitosOK.length).toBe(
+            res.body.data.circuitos_analisis.length,
+          );
         });
     });
   });

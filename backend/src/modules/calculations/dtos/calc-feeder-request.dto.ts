@@ -3,6 +3,7 @@
   IsNumber,
   IsOptional,
   IsString,
+  IsDefined,
   ValidateNested,
   Min,
 } from 'class-validator';
@@ -106,6 +107,7 @@ export class CalcFeederRequestDto {
     type: SistemaElectricoInputDto,
     description: 'Configuración del system eléctrico',
   })
+  @IsDefined()
   @ValidateNested()
   @Type(() => SistemaElectricoInputDto)
   system: SistemaElectricoInputDto;
@@ -114,6 +116,7 @@ export class CalcFeederRequestDto {
     type: ParametrosInstalizacionDto,
     description: 'Parámetros de la instalación',
   })
+  @IsDefined()
   @ValidateNested()
   @Type(() => ParametrosInstalizacionDto)
   parameters: ParametrosInstalizacionDto;

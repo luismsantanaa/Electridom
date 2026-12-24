@@ -4,6 +4,8 @@
   MaxLength,
   IsOptional,
   IsBoolean,
+  IsNumber,
+  Min,
   ValidateNested,
   IsArray,
 } from 'class-validator';
@@ -19,7 +21,8 @@ export class SurfaceDto {
   environment: string;
 
   @ApiProperty({ example: 18.5, description: 'Área en metros cuadrados' })
-  @IsNotEmpty()
+  @IsNumber()
+  @Min(0.0001)
   areaM2: number;
 }
 
@@ -35,13 +38,16 @@ export class ConsumptionDto {
   environment: string;
 
   @ApiProperty({ example: 120, description: 'Potencia en watts' })
-  @IsNotEmpty()
+  @IsNumber()
+  @Min(0)
   watts: number;
 }
 
 export class OpcionesDto {
   @ApiProperty({ example: 120, description: 'Tensión en voltios' })
   @IsOptional()
+  @IsNumber()
+  @Min(1)
   tensionV?: number;
 
   @ApiProperty({ example: true, description: 'Si es monofásico' })

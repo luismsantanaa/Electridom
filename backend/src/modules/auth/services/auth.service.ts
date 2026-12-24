@@ -129,7 +129,7 @@ export class AuthService {
     const jti = `jti-${randomUUID()}`;
 
     // Usar JwtService estándar para compatibilidad con JwtStrategy
-    const access_token = this.jwtService.sign(payload);
+    const access_token = this.jwtService.sign({ ...payload, jti });
 
     // Crear sesión en la base de datos
     const fullUser = await this.usersService.findById(user.id);
@@ -181,7 +181,7 @@ export class AuthService {
     // Generar nuevos tokens
     const payload = { email: user.email, sub: user.id, role: user.role };
     const newJti = `jti-${randomUUID()}`;
-    const newAccessToken = this.jwtService.sign(payload);
+    const newAccessToken = this.jwtService.sign({ ...payload, jti: newJti });
 
     // Verificar si REFRESH_ROTATE está habilitado
     const refreshRotate = this.sessionService['configService'].get<boolean>(

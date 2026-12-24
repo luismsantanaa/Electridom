@@ -1,7 +1,10 @@
-﻿import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
-import { AppModule } from '../../src/app.module';
+import {
+  createTestApp,
+  resetDatabase,
+  seedReferenceData,
+} from './utils/test-app';
 import { DataSource } from 'typeorm';
 import { Ampacity } from '../../src/modules/calculations/entities/ampacity.entity';
 import { BreakerCurve } from '../../src/modules/calculations/entities/breaker-curve.entity';
@@ -11,13 +14,10 @@ describe('CalcCircuitsController (e2e)', () => {
   let dataSource: DataSource;
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleFixture.createNestApplication();
-    dataSource = moduleFixture.get<DataSource>(DataSource);
-    await app.init();
+    app = await createTestApp();
+    await resetDatabase(app);
+    await seedReferenceData(app);
+    dataSource = app.get<DataSource>(DataSource);
   });
 
   beforeEach(async () => {
@@ -154,19 +154,19 @@ describe('CalcCircuitsController (e2e)', () => {
 
     it('should group loads into circuits successfully', () => {
       return request(app.getHttpServer())
-        .post('/calc/circuits/preview')
+        .post('/api/calc/circuits/preview')
         .send(validRequest)
         .expect(200)
         .expect((res) => {
-          expect(res.body).toHaveProperty('circuitos_ramales');
-          expect(res.body).toHaveProperty('resumen');
-          expect(res.body).toHaveProperty('observaciones_generales');
-          expect(res.body).toHaveProperty('metadata');
+          expect(res.body.data).toHaveProperty('circuitos_ramales');
+          expect(res.body.data).toHaveProperty('resumen');
+          expect(res.body.data).toHaveProperty('observaciones_generales');
+          expect(res.body.data).toHaveProperty('metadata');
 
-          expect(res.body.circuitos_ramales).toHaveLength(4);
+          expect(res.body.data.circuitos_ramales).toHaveLength(4);
 
           // Verificar que cada circuit tenga los componentes necesarios
-          res.body.circuitos_ramales.forEach((circuit: any) => {
+          res.body.data.circuitos_ramales.forEach((circuit: any) => {
             expect(circuit).toHaveProperty('id_circuito');
             expect(circuit).toHaveProperty('name');
             expect(circuit).toHaveProperty('loads');
@@ -179,11 +179,11 @@ describe('CalcCircuitsController (e2e)', () => {
 
     it('should select appropriate breakers and conductors', () => {
       return request(app.getHttpServer())
-        .post('/calc/circuits/preview')
+        .post('/api/calc/circuits/preview')
         .send(validRequest)
         .expect(200)
         .expect((res) => {
-          const circuits = res.body.circuitos_ramales;
+          const circuits = res.body.data.circuitos_ramales;
 
           // Verificar que los breakers seleccionados sean apropiados
           circuits.forEach((circuit: any) => {
@@ -207,11 +207,11 @@ describe('CalcCircuitsController (e2e)', () => {
 
     it('should calculate utilization correctly', () => {
       return request(app.getHttpServer())
-        .post('/calc/circuits/preview')
+        .post('/api/calc/circuits/preview')
         .send(validRequest)
         .expect(200)
         .expect((res) => {
-          const circuits = res.body.circuitos_ramales;
+          const circuits = res.body.data.circuitos_ramales;
 
           circuits.forEach((circuit: any) => {
             expect(circuit.utilizacion_pct).toBeGreaterThan(0);
@@ -241,21 +241,23 @@ describe('CalcCircuitsController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/circuits/preview')
+        .post('/api/calc/circuits/preview')
         .send(continuousLoadRequest)
         .expect(200)
         .expect((res) => {
-          expect(res.body.circuitos_ramales[0].margen_seguridad_pct).toBe(125);
+          expect(res.body.data.circuitos_ramales[0].margen_seguridad_pct).toBe(
+            125,
+          );
         });
     });
 
     it('should generate correct summary', () => {
       return request(app.getHttpServer())
-        .post('/calc/circuits/preview')
+        .post('/api/calc/circuits/preview')
         .send(validRequest)
         .expect(200)
         .expect((res) => {
-          const resumen = res.body.resumen;
+          const resumen = res.body.data.resumen;
 
           expect(resumen.total_circuitos).toBe(4);
           expect(resumen.carga_total_va).toBe(4728.35);
@@ -274,13 +276,13 @@ describe('CalcCircuitsController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/circuits/preview')
+        .post('/api/calc/circuits/preview')
         .send(emptyRequest)
         .expect(200)
         .expect((res) => {
-          expect(res.body.circuitos_ramales).toHaveLength(0);
-          expect(res.body.resumen.total_circuitos).toBe(0);
-          expect(res.body.resumen.carga_total_va).toBe(0);
+          expect(res.body.data.circuitos_ramales).toHaveLength(0);
+          expect(res.body.data.resumen.total_circuitos).toBe(0);
+          expect(res.body.data.resumen.carga_total_va).toBe(0);
         });
     });
 
@@ -296,12 +298,12 @@ describe('CalcCircuitsController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/circuits/preview')
+        .post('/api/calc/circuits/preview')
         .send(threePhaseRequest)
         .expect(200)
         .expect((res) => {
-          expect(res.body.circuitos_ramales[0].voltage_v).toBe(208);
-          expect(res.body.circuitos_ramales[0].phases).toBe(3);
+          expect(res.body.data.circuitos_ramales[0].voltage_v).toBe(208);
+          expect(res.body.data.circuitos_ramales[0].phases).toBe(3);
         });
     });
 
@@ -321,7 +323,7 @@ describe('CalcCircuitsController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/circuits/preview')
+        .post('/api/calc/circuits/preview')
         .send(invalidRequest)
         .expect(400);
     });
@@ -341,22 +343,22 @@ describe('CalcCircuitsController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/circuits/preview')
+        .post('/api/calc/circuits/preview')
         .send(negativeLoadRequest)
         .expect(400);
     });
 
     it('should include metadata in response', () => {
       return request(app.getHttpServer())
-        .post('/calc/circuits/preview')
+        .post('/api/calc/circuits/preview')
         .send(validRequest)
         .expect(200)
         .expect((res) => {
-          expect(res.body.metadata).toBeDefined();
-          expect(res.body.metadata.version).toBe('1.0');
-          expect(res.body.metadata.timestamp).toBeDefined();
-          expect(res.body.metadata.duracion_calculo_ms).toBeGreaterThan(0);
-          expect(res.body.metadata.algoritmo_usado).toBe(
+          expect(res.body.data.metadata).toBeDefined();
+          expect(res.body.data.metadata.version).toBe('1.0');
+          expect(res.body.data.metadata.timestamp).toBeDefined();
+          expect(res.body.data.metadata.duracion_calculo_ms).toBeGreaterThan(0);
+          expect(res.body.data.metadata.algoritmo_usado).toBe(
             'grouping_by_category_with_80pct_rule',
           );
         });
@@ -364,16 +366,21 @@ describe('CalcCircuitsController (e2e)', () => {
 
     it('should generate correct observations', () => {
       return request(app.getHttpServer())
-        .post('/calc/circuits/preview')
+        .post('/api/calc/circuits/preview')
         .send(validRequest)
         .expect(200)
         .expect((res) => {
-          expect(res.body.observaciones_generales).toBeDefined();
-          expect(Array.isArray(res.body.observaciones_generales)).toBe(true);
-          expect(res.body.observaciones_generales.length).toBeGreaterThan(0);
+          expect(res.body.data.observaciones_generales).toBeDefined();
+          expect(Array.isArray(res.body.data.observaciones_generales)).toBe(
+            true,
+          );
+          expect(res.body.data.observaciones_generales.length).toBeGreaterThan(
+            0,
+          );
 
           // Verificar que contenga información sobre circuits
-          const observationsText = res.body.observaciones_generales.join(' ');
+          const observationsText =
+            res.body.data.observaciones_generales.join(' ');
           expect(observationsText).toContain('circuits ramales generados');
           expect(observationsText).toContain('Utilización promedio');
         });
@@ -394,11 +401,12 @@ describe('CalcCircuitsController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/circuits/preview')
+        .post('/api/calc/circuits/preview')
         .send(highLoadRequest)
         .expect(200)
         .expect((res) => {
-          const observacionesText = res.body.observaciones_generales.join(' ');
+          const observacionesText =
+            res.body.data.observaciones_generales.join(' ');
           expect(observacionesText).toContain('alta utilización');
         });
     });

@@ -77,6 +77,7 @@ export class AuthController {
   }
 
   @Post('login')
+  @HttpCode(HttpStatus.OK)
   @Throttle({ default: { ttl: 300, limit: 5 } }) // 5 intentos por 5 minutos
   @ApiOperation({ summary: 'Iniciar sesión' })
   @ApiResponse({
@@ -129,6 +130,7 @@ export class AuthController {
   }
 
   @Post('refresh')
+  @HttpCode(HttpStatus.OK)
   @Throttle({ default: { ttl: 300, limit: 10 } }) // 10 intentos por 5 minutos
   @ApiOperation({ summary: 'Renovar tokens de acceso' })
   @ApiResponse({

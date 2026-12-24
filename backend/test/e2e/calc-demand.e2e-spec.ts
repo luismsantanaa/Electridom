@@ -1,7 +1,10 @@
-﻿import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
-import { AppModule } from '../../src/app.module';
+import {
+  createTestApp,
+  resetDatabase,
+  seedReferenceData,
+} from './utils/test-app';
 import { DataSource } from 'typeorm';
 import { DemandFactor } from '../../src/modules/calculations/entities/demand-factor.entity';
 
@@ -10,13 +13,10 @@ describe('CalcDemandController (e2e)', () => {
   let dataSource: DataSource;
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleFixture.createNestApplication();
-    dataSource = moduleFixture.get<DataSource>(DataSource);
-    await app.init();
+    app = await createTestApp();
+    await resetDatabase(app);
+    await seedReferenceData(app);
+    dataSource = app.get<DataSource>(DataSource);
   });
 
   beforeEach(async () => {
@@ -100,39 +100,41 @@ describe('CalcDemandController (e2e)', () => {
 
     it('should apply demand factors successfully', () => {
       return request(app.getHttpServer())
-        .post('/calc/demand/preview')
+        .post('/api/calc/demand/preview')
         .send(validRequest)
         .expect(200)
         .expect((res) => {
-          expect(res.body).toHaveProperty('cargas_diversificadas');
-          expect(res.body).toHaveProperty('totales_diversificados');
-          expect(res.body).toHaveProperty('observaciones_generales');
-          expect(res.body).toHaveProperty('metadata');
+          expect(res.body.data).toHaveProperty('cargas_diversificadas');
+          expect(res.body.data).toHaveProperty('totales_diversificados');
+          expect(res.body.data).toHaveProperty('observaciones_generales');
+          expect(res.body.data).toHaveProperty('metadata');
 
-          expect(res.body.cargas_diversificadas).toHaveLength(4);
+          expect(res.body.data.cargas_diversificadas).toHaveLength(4);
 
           // Verificar iluminación (factor 1.0)
-          const lighting = res.body.cargas_diversificadas.find(
+          const lighting = res.body.data.cargas_diversificadas.find(
             (c: any) => c.category === 'lighting_general',
           );
           expect(lighting.demand_factor).toBe(1.0);
           expect(lighting.carga_diversificada_va).toBe(1453.5);
 
           // Verificar electrodomésticos (factor 0.85)
-          const appliances = res.body.cargas_diversificadas.find(
+          const appliances = res.body.data.cargas_diversificadas.find(
             (c: any) => c.category === 'electrodomesticos',
           );
           expect(appliances.demand_factor).toBe(0.85);
           expect(appliances.carga_diversificada_va).toBe(1252.65);
 
           // Verificar totales
-          expect(res.body.totales_diversificados.carga_total_original_va).toBe(
-            4949.4,
-          );
           expect(
-            res.body.totales_diversificados.carga_total_diversificada_va,
-          ).toBe(4728.05);
-          expect(res.body.totales_diversificados.ahorro_carga_va).toBe(221.35);
+            res.body.data.totales_diversificados.carga_total_original_va,
+          ).toBe(4949.4);
+          expect(
+            res.body.data.totales_diversificados.carga_total_diversificada_va,
+          ).toBe(4728.35);
+          expect(res.body.data.totales_diversificados.ahorro_carga_va).toBe(
+            221.05,
+          );
         });
     });
 
@@ -154,15 +156,17 @@ describe('CalcDemandController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/demand/preview')
+        .post('/api/calc/demand/preview')
         .send(requestWithUnknownCategory)
         .expect(200)
         .expect((res) => {
-          expect(res.body.cargas_diversificadas[0].demand_factor).toBe(1.0);
-          expect(res.body.cargas_diversificadas[0].carga_diversificada_va).toBe(
-            500,
+          expect(res.body.data.cargas_diversificadas[0].demand_factor).toBe(
+            1.0,
           );
-          expect(res.body.cargas_diversificadas[0].rango_aplicado).toBe(
+          expect(
+            res.body.data.cargas_diversificadas[0].carga_diversificada_va,
+          ).toBe(500);
+          expect(res.body.data.cargas_diversificadas[0].rango_aplicado).toBe(
             'Sin factor definido',
           );
         });
@@ -180,16 +184,16 @@ describe('CalcDemandController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/demand/preview')
+        .post('/api/calc/demand/preview')
         .send(emptyRequest)
         .expect(200)
         .expect((res) => {
-          expect(res.body.cargas_diversificadas).toHaveLength(0);
-          expect(res.body.totales_diversificados.carga_total_original_va).toBe(
-            0,
-          );
+          expect(res.body.data.cargas_diversificadas).toHaveLength(0);
           expect(
-            res.body.totales_diversificados.carga_total_diversificada_va,
+            res.body.data.totales_diversificados.carga_total_original_va,
+          ).toBe(0);
+          expect(
+            res.body.data.totales_diversificados.carga_total_diversificada_va,
           ).toBe(0);
         });
     });
@@ -210,7 +214,7 @@ describe('CalcDemandController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/demand/preview')
+        .post('/api/calc/demand/preview')
         .send(invalidRequest)
         .expect(400);
     });
@@ -233,36 +237,41 @@ describe('CalcDemandController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/demand/preview')
+        .post('/api/calc/demand/preview')
         .send(negativeLoadRequest)
         .expect(400);
     });
 
     it('should include metadata in response', () => {
       return request(app.getHttpServer())
-        .post('/calc/demand/preview')
+        .post('/api/calc/demand/preview')
         .send(validRequest)
         .expect(200)
         .expect((res) => {
-          expect(res.body.metadata).toBeDefined();
-          expect(res.body.metadata.version).toBe('1.0');
-          expect(res.body.metadata.timestamp).toBeDefined();
-          expect(res.body.metadata.duracion_calculo_ms).toBeGreaterThan(0);
+          expect(res.body.data.metadata).toBeDefined();
+          expect(res.body.data.metadata.version).toBe('1.0');
+          expect(res.body.data.metadata.timestamp).toBeDefined();
+          expect(res.body.data.metadata.duracion_calculo_ms).toBeGreaterThan(0);
         });
     });
 
     it('should generate correct observations', () => {
       return request(app.getHttpServer())
-        .post('/calc/demand/preview')
+        .post('/api/calc/demand/preview')
         .send(validRequest)
         .expect(200)
         .expect((res) => {
-          expect(res.body.observaciones_generales).toBeDefined();
-          expect(Array.isArray(res.body.observaciones_generales)).toBe(true);
-          expect(res.body.observaciones_generales.length).toBeGreaterThan(0);
+          expect(res.body.data.observaciones_generales).toBeDefined();
+          expect(Array.isArray(res.body.data.observaciones_generales)).toBe(
+            true,
+          );
+          expect(res.body.data.observaciones_generales.length).toBeGreaterThan(
+            0,
+          );
 
           // Verificar que contenga información sobre factores aplicados
-          const observationsText = res.body.observaciones_generales.join(' ');
+          const observationsText =
+            res.body.data.observaciones_generales.join(' ');
           expect(observationsText).toContain('Factores de demanda aplicados');
         });
     });

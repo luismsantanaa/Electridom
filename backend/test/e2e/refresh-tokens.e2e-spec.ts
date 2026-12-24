@@ -1,21 +1,23 @@
-﻿import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
-import { AppModule } from '../../src/app.module';
+import {
+  createTestApp,
+  registerTestUser,
+  resetDatabase,
+} from './utils/test-app';
 import { DataSource } from 'typeorm';
+import { Session } from '../../src/modules/auth/entities/session.entity';
 
 describe('Refresh Tokens E2E Tests (Story 2)', () => {
   let app: INestApplication;
   let dataSource: DataSource;
+  let credentials: { email: string; password: string };
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleFixture.createNestApplication();
-    dataSource = moduleFixture.get<DataSource>(DataSource);
-    await app.init();
+    app = await createTestApp();
+    dataSource = app.get<DataSource>(DataSource);
+    await resetDatabase(app);
+    credentials = await registerTestUser(app);
   });
 
   afterAll(async () => {
@@ -26,11 +28,7 @@ describe('Refresh Tokens E2E Tests (Story 2)', () => {
 
   beforeEach(async () => {
     // Limpiar sessions antes de cada test
-    try {
-      await dataSource.query('DELETE FROM sessions');
-    } catch (error) {
-      console.log('No se pudo limpiar sessions:', error.message);
-    }
+    await dataSource.query('DELETE FROM sessions');
   });
 
   describe('Configuración básica', () => {
@@ -67,20 +65,7 @@ describe('Refresh Tokens E2E Tests (Story 2)', () => {
       try {
         const response = await request(app.getHttpServer())
           .post('/api/auth/login')
-          .send({
-            email: 'test@example.com',
-            password: 'password123',
-          });
-
-        console.log('Response status:', response.status);
-        console.log('Response body:', JSON.stringify(response.body, null, 2));
-
-        if (response.status === 404) {
-          console.log(
-            '⚠️ Endpoint /api/auth/login no encontrado - verificar configuración de módulos',
-          );
-          return; // Skip test si el endpoint no existe
-        }
+          .send(credentials);
 
         expect(response.status).toBe(200);
         expect(response.body.data).toHaveProperty('access_token');
@@ -88,7 +73,7 @@ describe('Refresh Tokens E2E Tests (Story 2)', () => {
         expect(response.body.data).toHaveProperty('user');
         expect(response.body.data.access_token).toBeDefined();
         expect(response.body.data.refresh_token).toBeDefined();
-        expect(response.body.data.user.email).toBe('test@example.com');
+        expect(response.body.data.user.email).toBe(credentials.email);
       } catch (error) {
         console.log('❌ Error en test T1:', error.message);
         throw error;
@@ -102,17 +87,7 @@ describe('Refresh Tokens E2E Tests (Story 2)', () => {
         // Login inicial
         const loginResponse = await request(app.getHttpServer())
           .post('/api/auth/login')
-          .send({
-            email: 'test@example.com',
-            password: 'password123',
-          });
-
-        if (loginResponse.status === 404) {
-          console.log(
-            '⚠️ Endpoint /api/auth/login no encontrado - saltando test',
-          );
-          return;
-        }
+          .send(credentials);
 
         expect(loginResponse.status).toBe(200);
         const { refresh_token: originalRefresh } = loginResponse.body.data;
@@ -146,17 +121,7 @@ describe('Refresh Tokens E2E Tests (Story 2)', () => {
         // Login inicial
         const loginResponse = await request(app.getHttpServer())
           .post('/api/auth/login')
-          .send({
-            email: 'test@example.com',
-            password: 'password123',
-          });
-
-        if (loginResponse.status === 404) {
-          console.log(
-            '⚠️ Endpoint /api/auth/login no encontrado - saltando test',
-          );
-          return;
-        }
+          .send(credentials);
 
         const { refresh_token: originalRefresh } = loginResponse.body.data;
 
@@ -185,17 +150,7 @@ describe('Refresh Tokens E2E Tests (Story 2)', () => {
         // Login inicial
         const loginResponse = await request(app.getHttpServer())
           .post('/api/auth/login')
-          .send({
-            email: 'test@example.com',
-            password: 'password123',
-          });
-
-        if (loginResponse.status === 404) {
-          console.log(
-            '⚠️ Endpoint /api/auth/login no encontrado - saltando test',
-          );
-          return;
-        }
+          .send(credentials);
 
         const { refresh_token } = loginResponse.body.data;
 
@@ -227,29 +182,16 @@ describe('Refresh Tokens E2E Tests (Story 2)', () => {
         // Login inicial
         const loginResponse = await request(app.getHttpServer())
           .post('/api/auth/login')
-          .send({
-            email: 'test@example.com',
-            password: 'password123',
-          });
-
-        if (loginResponse.status === 404) {
-          console.log(
-            '⚠️ Endpoint /api/auth/login no encontrado - saltando test',
-          );
-          return;
-        }
+          .send(credentials);
 
         const { refresh_token } = loginResponse.body.data;
 
         // Forzar expiración de la sesión
-        await dataSource.query(
-          `
-          UPDATE sessions
-          SET expiresAt = DATE_SUB(NOW(), INTERVAL 1 HOUR)
-          WHERE refreshHash = ?
-        `,
-          [refresh_token],
-        );
+        await dataSource
+          .createQueryBuilder()
+          .update(Session)
+          .set({ expiresAt: new Date(Date.now() - 60 * 60 * 1000) })
+          .execute();
 
         // Intentar refresh con sesión expirada (debe fallar)
         await request(app.getHttpServer())
@@ -292,17 +234,7 @@ describe('Refresh Tokens E2E Tests (Story 2)', () => {
         // Login inicial
         const loginResponse = await request(app.getHttpServer())
           .post('/api/auth/login')
-          .send({
-            email: 'test@example.com',
-            password: 'password123',
-          });
-
-        if (loginResponse.status === 404) {
-          console.log(
-            '⚠️ Endpoint /api/auth/login no encontrado - saltando test',
-          );
-          return;
-        }
+          .send(credentials);
 
         const { refresh_token } = loginResponse.body.data;
 
@@ -342,17 +274,7 @@ describe('Refresh Tokens E2E Tests (Story 2)', () => {
         // Login inicial
         const loginResponse = await request(app.getHttpServer())
           .post('/api/auth/login')
-          .send({
-            email: 'test@example.com',
-            password: 'password123',
-          });
-
-        if (loginResponse.status === 404) {
-          console.log(
-            '⚠️ Endpoint /api/auth/login no encontrado - saltando test',
-          );
-          return;
-        }
+          .send(credentials);
 
         const { access_token } = loginResponse.body.data;
 
@@ -362,12 +284,12 @@ describe('Refresh Tokens E2E Tests (Story 2)', () => {
           .set('Authorization', `Bearer ${access_token}`)
           .expect(200);
 
-        expect(Array.isArray(sessionsResponse.body)).toBe(true);
-        expect(sessionsResponse.body.length).toBeGreaterThan(0);
-        expect(sessionsResponse.body[0]).toHaveProperty('id');
-        expect(sessionsResponse.body[0]).toHaveProperty('userAgent');
-        expect(sessionsResponse.body[0]).toHaveProperty('ip');
-        expect(sessionsResponse.body[0]).toHaveProperty('status');
+        expect(Array.isArray(sessionsResponse.body.data)).toBe(true);
+        expect(sessionsResponse.body.data.length).toBeGreaterThan(0);
+        expect(sessionsResponse.body.data[0]).toHaveProperty('id');
+        expect(sessionsResponse.body.data[0]).toHaveProperty('userAgent');
+        expect(sessionsResponse.body.data[0]).toHaveProperty('ip');
+        expect(sessionsResponse.body.data[0]).toHaveProperty('status');
       } catch (error) {
         console.log('❌ Error en test de gestión de sessions:', error.message);
         throw error;
@@ -379,17 +301,7 @@ describe('Refresh Tokens E2E Tests (Story 2)', () => {
         // Login inicial
         const loginResponse = await request(app.getHttpServer())
           .post('/api/auth/login')
-          .send({
-            email: 'test@example.com',
-            password: 'password123',
-          });
-
-        if (loginResponse.status === 404) {
-          console.log(
-            '⚠️ Endpoint /api/auth/login no encontrado - saltando test',
-          );
-          return;
-        }
+          .send(credentials);
 
         const { access_token } = loginResponse.body.data;
 
@@ -398,7 +310,7 @@ describe('Refresh Tokens E2E Tests (Story 2)', () => {
           .get('/api/auth/sessions')
           .set('Authorization', `Bearer ${access_token}`);
 
-        const sessionId = sessionsResponse.body[0].id;
+        const sessionId = sessionsResponse.body.data[0].id;
 
         // Revocar sesión específica
         await request(app.getHttpServer())

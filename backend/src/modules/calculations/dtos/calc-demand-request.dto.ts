@@ -1,7 +1,9 @@
-﻿import {
+import {
   IsArray,
   IsNumber,
   IsOptional,
+  IsString,
+  IsDefined,
   ValidateNested,
   Min,
 } from 'class-validator';
@@ -10,6 +12,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CargaPorCategoriaDto {
   @ApiProperty({ description: 'Categoría de load' })
+  @IsString()
   category: string;
 
   @ApiProperty({
@@ -52,6 +55,7 @@ export class CalcDemandRequestDto {
   cargas_por_categoria: CargaPorCategoriaDto[];
 
   @ApiProperty({ type: TotalesInputDto, description: 'Totales del system' })
+  @IsDefined()
   @ValidateNested()
   @Type(() => TotalesInputDto)
   totales: TotalesInputDto;

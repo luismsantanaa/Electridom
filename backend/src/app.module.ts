@@ -1,4 +1,5 @@
-﻿import { Module } from '@nestjs/common';
+import './config/pg-types';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ThrottlerModule } from '@nestjs/throttler';
@@ -186,7 +187,10 @@ import { AppLoggerService } from './common/services/logger.service';
       provide: APP_GUARD,
       useClass: ThrottlerGuard,
     },
-    RequestIdMiddleware,
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(RequestIdMiddleware).forRoutes('{*path}');
+  }
+}
