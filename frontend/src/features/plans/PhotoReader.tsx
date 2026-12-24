@@ -1,6 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Loader2, Move, RotateCw, Ruler, ScanSearch, Slice, SquareDashed, X } from 'lucide-react';
-import type { DetectedSpace, PhotoSettings, Point } from '@shared/types/plan.types';
+import {
+  ImagePlus,
+  Loader2,
+  Move,
+  RotateCw,
+  Ruler,
+  ScanSearch,
+  Slice,
+  SquareDashed,
+  X,
+} from 'lucide-react';
+import type {
+  DetectedSpace,
+  PhotoSettings,
+  PhotoSheets,
+  Point,
+  SheetKind,
+} from '@shared/types/plan.types';
 import { areaBetween, isMarked, parseMeters, straighten, turnMarks } from '@shared/utils/photo-marks';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -17,6 +33,11 @@ interface PhotoReaderProps {
   settings: PhotoSettings;
   spaces: DetectedSpace[];
   metersPerPixel: number | null;
+  sheets?: PhotoSheets | null;
+  /** Second sheet, with the size of the first one. */
+  secondUrl?: string | null;
+  onAddSheet?: (file: File) => Promise<void>;
+  onRemoveSheet?: () => Promise<void>;
   /** Saves the marks and reads the picture again. */
   onRead: (settings: PhotoSettings) => Promise<void>;
 }
@@ -43,6 +64,12 @@ const TOOLS: { tool: Tool; label: string; icon: typeof Ruler; hint: string }[] =
   },
 ];
 
+const SHEET_LABELS: Record<SheetKind, string> = {
+  spaces: 'Lámina de espacios',
+  dimensions: 'Lámina de medidas',
+  other: 'Otra lámina',
+};
+
 /** Pointer travel, in screen pixels, that makes a drag and not a click. */
 const DRAG_PX = 4;
 const MAX_ZOOM = 12;
@@ -59,6 +86,10 @@ export default function PhotoReader({
   settings,
   spaces,
   metersPerPixel,
+  sheets,
+  secondUrl,
+  onAddSheet,
+  onRemoveSheet,
   onRead,
 }: PhotoReaderProps) {
   const svgRef = useRef<SVGSVGElement>(null);
@@ -72,6 +103,12 @@ export default function PhotoReader({
   const [pointer, setPointer] = useState<Point | null>(null);
   const [view, setView] = useState<Box>({ x: 0, y: 0, width, height });
   const [saving, setSaving] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const hasDimensions = sheets?.second?.kind === 'dimensions';
+  const [showSecond, setShowSecond] = useState(
+    () => hasDimensions && nextTool(settings) === 'reference',
+  );
+  const shownUrl = showSecond && secondUrl ? secondUrl : imageUrl;
   const drag = useRef<{ x: number; y: number; view: Box; moved: boolean } | null>(null);
 
   const meters = parseMeters(metersText);
@@ -130,6 +167,8 @@ export default function PhotoReader({
   const choose = (next: Tool) => {
     setTool(next);
     setFirst(null);
+    // A known length is on the sheet with the dimensions; the rest, on the other one
+    if (hasDimensions && next !== 'move') setShowSecond(next === 'reference');
   };
 
   const mark = (point: Point) => {
@@ -157,14 +196,15 @@ export default function PhotoReader({
     setFirst(null);
   };
 
-  const read = async (next: PhotoSettings) => {
+  const save = async (action: () => Promise<void> | undefined) => {
     setSaving(true);
     try {
-      await onRead(next);
+      await action();
     } finally {
       setSaving(false);
     }
   };
+  const read = (next: PhotoSettings) => save(() => onRead(next));
 
   const remove = (key: 'areas' | 'dividers', index: number) =>
     setMarks((old) => ({ ...old, [key]: old[key].filter((_, i) => i !== index) }));
@@ -234,6 +274,69 @@ export default function PhotoReader({
           </Button>
         </div>
 
+        {sheets && (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            {[sheets, ...(sheets.second ? [sheets.second] : [])].map((sheet, index) => (
+              <Button
+                key={index}
+                type="button"
+                size="sm"
+                variant={showSecond === (index === 1) ? 'secondary' : 'ghost'}
+                aria-pressed={showSecond === (index === 1)}
+                title={sheet.filename}
+                onClick={() => setShowSecond(index === 1)}
+              >
+                {SHEET_LABELS[sheet.kind ?? 'other']}
+              </Button>
+            ))}
+            {sheets.second ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                disabled={saving}
+                onClick={() => void save(() => onRemoveSheet?.())}
+              >
+                <X className="size-4" />
+                Quitar la segunda
+              </Button>
+            ) : (
+              <>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  className="sr-only"
+                  aria-label="Segunda lámina"
+                  accept=".png,.jpg,.jpeg,.webp,.tiff"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) void save(() => onAddSheet?.(file));
+                    event.target.value = '';
+                  }}
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={saving}
+                  onClick={() => fileRef.current?.click()}
+                >
+                  <ImagePlus className="size-4" />
+                  Agregar otra lámina
+                </Button>
+              </>
+            )}
+            <span className="text-muted-foreground">
+              {!sheets.second &&
+                'Con la lámina de medidas y la de espacios se leen mejor las paredes.'}
+              {sheets.second && sheets.match === true && 'Las paredes coinciden en ambas láminas.'}
+              {sheets.second &&
+                sheets.match === false &&
+                'Las láminas no coinciden: se usó solo la primera.'}
+            </span>
+          </div>
+        )}
+
         <p className="text-sm text-muted-foreground">
           {first ? 'Marca el segundo punto. Esc para cancelar.' : TOOLS.find((t) => t.tool === tool)!.hint}
         </p>
@@ -286,7 +389,7 @@ export default function PhotoReader({
               drag.current = null;
             }}
           >
-            {imageUrl && <image href={imageUrl} width={width} height={height} />}
+            {shownUrl && <image href={shownUrl} width={width} height={height} />}
             {outlines.map(({ space, points, x, y }) => (
               <g key={space.id}>
                 <polygon
