@@ -28,6 +28,7 @@ interface Bounds {
 }
 
 const FIT_PADDING = 0.95;
+const STROKE_FRACTION = 0.002;
 const MIN_ZOOM_ABS = 0.01;
 const MAX_ZOOM_ABS = 200;
 
@@ -277,6 +278,12 @@ export default function PlanViewer({
 
     boundsRef.current = computeBounds(spaces, flipY);
 
+    // Spaces are drawn in meters, so a width in pixels would be meters wide
+    const bounds = boundsRef.current;
+    const strokeWidth = bounds
+      ? Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY) * STROKE_FRACTION
+      : 0;
+
     spaces.forEach((space) => {
       if (!space.vertices || space.vertices.length < 3) return;
 
@@ -287,8 +294,7 @@ export default function PlanViewer({
         fill: getColor(space.space_type),
         opacity: 0.4,
         stroke: getColor(space.space_type),
-        strokeWidth: 1.25,
-        strokeUniform: true,
+        strokeWidth,
         objectCaching: false,
         selectable: mode === 'edit',
         hoverCursor: 'pointer',
