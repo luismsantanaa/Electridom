@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
-import RoomsForm from './RoomsForm';
+import RoomsForm, { type RoomPlaces } from './RoomsForm';
 import DemandForm from './DemandForm';
 import CircuitsForm from './CircuitsForm';
 import FeederForm from './FeederForm';
@@ -57,6 +57,7 @@ export default function CalculatorPage() {
     staleTime: Infinity,
     gcTime: 0,
   });
+  const [places, setPlaces] = useState<RoomPlaces>({});
   const [requests, setRequests] = useState<Partial<ReportSteps>>({});
 
   // Later steps are built on earlier ones, so recalculating a step discards them
@@ -183,7 +184,9 @@ export default function CalculatorPage() {
               (plan.data && { surfaces: plan.data.surfaces, consumptions: [] })
             }
             excluded={plan.data?.excluded}
-            onComplete={(data, request) => {
+            places={{ ...plan.data?.places, ...places }}
+            onComplete={(data, request, onPlan) => {
+              setPlaces(onPlan);
               setRoomsResult(data);
               completeStep(0, { roomsData: request });
             }}
@@ -211,6 +214,7 @@ export default function CalculatorPage() {
         {step === 3 && (
           <FeederForm
             circuitsResult={circuitsResult}
+            places={places}
             voltage={voltage}
             phases={phases}
             onComplete={(data, request) => {

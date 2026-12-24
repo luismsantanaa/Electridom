@@ -42,6 +42,21 @@ describe('planRooms', () => {
     expect(surfaces.map((s) => s.name)).toEqual(['Baño', 'Baño (2)']);
   });
 
+  it('places the rooms of every floor on the same origin', () => {
+    const at = (name: string, level: number, origin_x: number): DetectedSpace => ({
+      ...space(name, 'sala'),
+      vertices: [{ x: origin_x + 2, y: 3 }],
+      location: { level, origin_x, origin_y: 0 },
+    });
+    const { surfaces, places } = planRooms([at('Sala', 1, 68), at('Estar', 2, 96)]);
+
+    expect(surfaces.map((s) => s.level)).toEqual([1, 2]);
+    expect(places).toEqual({
+      Sala: { level: 1, points: [[2, 3]] },
+      Estar: { level: 2, points: [[2, 3]] },
+    });
+  });
+
   it('drops pieces too small to calculate', () => {
     expect(planRooms([space('Nicho', 'deposito', 0.05)]).surfaces).toEqual([]);
   });

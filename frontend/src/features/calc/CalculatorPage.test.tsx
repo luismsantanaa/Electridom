@@ -293,4 +293,47 @@ describe('CalculatorPage', () => {
     expect(screen.getByLabelText('Nombre ambiente 1')).toHaveValue('Cocina nueva');
     expect(screen.getByLabelText('Área ambiente 3')).toHaveValue(16.31);
   });
+
+  it('estimates the circuits from the room of the panel', async () => {
+    const user = userEvent.setup();
+    Element.prototype.hasPointerCapture ??= () => false;
+    Element.prototype.scrollIntoView ??= () => {};
+    const space = (name: string, x: number, level: number, origin_x: number) => ({
+      id: name,
+      name,
+      space_type: 'sala',
+      area_m2: 12,
+      vertices: [
+        { x: origin_x + x, y: 0 },
+        { x: origin_x + x + 4, y: 3 },
+      ],
+      location: { level, origin_x, origin_y: 0 },
+    });
+    vi.mocked(plansApi.getResult).mockResolvedValue({
+      spaces: [space('Entrada', 0, 1, 68), space('Cocina', 13, 2, 96)],
+    } as unknown as PlanResultResponse);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={['/calculator?planId=plan-1']}>
+          <CalculatorPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await screen.findByText(/2 ambientes cargados/);
+    for (const code of ['CE-01', 'CE-02', 'CE-03']) {
+      await user.click(
+        await screen.findByRole('button', { name: new RegExp(`Calcular .*\\(${code}\\)`) }),
+      );
+    }
+    expect(vi.mocked(calcApi.rooms).mock.calls.at(-1)![0].surfaces).toEqual([
+      { name: 'Entrada', area_m2: 12, level: 1 },
+      { name: 'Cocina', area_m2: 12, level: 2 },
+    ]);
+
+    expect(await screen.findByLabelText('Longitud C001')).toHaveValue(20);
+    await user.click(screen.getByLabelText('¿Dónde está el panel?'));
+    await user.click(await screen.findByRole('option', { name: /Entrada/ }));
+    // 1.2 up + 15 + 1.5 along the walls + one floor (2.85) + 2.4 down
+    expect(screen.getByLabelText('Longitud C001')).toHaveValue(23);
+  });
 });

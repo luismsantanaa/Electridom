@@ -57,6 +57,7 @@ export function splitByRoom(
     const rooms = environments
       .map((e) => ({
         environment: e.name,
+        level: e.level,
         carga_va: e.cargas_por_categoria
           .filter((c) => c.category === category)
           .reduce((sum, c) => sum + c.carga_va, 0),
@@ -70,6 +71,7 @@ export function splitByRoom(
       carga_diversificada_va: round((carga_diversificada_va * room.carga_va) / total),
       demand_factor,
       environment: room.environment,
+      level: room.level,
     }));
   });
 }

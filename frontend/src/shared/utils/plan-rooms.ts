@@ -1,4 +1,5 @@
 import type { Surface } from '@shared/types/calc.types';
+import type { RoomPlace } from './circuit-length';
 import type { DetectedSpace } from '@shared/types/plan.types';
 
 // NEC 220 leaves open porches and garages out of the floor area for general lighting
@@ -18,11 +19,13 @@ export interface PlanRooms {
   surfaces: Surface[];
   /** Left out by default; the user can add them one by one. */
   excluded: { surface: Surface; reason: string }[];
+  /** Where each room is, by name. Only DXF plans tell it. */
+  places: Record<string, RoomPlace>;
 }
 
 /** Turn the spaces of a plan into the rooms of the calculator. */
 export function planRooms(spaces: DetectedSpace[]): PlanRooms {
-  const result: PlanRooms = { surfaces: [], excluded: [] };
+  const result: PlanRooms = { surfaces: [], excluded: [], places: {} };
   const used = new Map<string, number>();
 
   for (const space of spaces) {
@@ -31,10 +34,21 @@ export function planRooms(spaces: DetectedSpace[]): PlanRooms {
     const base = space.name?.trim() || 'Espacio';
     const times = (used.get(base) ?? 0) + 1;
     used.set(base, times);
-    const surface = {
+    const { location } = space;
+    const surface: Surface = {
       name: times > 1 ? `${base} (${times})` : base,
       area_m2: Math.round(space.area_m2 * 100) / 100,
+      ...(location && { level: location.level }),
     };
+    if (location) {
+      result.places[surface.name] = {
+        level: location.level,
+        points: space.vertices.map(({ x, y }) => [
+          x - location.origin_x,
+          y - location.origin_y,
+        ]),
+      };
+    }
 
     const type = space.space_type ?? 'unknown';
     if (OUTSIDE_FLOOR_AREA.has(type)) {

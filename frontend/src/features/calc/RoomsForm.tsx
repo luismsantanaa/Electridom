@@ -3,6 +3,7 @@ import { Loader2, Plus, Trash2 } from 'lucide-react';
 import { useRoomsCalc } from './useCalculations';
 import type { Surface, Consumption, RoomsResponse, RoomsRequest } from '@shared/types/calc.types';
 import { CONSUMPTION_TYPES } from '@shared/utils/demand-categories';
+import type { RoomPlace } from '@shared/utils/circuit-length';
 import type { PlanRooms } from '@shared/utils/plan-rooms';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,6 +18,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
+const levelOf = (room: RoomDraft) => room.level ?? room.place?.level ?? 1;
+
 const emptyConsumption: Consumption = {
   name: '',
   environment: '',
@@ -24,17 +27,31 @@ const emptyConsumption: Consumption = {
   type: 'electrodomestico',
 };
 
+/** A room being edited; its place on the plan follows it when it is renamed. */
+type RoomDraft = Surface & { place?: RoomPlace };
+
+export type RoomPlaces = Record<string, RoomPlace>;
+
 interface RoomsFormProps {
   /** Values to start from: what was already calculated, or the rooms of a plan. */
   initial?: RoomsRequest;
   /** Spaces of the plan that were left out, offered one by one. */
   excluded?: PlanRooms['excluded'];
-  onComplete: (data: RoomsResponse, request: RoomsRequest) => void;
+  places?: RoomPlaces;
+  onComplete: (data: RoomsResponse, request: RoomsRequest, places: RoomPlaces) => void;
 }
 
-export default function RoomsForm({ initial, excluded = [], onComplete }: RoomsFormProps) {
-  const [surfaces, setSurfaces] = useState<Surface[]>(
-    initial?.surfaces.length ? initial.surfaces : [{ name: '', area_m2: 0 }],
+export default function RoomsForm({
+  initial,
+  excluded = [],
+  places = {},
+  onComplete,
+}: RoomsFormProps) {
+  const placed = (s: Surface): RoomDraft => ({ ...s, place: places[s.name] });
+  const [surfaces, setSurfaces] = useState<RoomDraft[]>(
+    initial?.surfaces.length
+      ? initial.surfaces.map(placed)
+      : [{ name: '', area_m2: 0 }],
   );
   const [consumptions, setConsumptions] = useState<Consumption[]>(
     initial?.consumptions.length ? initial.consumptions : [emptyConsumption],
@@ -50,7 +67,7 @@ export default function RoomsForm({ initial, excluded = [], onComplete }: RoomsF
 
   const addSurface = () => setSurfaces([...surfaces, { name: '', area_m2: 0 }]);
   const removeSurface = (i: number) => setSurfaces(surfaces.filter((_, idx) => idx !== i));
-  const updateSurface = (i: number, field: keyof Surface, value: string | number) => {
+  const updateSurface = (i: number, field: 'name' | 'area_m2' | 'level', value: string | number) => {
     setSurfaces(surfaces.map((s, idx) => (idx === i ? { ...s, [field]: value } : s)));
     // What was assigned to a room follows it when it is renamed
     const previous = surfaces[i].name;
@@ -72,15 +89,25 @@ export default function RoomsForm({ initial, excluded = [], onComplete }: RoomsF
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
+    const rooms = surfaces
+      .filter((s) => s.name.trim())
+      .map((s) => ({ ...s, name: s.name.trim(), level: levelOf(s) }));
+    // The floor only matters when there is more than one
+    const severalFloors = new Set(rooms.map((r) => r.level)).size > 1;
+    const onPlan = Object.fromEntries(
+      rooms.flatMap(({ name, level, place }) => (place ? [[name, { ...place, level }]] : [])),
+    );
     mutation.mutate(
       {
         system: { voltage, phases },
-        surfaces: surfaces
-          .filter((s) => s.name.trim())
-          .map((s) => ({ ...s, name: s.name.trim() })),
+        surfaces: rooms.map(({ name, area_m2, level }) => ({
+          name,
+          area_m2,
+          ...(severalFloors && { level }),
+        })),
         consumptions: consumptions.filter((c) => c.name && roomNames.includes(c.environment)),
       },
-      { onSuccess: onComplete },
+      { onSuccess: (data, request) => onComplete(data, request, onPlan) },
     );
   };
 
@@ -151,6 +178,17 @@ export default function RoomsForm({ initial, excluded = [], onComplete }: RoomsF
                 step="any"
                 aria-label={`Área ambiente ${i + 1}`}
               />
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                Piso
+                <Input
+                  type="number"
+                  value={levelOf(s)}
+                  onChange={(e) => updateSurface(i, 'level', +e.target.value)}
+                  className="w-16"
+                  step={1}
+                  aria-label={`Piso ambiente ${i + 1}`}
+                />
+              </div>
               {surfaces.length > 1 && (
                 <Button
                   type="button"
@@ -183,7 +221,7 @@ export default function RoomsForm({ initial, excluded = [], onComplete }: RoomsF
                     size="sm"
                     title={reason}
                     onClick={() =>
-                      setSurfaces([...surfaces.filter((s) => s.name || s.area_m2), surface])
+                      setSurfaces([...surfaces.filter((s) => s.name || s.area_m2), placed(surface)])
                     }
                   >
                     <Plus className="size-3.5" />

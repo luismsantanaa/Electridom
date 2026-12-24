@@ -9,6 +9,7 @@ export interface SystemConfig {
 export interface Surface {
   name: string;
   area_m2: number;
+  level?: number;
 }
 
 export interface Consumption {
@@ -31,6 +32,7 @@ export interface EnvironmentResult {
   carga_va: number;
   fp: number;
   observaciones?: string;
+  level?: number;
   cargas_por_categoria: CategoryLoad[];
 }
 
@@ -99,6 +101,7 @@ export interface DiversifiedLoadInput {
   demand_factor?: number;
   description?: string;
   environment?: string;
+  level?: number;
 }
 
 export interface ElectricSystem {
@@ -123,6 +126,7 @@ export interface CircuitResult {
   id_circuito: string;
   name: string;
   loads: { category: string; environment?: string }[];
+  level?: number;
   carga_total_va: number;
   corriente_total_a: number;
   breaker: { amp: number; poles: number; curve: string };

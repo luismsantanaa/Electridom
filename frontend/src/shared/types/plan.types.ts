@@ -12,6 +12,13 @@ export interface SpaceMeasurements {
   confidence: number;
 }
 
+/** Floor of a space and the origin of its sheet, which is common to every floor. */
+export interface SpaceLocation {
+  level: number;
+  origin_x: number;
+  origin_y: number;
+}
+
 export interface DetectedSpace {
   id: string;
   name: string;
@@ -23,6 +30,8 @@ export interface DetectedSpace {
   classification_method: string;
   /** Missing in PDF and image plans, and in plans processed before it existed. */
   measurements?: SpaceMeasurements | null;
+  /** Only in DXF plans. */
+  location?: SpaceLocation | null;
   is_verified: boolean;
 }
 

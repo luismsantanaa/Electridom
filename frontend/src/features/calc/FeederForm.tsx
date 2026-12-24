@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useFeederCalc } from './useCalculations';
-import type { CircuitsResponse, FeederResponse, FeederRequest } from '@shared/types/calc.types';
+import type { RoomPlaces } from './RoomsForm';
+import type { CircuitResult, CircuitsResponse, FeederResponse, FeederRequest } from '@shared/types/calc.types';
+import { estimateLength } from '@shared/utils/circuit-length';
 import { categoryLabel } from '@shared/utils/demand-categories';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,6 +23,8 @@ import { useClientPagination } from '@/shared/hooks/useClientPagination';
 const DEFAULT_LENGTH_M = 20;
 
 interface FeederFormProps {
+  /** Where the rooms are, when they come from a plan. */
+  places?: RoomPlaces;
   circuitsResult: CircuitsResponse | null;
   voltage: number;
   phases: number;
@@ -28,6 +32,7 @@ interface FeederFormProps {
 }
 
 export default function FeederForm({
+  places = {},
   circuitsResult,
   voltage,
   phases,
@@ -36,10 +41,21 @@ export default function FeederForm({
   const [longitud, setLongitud] = useState(30);
   const [material, setMaterial] = useState('Cu');
   const [lengths, setLengths] = useState<Record<string, number>>({});
+  const [panelRoom, setPanelRoom] = useState('');
+  const placeNames = Object.keys(places);
 
   const mutation = useFeederCalc();
 
   const circuitos = circuitsResult?.circuitos_ramales ?? [];
+  const lengthOf = (circuit: CircuitResult) => {
+    const typed = lengths[circuit.id_circuito];
+    if (typed !== undefined) return typed;
+    const rooms = circuit.loads.flatMap(({ environment }) =>
+      environment && places[environment] ? [places[environment]] : [],
+    );
+    const panel = places[panelRoom];
+    return (panel && estimateLength(panel, rooms)) ?? DEFAULT_LENGTH_M;
+  };
   const warnings = circuitos.flatMap((c) =>
     (c.observaciones ?? [])
       .filter((o) => o.startsWith('⚠️'))
@@ -70,7 +86,7 @@ export default function FeederForm({
           corriente_total_a: c.corriente_total_a,
           carga_total_va: c.carga_total_va,
           section_mm2: c.conductor.section_mm2,
-          length_m: lengths[c.id_circuito] ?? DEFAULT_LENGTH_M,
+          length_m: lengthOf(c),
         })),
         system: {
           voltage_v: voltage,
@@ -91,6 +107,34 @@ export default function FeederForm({
           <CardTitle className="text-base">Circuitos Ramales (desde CE-03)</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
+          {circuitos.length > 0 && placeNames.length > 0 && (
+            <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
+              <Label htmlFor="feeder-panel">¿Dónde está el panel?</Label>
+              <Select
+                value={panelRoom}
+                onValueChange={(room) => {
+                  setPanelRoom(room);
+                  setLengths({});
+                }}
+              >
+                <SelectTrigger id="feeder-panel" className="w-full sm:w-72">
+                  <SelectValue placeholder="Elige un ambiente" />
+                </SelectTrigger>
+                <SelectContent>
+                  {placeNames.map((name) => (
+                    <SelectItem key={name} value={name}>
+                      {name} · piso {places[name].level}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                {panelRoom
+                  ? 'Longitudes estimadas desde el centro de ese ambiente hasta el punto más lejano de cada circuito. Corrígelas si conoces el recorrido.'
+                  : 'Con ese dato se estima la longitud de cada circuito a partir del plano.'}
+              </p>
+            </div>
+          )}
           {circuitos.length ? (
             <>
               <div className="overflow-x-auto">
@@ -115,6 +159,7 @@ export default function FeederForm({
                           <span className="text-muted-foreground">
                             {' '}
                             {c.loads.map((l) => l.environment).filter(Boolean).join(', ')}
+                            {c.level !== undefined && ` · piso ${c.level}`}
                           </span>
                         </td>
                         <td className="py-2 text-right tabular-nums">
@@ -132,7 +177,7 @@ export default function FeederForm({
                         <td className="py-1 pl-4 text-right">
                           <Input
                             type="number"
-                            value={(lengths[c.id_circuito] ?? DEFAULT_LENGTH_M) || ''}
+                            value={lengthOf(c) || ''}
                             onChange={(e) =>
                               setLengths({ ...lengths, [c.id_circuito]: +e.target.value })
                             }
