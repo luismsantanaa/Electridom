@@ -25,6 +25,7 @@ from app.services.dxf.architectural_sheets import (
     find_architectural_sheets,
     restrict_to_sheet,
 )
+from app.services.dxf.doors import Door, cut_doorway, find_doors, without_door_leaves
 from app.services.dxf.parser import DxfEntities
 
 # Standard residential values in the Dominican Republic (typical construction practice).
@@ -33,6 +34,9 @@ SLAB_THICKNESS_M = 0.15  # reinforced concrete slab between floors
 FLOOR_TO_FLOOR_M = CEILING_HEIGHT_M + SLAB_THICKNESS_M
 WALL_THICKNESS_M = 0.15  # typical block wall (bloque de 6") with plaster
 MIN_WALL_LENGTH_M = 0.25
+DOOR_HEIGHT_M = 2.10  # standard interior door
+# Walls are drawn as two faces; both, and the threshold, lie this close to the closed leaf.
+DOORWAY_DEPTH_M = 0.3
 # A line belongs to a wall when it lies within this distance of a room boundary.
 WALL_MATCH_TOLERANCE_M = 0.2
 # Sheet title block (cajetin) sits in the right-most strip of each sheet; walls never do.
@@ -51,23 +55,56 @@ def _in_title_block(x1: float, x2: float, sheet: ArchitecturalSheet) -> bool:
     return min(x1, x2) - sheet.bounds[0] >= limit
 
 
-def _candidate_segments(entities: DxfEntities, sheet: ArchitecturalSheet) -> list[LineString]:
+def _candidate_segments(
+    entities: DxfEntities,
+    sheet: ArchitecturalSheet,
+    doors: list[Door],
+) -> list[LineString]:
     """Line segments of the sheet in drawing coordinates, outside the title block."""
-    segments: list[LineString] = []
+    segments: list[tuple[tuple[float, float], tuple[float, float]]] = []
     for line in entities.lines:
         if _in_title_block(line.start[0], line.end[0], sheet):
             continue
         if math.dist(line.start, line.end) < MIN_WALL_LENGTH_M:
             continue
-        segments.append(LineString([line.start, line.end]))
+        segments.append((line.start, line.end))
     for poly in entities.polylines:
         if poly.points and _in_title_block(poly.points[0][0], poly.points[-1][0], sheet):
             continue
         pts = poly.points + ([poly.points[0]] if poly.is_closed and poly.points else [])
         for a, b in zip(pts, pts[1:]):
             if math.dist(a, b) >= MIN_WALL_LENGTH_M:
-                segments.append(LineString([a, b]))
-    return segments
+                segments.append((a, b))
+    return _with_doorways(without_door_leaves(segments, doors), doors)
+
+
+def _with_doorways(
+    segments: list[tuple[tuple[float, float], tuple[float, float]]],
+    doors: list[Door],
+) -> list[LineString]:
+    """Wall segments with a gap at every door."""
+    lines = [LineString(segment) for segment in segments]
+    for door in doors:
+        lines = [part for line in lines for part in cut_doorway(line, door, DOORWAY_DEPTH_M)]
+    return lines
+
+
+def _door_items(doors: list[Door], sheet: ArchitecturalSheet) -> list[dict[str, Any]]:
+    """Doors in sheet coordinates, as the viewer needs them."""
+    minx, miny = sheet.bounds[0], sheet.bounds[1]
+
+    def local(point: tuple[float, float]) -> list[float]:
+        return [_round(point[0] - minx), _round(point[1] - miny)]
+
+    return [
+        {
+            "hinge": local(door.hinge),
+            "closed_end": local(door.closed_end),
+            "leaf_end": local(door.leaf_end),
+            "height": DOOR_HEIGHT_M,
+        }
+        for door in doors
+    ]
 
 
 _SAMPLES_PER_SEGMENT = 9
@@ -123,7 +160,11 @@ def build_model(
     drawing coordinates.
     """
     sheets = sorted(find_architectural_sheets(entities), key=lambda s: s.level)
-    sheet_segments = [_candidate_segments(restrict_to_sheet(entities, s), s) for s in sheets]
+    sheet_entities = [restrict_to_sheet(entities, s) for s in sheets]
+    sheet_doors = [find_doors(e) for e in sheet_entities]
+    sheet_segments = [
+        _candidate_segments(e, s, d) for e, s, d in zip(sheet_entities, sheets, sheet_doors)
+    ]
     levels: list[dict[str, Any]] = []
     room_polygons: list[list[Polygon]] = [[] for _ in sheets]
     for index, sheet in enumerate(sheets):
@@ -138,6 +179,7 @@ def build_model(
                 "width": _round(maxx - minx),
                 "depth": _round(maxy - miny),
                 "walls": [],
+                "doors": _door_items(sheet_doors[index], sheet),
                 "spaces": [],
             }
         )
@@ -188,7 +230,8 @@ def build_model(
         "limitations": [
             "Altura libre y espesor de losa son valores estandar, no leidos del plano.",
             "Muros: lineas sobre el contorno de cada espacio detectado; muros sin espacio asociado no se dibujan.",
-            "Puertas y ventanas no se detectan; los muros no tienen huecos.",
+            "Puertas: se reconocen por su hoja y su arco de giro; altura estandar. "
+            "Ventanas no se detectan.",
             "Escaleras no identificadas en este plano.",
         ],
     }

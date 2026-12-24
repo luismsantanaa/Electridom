@@ -19,6 +19,8 @@ interface Model3DViewerProps {
 const BACKGROUND = 0x0b1220;
 const WALL_COLOR = 0xe2e8f0;
 const SLAB_COLOR = 0x475569;
+const DOOR_COLOR = 0x9a6b3f;
+const DOOR_THICKNESS_M = 0.045;
 const TOUR_MOVE_SECONDS = 1.8;
 const TOUR_HOLD_SECONDS = 1.4;
 
@@ -131,6 +133,32 @@ function buildLevel(level: Model3DLevel, model: Model3D, disposables: Array<{ di
       group.add(new THREE.Mesh(merged, material));
       disposables.push(merged, material);
     }
+  }
+
+  // Doors: the wall above the opening, and the leaf standing open.
+  const doorMaterials = {
+    lintel: new THREE.MeshStandardMaterial({ color: WALL_COLOR, roughness: 0.85 }),
+    leaf: new THREE.MeshStandardMaterial({ color: DOOR_COLOR, roughness: 0.7 }),
+  };
+  disposables.push(doorMaterials.lintel, doorMaterials.leaf);
+  const addPanel = (
+    from: [number, number],
+    to: [number, number],
+    bottom: number,
+    top: number,
+    thickness: number,
+    material: THREE.Material,
+  ) => {
+    const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    if (length < 0.05 || top <= bottom) return;
+    const geometry = new THREE.BoxGeometry(length, top - bottom, thickness);
+    geometry.applyMatrix4(wallMatrix(from[0], from[1], to[0], to[1], elev + (bottom + top) / 2));
+    group.add(new THREE.Mesh(geometry, material));
+    disposables.push(geometry);
+  };
+  for (const door of level.doors) {
+    addPanel(door.hinge, door.closed_end, door.height, height, wallThickness, doorMaterials.lintel);
+    addPanel(door.hinge, door.leaf_end, 0, door.height, DOOR_THICKNESS_M, doorMaterials.leaf);
   }
 
   // Spaces: colored floor per room, with a name label.

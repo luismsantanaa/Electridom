@@ -12,10 +12,13 @@ import logging
 from dataclasses import dataclass, field
 from typing import Any
 
+from shapely.geometry import Polygon
+
 from app.services.dxf.architectural_sheets import (
     select_architectural_entities,
     touches_sheet_edge,
 )
+from app.services.dxf.doors import close_doorways, find_doors
 from app.services.dxf.parser import DxfEntities, DxfParser, TextEntity, detect_scale
 from app.services.dxf.polygon_builder import PolygonBuilder
 
@@ -61,6 +64,24 @@ def _drop_wall_outlines(polygons: list[Any]) -> list[Any]:
     return kept
 
 
+def _fill_furniture_holes(polygons: list[Any]) -> list[Any]:
+    """Count the floor under furniture as part of the room.
+
+    Furniture drawn inside a room leaves holes in its polygon. A hole is kept only when
+    another detected space takes most of it.
+    """
+    filled: list[Any] = []
+    for polygon in polygons:
+        holes = []
+        for ring in polygon.interiors:
+            hole = Polygon(ring)
+            inner = sum(hole.intersection(p).area for p in polygons if p is not polygon)
+            if inner > hole.area / 2:
+                holes.append(ring)
+        filled.append(Polygon(polygon.exterior, holes))
+    return filled
+
+
 def _drop_noise_arcs(entities: DxfEntities) -> DxfEntities:
     """Return a shallow copy of ``entities`` without tiny arcs before polygon building."""
     kept = [arc for arc in entities.arcs if arc.radius >= MIN_ARC_RADIUS_M]
@@ -77,9 +98,16 @@ def _build_space_polygons(
     entities: DxfEntities,
     scale: float,
 ) -> list[Any]:
-    """Build the closed polygons of a drawing without noise arcs, slivers or wall outlines."""
-    polygons = builder.build_polygons(_drop_noise_arcs(entities), scale=scale)
-    return _drop_wall_outlines(_drop_sliver_artifacts(polygons))
+    """Build the closed polygons of a drawing without noise arcs, slivers or wall outlines.
+
+    Doors are shut first: an open doorway would join two rooms into one.
+    """
+    doors = find_doors(entities, scale)
+    if doors:
+        logger.info("Closed %d doorways", len(doors))
+    shut = close_doorways(_drop_noise_arcs(entities), doors, scale)
+    polygons = builder.build_polygons(shut, scale=scale)
+    return _fill_furniture_holes(_drop_wall_outlines(_drop_sliver_artifacts(polygons)))
 
 
 @dataclass
