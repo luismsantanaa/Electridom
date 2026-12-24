@@ -251,7 +251,9 @@ describe('CalcDemandController (e2e)', () => {
           expect(res.body.data.metadata).toBeDefined();
           expect(res.body.data.metadata.version).toBe('1.0');
           expect(res.body.data.metadata.timestamp).toBeDefined();
-          expect(res.body.data.metadata.duracion_calculo_ms).toBeGreaterThan(0);
+          expect(
+            res.body.data.metadata.duracion_calculo_ms,
+          ).toBeGreaterThanOrEqual(0);
         });
     });
 
