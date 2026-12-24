@@ -8,20 +8,86 @@ import os
 import tempfile
 import uuid
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from sqlalchemy import delete, select
+from sqlalchemy.orm import selectinload
 
 from app.core.celery_app import celery_app
 from app.core.database import task_session_factory as async_session_factory
 from app.core.storage import storage
 from app.models.detected_space import DetectedSpace
 from app.models.plan import Plan
+from app.schemas.photo import PhotoSettings
+from app.services.photo.correction import correct
+from app.services.photo.reading import (
+    PictureFrame,
+    ReviewedSpace,
+    keep_reviewed,
+    read_photo,
+    was_named,
+)
 from app.services.processing.orchestrator import ProcessingOrchestrator
 
 logger = logging.getLogger(__name__)
 
 IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "tiff"}
+
+
+def _reviewed_spaces(plan: Plan) -> list[ReviewedSpace]:
+    return [
+        ReviewedSpace(space.name, space.space_type, space.is_verified, cast("Any", space.vertices))
+        for space in plan.detected_spaces
+        if space.is_verified or was_named(space.name, space.classification_method)
+    ]
+
+
+def _previous_frame(metadata: dict[str, Any]) -> PictureFrame | None:
+    """Picture on which the saved spaces were read, or None when they had no scale."""
+    if not metadata.get("meters_per_pixel") or "quarter_turns" not in metadata:
+        return None
+    return PictureFrame(
+        metadata["meters_per_pixel"],
+        metadata["quarter_turns"],
+        metadata["image_width_px"],
+        metadata["image_height_px"],
+    )
+
+
+def _process_image(
+    orchestrator: ProcessingOrchestrator, plan: Plan, path: Path
+) -> dict[str, Any]:
+    """Read a plan picture with what the user marked on it, once it is marked."""
+    previous = plan.processing_result or {}
+    stored = previous.get("photo")
+    settings = PhotoSettings.model_validate(stored) if stored else None
+    photo = correct(path.read_bytes(), settings.quarter_turns if settings else None)
+    if settings is None:
+        settings = PhotoSettings(quarter_turns=photo.quarter_turns)
+
+    height, width = photo.image.shape[:2]
+    result: dict[str, Any]
+    if settings.is_complete:
+        result = read_photo(photo, settings, orchestrator.ocr_engine)
+        frame = PictureFrame(result["scale"], settings.quarter_turns, width, height)
+        before = _previous_frame(previous.get("metadata") or {})
+        if before:
+            keep_reviewed(result["spaces"], frame, _reviewed_spaces(plan), before)
+        result["metadata"] = {"meters_per_pixel": frame.scale}
+    elif photo.is_photo or stored:
+        # Without a known distance there is no way to tell the size of a room
+        result = {"spaces": [], "scale": None, "metadata": {}}
+    else:
+        result = orchestrator.process_image(str(path))
+
+    result["metadata"].update(
+        image_width_px=width,
+        image_height_px=height,
+        is_photo=photo.is_photo,
+        quarter_turns=settings.quarter_turns,
+    )
+    result["photo"] = settings.model_dump()
+    return result
 
 
 @celery_app.task(name="process_pdf", bind=True)  # type: ignore[untyped-decorator]
@@ -37,7 +103,11 @@ async def _process_pdf_async(plan_id: str) -> dict[str, Any]:
 
     try:
         async with async_session_factory() as session:
-            result = await session.execute(select(Plan).where(Plan.id == plan_uuid))
+            result = await session.execute(
+                select(Plan)
+                .options(selectinload(Plan.detected_spaces))
+                .where(Plan.id == plan_uuid),
+            )
             plan = result.scalar_one_or_none()
 
             if not plan:
@@ -69,7 +139,7 @@ async def _process_pdf_async(plan_id: str) -> dict[str, Any]:
 
             orchestrator = ProcessingOrchestrator()
             if plan.file_type in IMAGE_EXTENSIONS:
-                processing_result = orchestrator.process_image(str(temp_path))
+                processing_result = _process_image(orchestrator, plan, temp_path)
             else:
                 processing_result = orchestrator.process_pdf(str(temp_path))
 
@@ -94,7 +164,9 @@ async def _process_pdf_async(plan_id: str) -> dict[str, Any]:
                         vertices=space_data.get("vertices") or [],
                         confidence=space_data.get("confidence"),
                         classification_method=space_data.get("classification_method"),
-                        is_verified=False,
+                        measurements=space_data.get("measurements"),
+                        location=space_data.get("location"),
+                        is_verified=space_data.get("is_verified", False),
                     ),
                 )
 
@@ -120,6 +192,8 @@ async def _process_pdf_async(plan_id: str) -> dict[str, Any]:
                     "average_confidence": metadata.get("average_confidence"),
                 },
             }
+            if "photo" in processing_result:
+                plan.processing_result["photo"] = processing_result["photo"]
             plan.processing_error = None
             await session.commit()
 

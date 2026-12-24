@@ -1,6 +1,7 @@
 """Processing endpoints — trigger and monitor plan processing."""
 
 import uuid
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
@@ -12,6 +13,14 @@ from app.models.plan import Plan
 from app.schemas.processing import ProcessingStatusResponse
 from app.tasks.process_dxf import process_dxf_task
 from app.tasks.process_pdf import process_pdf_task
+
+
+def restarted_result(plan: Plan, task_id: str) -> dict[str, Any]:
+    """Result of a plan in the queue. It keeps what the user marked on a picture."""
+    previous = plan.processing_result or {}
+    kept = {key: previous[key] for key in ("photo", "metadata") if key in previous}
+    return {"celery_task_id": task_id} | (kept if "photo" in kept else {})
+
 
 router = APIRouter(prefix="/api/plans", tags=["processing"])
 
@@ -48,7 +57,7 @@ async def process_plan(
         else process_pdf_task.delay(str(plan_id))
     )
 
-    plan.processing_result = {"celery_task_id": task.id}
+    plan.processing_result = restarted_result(plan, task.id)
     await db.flush()
 
     return ProcessingStatusResponse(
