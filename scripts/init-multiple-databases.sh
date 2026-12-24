@@ -21,16 +21,10 @@ if [ -n "${POSTGRES_MULTIPLE_DATABASES:-}" ]; then
         db=$(echo "$db" | xargs)  # Trim whitespace
         if [ -n "$db" ]; then
             echo "  → Creating database: ${db}"
-            psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-EOSQL
-                SELECT 'CREATE DATABASE "${db}" OWNER "${POSTGRES_USER}"'
-                WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '${db}');
-EOSQL
-            # Actually create it (the above is just a check, this does the creation)
-            psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" <<-EOSQL
-                SELECT 1 FROM pg_database WHERE datname = '${db}';
-EOSQL
-            if [ $? -ne 0 ]; then
-                createdb -O "$POSTGRES_USER" "$db" 2>/dev/null || true
+            exists=$(psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
+                -tAc "SELECT 1 FROM pg_database WHERE datname = '${db}'")
+            if [ -z "$exists" ]; then
+                createdb --username "$POSTGRES_USER" --owner "$POSTGRES_USER" "$db"
             fi
 
             # Enable PostGIS extension on the plans database
