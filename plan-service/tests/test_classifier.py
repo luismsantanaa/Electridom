@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 from shapely import Polygon
 
 from app.services.dxf.classifier import SpaceClassifier
@@ -118,3 +119,14 @@ def test_classify_ocr_typo_dormitorio():
     result = classifier.classify(polygon, texts, scale=1.0)
 
     assert result["space_type"] == "dormitorio"
+
+
+@pytest.mark.parametrize(
+    ("width", "depth", "name"),
+    [(2, 2, "Baño"), (2.6, 2.6, "Baño"), (4, 1.75, "Espacio")],
+)
+def test_suggested_names_are_in_spanish(width, depth, name):
+    """The name is shown to the user as it is."""
+    polygon = Polygon([(0, 0), (width, 0), (width, depth), (0, depth)])
+
+    assert SpaceClassifier().classify(polygon, [], scale=1.0)["suggested_name"] == name
