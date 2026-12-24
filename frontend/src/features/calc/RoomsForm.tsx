@@ -117,6 +117,7 @@ export default function RoomsForm({ onComplete }: RoomsFormProps) {
                 onChange={(e) => updateSurface(i, 'area_m2', +e.target.value)}
                 className="sm:w-32"
                 min={0}
+                step="any"
                 aria-label={`Área ambiente ${i + 1}`}
               />
               {surfaces.length > 1 && (
@@ -170,6 +171,7 @@ export default function RoomsForm({ onComplete }: RoomsFormProps) {
                 onChange={(e) => updateConsumption(i, 'power_w', +e.target.value)}
                 className="sm:w-28"
                 min={0}
+                step="any"
                 aria-label={`Watts consumo ${i + 1}`}
               />
               {consumptions.length > 1 && (

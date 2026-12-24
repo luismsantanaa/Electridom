@@ -45,7 +45,7 @@ describe('calcApi', () => {
   });
 
   it('should call circuits endpoint', async () => {
-    const mockResponse = { data: { circuitos: [], totales: {} } };
+    const mockResponse = { data: { circuitos_ramales: [], resumen: {} } };
     mockPost.mockResolvedValueOnce(mockResponse);
 
     const requestData = {
@@ -60,7 +60,7 @@ describe('calcApi', () => {
   });
 
   it('should call feeder endpoint', async () => {
-    const mockResponse = { data: { alimentador: {} } };
+    const mockResponse = { data: { circuitos_analisis: [], feeder: {}, resumen: {} } };
     mockPost.mockResolvedValueOnce(mockResponse);
 
     const requestData = {
@@ -76,7 +76,7 @@ describe('calcApi', () => {
   });
 
   it('should call grounding endpoint', async () => {
-    const mockResponse = { data: { electrodo: {}, conductor: {} } };
+    const mockResponse = { data: { conductor_proteccion: {}, conductor_tierra: {}, sistema_tierra: {} } };
     mockPost.mockResolvedValueOnce(mockResponse);
 
     const requestData = {

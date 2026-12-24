@@ -35,7 +35,7 @@ export default function FeederForm({
 
   const mutation = useFeederCalc();
 
-  const circuitos = circuitsResult?.circuitos ?? [];
+  const circuitos = circuitsResult?.circuitos_ramales ?? [];
   const {
     page,
     setPage,
@@ -48,8 +48,8 @@ export default function FeederForm({
     pageItems,
   } = useClientPagination(circuitos, 10);
 
-  const totalVA = circuitsResult?.totales.carga_total_va || 0;
-  const totalA = circuitsResult?.totales.corriente_total_a || 0;
+  const totalVA = circuitsResult?.resumen.carga_total_va || 0;
+  const totalA = circuitsResult?.resumen.corriente_total_a || 0;
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -60,7 +60,7 @@ export default function FeederForm({
           name: c.name,
           corriente_total_a: c.corriente_total_a,
           carga_total_va: c.carga_total_va,
-          length_m: c.length_m,
+          section_mm2: c.conductor.section_mm2,
         })),
         system: {
           voltage_v: voltage,
@@ -143,6 +143,7 @@ export default function FeederForm({
                 value={longitud}
                 onChange={(e) => setLongitud(+e.target.value)}
                 min={1}
+                step="any"
                 required
               />
             </div>
@@ -159,6 +160,9 @@ export default function FeederForm({
               </Select>
             </div>
           </div>
+          <p className="mt-3 text-xs text-muted-foreground">
+            La caída de tensión de cada circuito se calcula con 20 m de longitud.
+          </p>
         </CardContent>
       </Card>
 

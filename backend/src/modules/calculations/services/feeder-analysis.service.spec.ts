@@ -69,6 +69,16 @@ describe('FeederAnalysisService', () => {
     );
   });
 
+  it('uses the section of the branch conductor when it is given', async () => {
+    const peticion = solicitud({ longitudRamal: 10 });
+    peticion.circuitos_ramales[0].section_mm2 = 3.31; // 12 AWG
+
+    const { circuitos_analisis } = await service.analizar(peticion);
+
+    // 4 mm² es la sección más cercana de la tabla: 4.61 × 4 / 3.31 = 5.57 Ω/km
+    expect(circuitos_analisis[0].caida_tension_ramal_v).toBeCloseTo(1.11, 2);
+  });
+
   it('assumes 20 m when the branch length is missing', async () => {
     const { circuitos_analisis } = await service.analizar(solicitud({}));
     expect(circuitos_analisis[0].length_m).toBe(20);

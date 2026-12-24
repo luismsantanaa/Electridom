@@ -5,9 +5,11 @@ import type {
   DemandResponse,
   CircuitsResponse,
   FeederResponse,
+  GroundingConductor,
   GroundingResponse,
 } from '@shared/types/calc.types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -28,6 +30,23 @@ function Stat({ label, value }: { label: string; value: string }) {
       <div className="mt-1 text-lg font-bold tabular-nums tracking-tight text-foreground">
         {value}
       </div>
+    </div>
+  );
+}
+
+function GroundingConductorLine({
+  label,
+  conductor,
+}: {
+  label: string;
+  conductor: GroundingConductor;
+}) {
+  return (
+    <div>
+      {label}:{' '}
+      <strong className="text-foreground">
+        {conductor.section_mm2} mm² ({conductor.calibre_awg} AWG) {conductor.material}
+      </strong>
     </div>
   );
 }
@@ -117,14 +136,14 @@ export default function ResultsView({
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <Stat label="Total circuitos" value={String(circuits.totales.total_circuitos)} />
+              <Stat label="Total circuitos" value={String(circuits.resumen.total_circuitos)} />
               <Stat
                 label="Carga total"
-                value={`${circuits.totales.carga_total_va.toLocaleString()} VA`}
+                value={`${circuits.resumen.carga_total_va.toLocaleString()} VA`}
               />
               <Stat
                 label="Corriente total"
-                value={`${circuits.totales.corriente_total_a.toFixed(2)} A`}
+                value={`${circuits.resumen.corriente_total_a.toFixed(2)} A`}
               />
             </div>
           </CardContent>
@@ -139,14 +158,26 @@ export default function ResultsView({
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              <Stat label="Calibre" value={`${feeder.alimentador.calibre_awg} AWG`} />
-              <Stat label="Sección" value={`${feeder.alimentador.section_mm2} mm²`} />
-              <Stat label="Ampacidad" value={`${feeder.alimentador.ampacidad_a} A`} />
+              <Stat label="Sección" value={`${feeder.feeder.section_mm2} mm²`} />
+              <Stat label="Material" value={feeder.feeder.material} />
               <Stat
-                label="Caída tensión"
-                value={`${feeder.alimentador.caida_tension_pct.toFixed(2)}%`}
+                label="Caída alimentador"
+                value={`${feeder.feeder.caida_tension_alimentador_pct.toFixed(2)}%`}
+              />
+              <Stat
+                label={`Caída total (máx. ${feeder.resumen.limite_caida_total_pct}%)`}
+                value={`${feeder.feeder.caida_tension_total_max_pct.toFixed(2)}%`}
               />
             </div>
+            {feeder.resumen.estado_general === 'ERROR' && (
+              <Alert variant="destructive" className="mt-3">
+                <AlertDescription>
+                  {feeder.resumen.circuitos_fuera_limite > 0
+                    ? `${feeder.resumen.circuitos_fuera_limite} circuito(s) superan el ${feeder.resumen.limite_caida_ramal_pct}% de caída permitido.`
+                    : `La caída total supera el ${feeder.resumen.limite_caida_total_pct}% permitido.`}
+                </AlertDescription>
+              </Alert>
+            )}
           </CardContent>
         </Card>
       )}
@@ -164,46 +195,38 @@ export default function ResultsView({
                 <Separator />
                 <div className="space-y-1 text-muted-foreground">
                   <div>
-                    Tipo: <strong className="text-foreground">{grounding.electrodo.tipo}</strong>
+                    Tipo: <strong className="text-foreground">{grounding.sistema_tierra.tipo_electrodo}</strong>
                   </div>
                   <div>
                     Cantidad:{' '}
-                    <strong className="text-foreground">{grounding.electrodo.cantidad}</strong>
+                    <strong className="text-foreground">{grounding.sistema_tierra.numero_electrodos}</strong>
                   </div>
                   <div>
-                    Profundidad:{' '}
+                    Longitud:{' '}
                     <strong className="text-foreground">
-                      {grounding.electrodo.profundidad_m} m
+                      {grounding.sistema_tierra.longitud_electrodo_m} m
                     </strong>
                   </div>
                   <div>
-                    Resistencia:{' '}
+                    Resistencia máxima:{' '}
                     <strong className="text-foreground">
-                      {grounding.electrodo.resistencia_ohm} Ω
+                      {grounding.sistema_tierra.resistencia_maxima_ohm} Ω
                     </strong>
                   </div>
                 </div>
               </div>
               <div className="space-y-2 text-sm">
-                <h4 className="font-medium text-foreground">Conductor</h4>
+                <h4 className="font-medium text-foreground">Conductores</h4>
                 <Separator />
                 <div className="space-y-1 text-muted-foreground">
-                  <div>
-                    Sección:{' '}
-                    <strong className="text-foreground">
-                      {grounding.conductor.section_mm2} mm²
-                    </strong>
-                  </div>
-                  <div>
-                    Calibre:{' '}
-                    <strong className="text-foreground">
-                      {grounding.conductor.calibre_awg} AWG
-                    </strong>
-                  </div>
-                  <div>
-                    Material:{' '}
-                    <strong className="text-foreground">{grounding.conductor.material}</strong>
-                  </div>
+                  <GroundingConductorLine
+                    label="Al electrodo (GEC)"
+                    conductor={grounding.conductor_tierra}
+                  />
+                  <GroundingConductorLine
+                    label="De protección (EGC)"
+                    conductor={grounding.conductor_proteccion}
+                  />
                 </div>
               </div>
             </div>
@@ -212,7 +235,7 @@ export default function ResultsView({
       )}
 
       {/* Unifilar Advanced Export CTA */}
-      {circuits && circuits.circuitos.length > 0 && (
+      {circuits && circuits.circuitos_ramales.length > 0 && (
         <Card className="border-primary/20 bg-primary/5">
           <CardContent className="flex flex-col items-center gap-3 py-6 sm:flex-row sm:justify-between">
             <div className="flex items-center gap-3 text-center sm:text-left">
