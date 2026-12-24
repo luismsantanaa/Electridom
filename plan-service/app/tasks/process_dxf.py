@@ -20,7 +20,7 @@ from app.models.plan import Plan
 from app.services.dxf.classifier import SpaceClassifier
 from app.services.dxf.parser import DxfEntities
 from app.services.dxf.space_detection import collect_dxf_space_input
-from app.services.dxf.space_interpretation import interpret_spaces
+from app.services.dxf.space_interpretation import interpret_spaces, without_size_guess
 from app.services.geometry.measurement import SpaceMeasurement
 
 logger = logging.getLogger(__name__)
@@ -93,7 +93,9 @@ async def _process_dxf_async(plan_id: str) -> dict[str, Any]:
                 # Polygons are already scaled to meters by the builder;
                 # scaling again here would square the factor.
                 dimensions = measurer.calculate(polygon, scale=1.0)
-                classification = classifier.classify(polygon, space_input.texts, scale=scale)
+                classification = without_size_guess(
+                    classifier.classify(polygon, space_input.texts, scale=scale),
+                )
                 measured.append((dimensions, classification))
                 fallback_types.append(str(classification["space_type"]))
 

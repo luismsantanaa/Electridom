@@ -89,6 +89,51 @@ def test_process_dxf_full_pipeline(mock_session_factory, mock_storage, tmp_path)
     assert "statistics" in plan.processing_result
 
 
+def _create_unlabelled_dxf(tmp_path: Path) -> Path:
+    """One labelled bathroom plus unlabelled rooms the classifier would guess by size."""
+    filepath = tmp_path / "unlabelled.dxf"
+    doc = ezdxf.new("R2010")
+    doc.header["$INSUNITS"] = 6
+    msp = doc.modelspace()
+    rooms = [
+        (0, 2.5, 2),  # labelled BANO
+        (4, 2, 2),  # 4 m2, guessed as bano
+        (8, 4, 3),  # 12 m2, guessed as cocina
+        (14, 5, 4),  # 20 m2, guessed as sala
+        (21, 1, 5),  # elongated, guessed as pasillo
+    ]
+    for x, width, depth in rooms:
+        msp.add_lwpolyline([(x, 0), (x + width, 0), (x + width, depth), (x, depth)], close=True)
+    msp.add_text("BANO", dxfattribs={"insert": (1, 1), "height": 0.3})
+    doc.saveas(str(filepath))
+    return filepath
+
+
+@patch("app.tasks.process_dxf.storage")
+@patch("app.tasks.process_dxf.async_session_factory")
+def test_unlabelled_rooms_are_not_named_by_size(mock_session_factory, mock_storage, tmp_path):
+    """Without a label a room is never a bathroom, kitchen or living room; hallways stay."""
+    plan = _make_plan()
+    session = _mock_session(plan)
+    mock_session_factory.return_value = session
+    mock_storage.download_file.return_value = _create_unlabelled_dxf(tmp_path).read_bytes()
+
+    result = process_dxf_task(str(plan.id))
+
+    assert result["status"] == "completed"
+    spaces = session.add_all.call_args.args[0]
+    found = sorted((s.name, s.space_type, s.classification_method, s.confidence) for s in spaces)
+    assert found == [
+        ("Ba\u00f1o", "bano", "room_label", 0.95),
+        ("Espacio 1", "otro", "fallback", 0.3),
+        ("Espacio 2", "otro", "fallback", 0.3),
+        ("Espacio 3", "otro", "fallback", 0.3),
+        ("Pasillo", "pasillo", "heuristic_ratio", 0.5),
+    ]
+    assert result["statistics"]["classified_spaces"] == 2
+    assert result["statistics"]["unclassified_spaces"] == 3
+
+
 @patch("app.tasks.process_dxf.storage")
 @patch("app.tasks.process_dxf.async_session_factory")
 def test_process_dxf_invalid_file(mock_session_factory, mock_storage, tmp_path):

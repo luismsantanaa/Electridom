@@ -5,8 +5,9 @@ Rules, applied in this order:
    already kept, it is dropped (it is a container or a duplicate, not a room).
 2. Labels: a room label (e.g. "DORMITORIO") names the smallest kept polygon that
    contains it. A label names at most one room, and a room takes at most one label.
-3. Unnamed rooms take their type name ("Dormitorio", "Espacio") and every name is
-   numbered when it repeats ("Dormitorio 1", "Dormitorio 2").
+3. Unnamed rooms take their type name ("Pasillo", "Espacio"); a bathroom, kitchen or
+   living room is never guessed from size alone. Every name is numbered when it
+   repeats ("Dormitorio 1", "Dormitorio 2").
 """
 
 from __future__ import annotations
@@ -65,6 +66,8 @@ TYPE_DISPLAY: dict[str, str] = {
     "garaje": "Garaje",
     "escalera": "Escalera",
 }
+# Types never guessed from size alone: without a label the room stays "otro" ("Espacio").
+SIZE_GUESSED_TYPES = frozenset({"bano", "cocina", "sala"})
 _TRAILING_NUMBER = re.compile(r"\s*\d+$")
 
 
@@ -80,6 +83,23 @@ def room_label_of(text: str) -> tuple[str, str] | None:
     """Return (display name, space type) when the text is a room label, else None."""
     key = _TRAILING_NUMBER.sub("", normalize_label(text)).strip()
     return ROOM_LABELS.get(key)
+
+
+def without_size_guess(classification: dict[str, object]) -> dict[str, object]:
+    """Replace a bathroom, kitchen or living room guessed by shape with an unclassified space.
+
+    Only DXF uses this. In PDF and image plans a lower confidence triggers the paid
+    vision fallback, so the shared classifier keeps its guesses there.
+    """
+    guessed = str(classification["method"]).startswith("heuristic")
+    if not guessed or classification["space_type"] not in SIZE_GUESSED_TYPES:
+        return classification
+    return {
+        "space_type": "otro",
+        "confidence": 0.3,
+        "method": "fallback",
+        "suggested_name": "Espacio",
+    }
 
 
 @dataclass(frozen=True)
