@@ -16,6 +16,7 @@ import PlanViewer from './PlanViewer';
 import SpaceEditor from './SpaceEditor';
 import SpaceGraphics from './SpaceGraphics';
 import DrawingViewer from './DrawingViewer';
+import PhotoReader from './PhotoReader';
 const Model3DViewer = lazy(() => import('./Model3DViewer'));
 import { plansApi } from '@shared/api/plans.api';
 import {
@@ -23,7 +24,13 @@ import {
   averageNameConfidence,
   percent,
 } from '@shared/utils/space-reading';
-import type { DetectedSpace, PlanListItem } from '@shared/types/plan.types';
+import { IMAGE_TYPES, isMarked } from '@shared/utils/photo-marks';
+import type {
+  DetectedSpace,
+  PhotoSettings,
+  PlanListItem,
+  PlanResultResponse,
+} from '@shared/types/plan.types';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -54,6 +61,8 @@ import {
 } from '@/components/ui/select';
 
 type Phase = 'upload' | 'processing' | 'review';
+type ViewMode = 'photo' | 'viewer' | 'graphics' | 'drawing';
+type Photo = { settings: PhotoSettings; width: number; height: number };
 
 const STATUS_LABEL: Record<string, string> = {
   pending: 'Pendiente',
@@ -69,11 +78,13 @@ export default function PlansPage() {
   const [planId, setPlanId] = useState<string | null>(null);
   const [filename, setFilename] = useState('');
   const [fileType, setFileType] = useState<string>('');
+  const isImage = IMAGE_TYPES.has(fileType);
   const isCadFile = fileType === 'dxf' || fileType === 'dwg';
   const [spaces, setSpaces] = useState<DetectedSpace[]>([]);
   const [backgroundUrl, setBackgroundUrl] = useState<string | null>(null);
   const [metersPerPixel, setMetersPerPixel] = useState<number | null>(null);
-  const [viewMode, setViewMode] = useState<'viewer' | 'graphics' | 'drawing'>('viewer');
+  const [viewMode, setViewMode] = useState<ViewMode>('viewer');
+  const [photo, setPhoto] = useState<Photo | null>(null);
   const [graphicsMode, setGraphicsMode] = useState<'treemap' | 'bubble'>('treemap');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -86,14 +97,34 @@ export default function PlansPage() {
       return null;
     });
     setMetersPerPixel(null);
-    if (type !== 'png' && type !== 'jpg' && type !== 'jpeg') return;
+    if (!IMAGE_TYPES.has(type)) return;
     try {
-      const url = await plansApi.getDownloadObjectUrl(id);
+      const url = await plansApi.getImageObjectUrl(id);
       setBackgroundUrl(url);
     } catch {
       // Preview is optional; spaces still render without the raster backdrop.
     }
   }, []);
+
+  const showResult = useCallback(
+    (id: string, result: PlanResultResponse) => {
+      setSpaces(result.spaces);
+      setFileType(result.file_type);
+      // Before the state below: it clears what belongs to the previous picture
+      void loadPlanPreview(id, result.file_type);
+      setMetersPerPixel(result.metadata?.meters_per_pixel ?? null);
+      const { image_width_px: width, image_height_px: height } = result.metadata ?? {};
+      const settings = result.photo;
+      setPhoto(settings && width && height ? { settings, width, height } : null);
+      // A photo is read with the marks of the user, so it opens where they are made
+      setViewMode((mode) => {
+        if (settings && (result.metadata?.is_photo || isMarked(settings))) return 'photo';
+        return mode === 'photo' ? 'viewer' : mode;
+      });
+      setPhase('review');
+    },
+    [loadPlanPreview],
+  );
 
   const {
     data: plansData,
@@ -125,14 +156,14 @@ export default function PlansPage() {
 
         if (status.processing_status === 'completed') {
           const result = await plansApi.getResult(planId);
-          setSpaces(result.spaces);
-          setFileType(result.file_type);
-          setMetersPerPixel(result.metadata?.meters_per_pixel ?? null);
-          void loadPlanPreview(planId, result.file_type);
-          setPhase('review');
-          toast.success(
-            `Procesamiento listo: ${result.spaces.length} espacio(s) detectado(s)`,
-          );
+          showResult(planId, result);
+          if (result.metadata?.is_photo && result.photo && !isMarked(result.photo)) {
+            toast.info('Foto lista: marca una medida conocida y encierra cada planta');
+          } else {
+            toast.success(
+              `Procesamiento listo: ${result.spaces.length} espacio(s) detectado(s)`,
+            );
+          }
           void queryClient.invalidateQueries({ queryKey: ['plans'] });
           clearInterval(interval);
         } else if (status.processing_status === 'failed') {
@@ -157,7 +188,7 @@ export default function PlansPage() {
       cancelled = true;
       clearInterval(interval);
     };
-  }, [planId, phase, queryClient, loadPlanPreview]);
+  }, [planId, phase, queryClient, showResult]);
 
   const handleUploadComplete = useCallback((id: string, name: string) => {
     setPlanId(id);
@@ -179,6 +210,7 @@ export default function PlansPage() {
     setFilename('');
     setFileType('');
     setMetersPerPixel(null);
+    setPhoto(null);
     setSpaces([]);
   }, []);
 
@@ -204,15 +236,21 @@ export default function PlansPage() {
       const result = await plansApi.getResult(item.id);
       setPlanId(item.id);
       setFilename(item.original_filename);
-      setFileType(result.file_type || item.file_type);
-      setSpaces(result.spaces);
-      setMetersPerPixel(result.metadata?.meters_per_pixel ?? null);
-      void loadPlanPreview(item.id, result.file_type || item.file_type);
-      setPhase('review');
+      showResult(item.id, result);
     } catch {
       toast.error('No se pudo cargar el plano');
     }
-  }, [loadPlanPreview]);
+  }, [showResult]);
+
+  const readPhoto = async (settings: PhotoSettings) => {
+    if (!planId) return;
+    try {
+      await plansApi.updatePhoto(planId, settings);
+      setPhase('processing');
+    } catch {
+      toast.error('No se pudo leer la foto');
+    }
+  };
 
   const confirmDelete = async () => {
     if (!deleteTarget) return;
@@ -240,7 +278,7 @@ export default function PlansPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">Planos</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Sube PDF, DXF o PNG y revisa espacios detectados
+            Sube PDF, DXF o una imagen y revisa espacios detectados
           </p>
         </div>
         {phase !== 'upload' && (
@@ -454,9 +492,10 @@ export default function PlansPage() {
           <div className="flex flex-wrap items-center gap-3">
             <Tabs
               value={viewMode}
-              onValueChange={(v) => setViewMode(v as 'viewer' | 'graphics' | 'drawing')}
+              onValueChange={(v) => setViewMode(v as ViewMode)}
             >
               <TabsList>
+                {photo && <TabsTrigger value="photo">Leer foto</TabsTrigger>}
                 <TabsTrigger value="viewer">Visor 2D</TabsTrigger>
                 <TabsTrigger value="graphics">Gráfica</TabsTrigger>
                 <TabsTrigger value="drawing">Plano DXF/PDF</TabsTrigger>
@@ -486,7 +525,18 @@ export default function PlansPage() {
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <div className={viewMode !== 'graphics' && isCadFile ? 'lg:col-span-3' : 'lg:col-span-2'}>
-              {viewMode === 'viewer' && isCadFile && planId ? (
+              {viewMode === 'photo' && photo ? (
+                <PhotoReader
+                  key={photo.settings.quarter_turns}
+                  imageUrl={backgroundUrl}
+                  width={photo.width}
+                  height={photo.height}
+                  settings={photo.settings}
+                  spaces={spaces}
+                  metersPerPixel={metersPerPixel}
+                  onRead={readPhoto}
+                />
+              ) : viewMode === 'viewer' && isCadFile && planId ? (
                 <Suspense fallback={<div className="flex h-[60vh] items-center justify-center text-sm text-muted-foreground">Cargando visor 3D…</div>}>
                   <Model3DViewer planId={planId} height="min(88vh, 960px)" />
                 </Suspense>
@@ -496,7 +546,7 @@ export default function PlansPage() {
                   mode="view"
                   backgroundImageUrl={backgroundUrl ?? undefined}
                   metersPerPixel={metersPerPixel}
-                  flipY={fileType !== 'png' && fileType !== 'jpg' && fileType !== 'jpeg'}
+                  flipY={!isImage}
                 />
               ) : viewMode === 'drawing' ? (
                 <DrawingViewer
