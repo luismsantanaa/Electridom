@@ -1,13 +1,13 @@
 """Application configuration using pydantic-settings."""
 
-from typing import Annotated
 import json
+from typing import Annotated
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
-class Settings(BaseSettings):  # type: ignore[misc]
+class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
 
     model_config = SettingsConfigDict(
@@ -47,7 +47,16 @@ class Settings(BaseSettings):  # type: ignore[misc]
     # Processing
     max_file_size_mb: int = 60
     # NoDecode: allow comma-separated .env values (pdf,dxf) instead of JSON only
-    allowed_file_types: Annotated[list[str], NoDecode] = ["pdf", "dxf", "dwg", "png", "jpg", "jpeg", "webp", "tiff"]
+    allowed_file_types: Annotated[list[str], NoDecode] = [
+        "pdf",
+        "dxf",
+        "dwg",
+        "png",
+        "jpg",
+        "jpeg",
+        "webp",
+        "tiff",
+    ]
     processing_timeout_seconds: int = 120
 
     # AI/ML (optional)

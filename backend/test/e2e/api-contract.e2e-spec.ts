@@ -1,21 +1,21 @@
-﻿import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
-import { AppModule } from '../../src/app.module';
+import {
+  createTestApp,
+  resetDatabase,
+  seedReferenceData,
+} from './utils/test-app';
 
 describe('API Contract Tests (e2e)', () => {
   let app: INestApplication;
 
-  beforeEach(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleFixture.createNestApplication();
-    await app.init();
+  beforeAll(async () => {
+    app = await createTestApp();
+    await resetDatabase(app);
+    await seedReferenceData(app);
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await app.close();
   });
 
@@ -37,8 +37,8 @@ describe('API Contract Tests (e2e)', () => {
         .post('/api/calc/rooms/preview')
         .set('Origin', 'http://localhost:4200')
         .send({
-          superficies: [{ nombre: 'Sala', area_m2: 20 }],
-          consumos: [{ nombre: 'TV', ambiente: 'Sala', potencia_w: 100 }],
+          surfaces: [{ name: 'Sala', area_m2: 20 }],
+          consumptions: [{ name: 'TV', environment: 'Sala', power_w: 100 }],
         })
         .expect(200)
         .expect('Access-Control-Allow-Origin', 'http://localhost:4200')
@@ -47,247 +47,144 @@ describe('API Contract Tests (e2e)', () => {
   });
 
   describe('API Endpoints Contract', () => {
-    describe('POST /api/calc/rooms/preview', () => {
-      it('should accept valid frontend payload', () => {
-        const validPayload = {
-          system: {
-            voltage: 120,
-            phases: 1,
-            frequency: 60,
-          },
-          superficies: [
-            { nombre: 'Sala', area_m2: 18.5 },
-            { nombre: 'Cocina', area_m2: 12.0 },
+    // Mismos cuerpos que envía frontend/src/shared/api/calc.api.ts
+    const cases = [
+      {
+        path: '/api/calc/rooms/preview',
+        payload: {
+          system: { voltage: 120, phases: 1, frequency: 60 },
+          surfaces: [
+            { name: 'Sala', area_m2: 18.5 },
+            { name: 'Cocina', area_m2: 12.0 },
           ],
-          consumos: [
+          consumptions: [
             {
-              nombre: 'Refrigerador',
-              ambiente: 'Cocina',
-              potencia_w: 350,
+              name: 'Refrigerador',
+              environment: 'Cocina',
+              power_w: 350,
               fp: 0.85,
-              tipo: 'electrodomestico',
-            },
-            {
-              nombre: 'Televisor',
-              ambiente: 'Sala',
-              potencia_w: 120,
-              fp: 0.9,
-              tipo: 'electrodomestico',
+              type: 'electrodomestico',
             },
           ],
-        };
-
-        return request(app.getHttpServer())
-          .post('/api/calc/rooms/preview')
-          .send(validPayload)
-          .expect(200)
-          .expect((res) => {
-            expect(res.body).toHaveProperty('ambientes');
-            expect(res.body).toHaveProperty('totales');
-            expect(Array.isArray(res.body.ambientes)).toBe(true);
-            expect(res.body.totales).toHaveProperty('carga_total_va');
-            expect(res.body.totales).toHaveProperty('corriente_total_a');
-          });
-      });
-
-      it('should validate required fields', () => {
-        const invalidPayload = {
-          superficies: [],
-          consumos: [],
-        };
-
-        return request(app.getHttpServer())
-          .post('/api/calc/rooms/preview')
-          .send(invalidPayload)
-          .expect(400);
-      });
-    });
-
-    describe('POST /api/calc/demand/preview', () => {
-      it('should accept valid frontend payload', () => {
-        const validPayload = {
+        },
+        expected: [
+          'environments',
+          'totales.carga_total_va',
+          'totales.corriente_total_a',
+        ],
+      },
+      {
+        path: '/api/calc/demand/preview',
+        payload: {
+          cargas_por_categoria: [
+            { category: 'lighting_general', carga_va: 1453.5 },
+          ],
+          totales: { carga_total_va: 1453.5, voltage_v: 120, phases: 1 },
+        },
+        expected: [
+          'cargas_diversificadas',
+          'totales_diversificados.carga_total_diversificada_va',
+          'totales_diversificados.factor_diversificacion_efectivo',
+        ],
+      },
+      {
+        path: '/api/calc/circuits/preview',
+        payload: {
+          cargas_diversificadas: [
+            { category: 'lighting_general', carga_diversificada_va: 1453.5 },
+          ],
+          system: { voltage_v: 120, phases: 1, system_type: 1 },
+        },
+        expected: ['circuitos_ramales'],
+      },
+      {
+        path: '/api/calc/feeder/preview',
+        payload: {
+          circuitos_ramales: [
+            {
+              id_circuito: 'CIRC-001',
+              name: 'Iluminación',
+              corriente_total_a: 8.5,
+              carga_total_va: 1020,
+              length_m: 15,
+            },
+          ],
           system: {
-            voltage: 120,
+            voltage_v: 120,
             phases: 1,
-            frequency: 60,
+            corriente_total_a: 8.5,
+            carga_total_va: 1020,
           },
-          superficies: [{ nombre: 'Sala', area_m2: 18.5 }],
-          consumos: [
-            {
-              nombre: 'Televisor',
-              ambiente: 'Sala',
-              potencia_w: 120,
-              fp: 0.9,
-              tipo: 'electrodomestico',
-            },
-          ],
-        };
-
-        return request(app.getHttpServer())
-          .post('/api/calc/demand/preview')
-          .send(validPayload)
-          .expect(200)
-          .expect((res) => {
-            expect(res.body).toHaveProperty('ambientes');
-            expect(res.body).toHaveProperty('totales');
-            expect(res.body.totales).toHaveProperty('factor_demanda_promedio');
-          });
-      });
-    });
-
-    describe('POST /api/calc/circuits/preview', () => {
-      it('should accept valid frontend payload', () => {
-        const validPayload = {
+          parameters: { longitud_alimentador_m: 20, material_conductor: 'Cu' },
+        },
+        expected: [
+          'circuitos_analisis',
+          'feeder.section_mm2',
+          'feeder.caida_tension_alimentador_pct',
+        ],
+      },
+      {
+        path: '/api/calc/grounding/preview',
+        payload: {
           system: {
-            voltage: 120,
+            voltage_v: 120,
             phases: 1,
-            frequency: 60,
+            corriente_total_a: 61.8,
+            carga_total_va: 7416,
           },
-          superficies: [{ nombre: 'Sala', area_m2: 18.5 }],
-          consumos: [
-            {
-              nombre: 'Televisor',
-              ambiente: 'Sala',
-              potencia_w: 120,
-              fp: 0.9,
-              tipo: 'electrodomestico',
-            },
-          ],
-        };
-
-        return request(app.getHttpServer())
-          .post('/api/calc/circuits/preview')
-          .send(validPayload)
-          .expect(200)
-          .expect((res) => {
-            expect(res.body).toHaveProperty('circuitos');
-            expect(res.body).toHaveProperty('totales');
-            expect(Array.isArray(res.body.circuitos)).toBe(true);
-          });
-      });
-    });
-
-    describe('POST /api/calc/feeder/preview', () => {
-      it('should accept valid frontend payload', () => {
-        const validPayload = {
-          system: {
-            voltage: 120,
-            phases: 1,
-            frequency: 60,
+          feeder: {
+            current_a: 61.8,
+            section_mm2: 25,
+            material: 'Cu',
+            length_m: 20,
           },
-          superficies: [{ nombre: 'Sala', area_m2: 18.5 }],
-          consumos: [
-            {
-              nombre: 'Televisor',
-              ambiente: 'Sala',
-              potencia_w: 120,
-              fp: 0.9,
-              tipo: 'electrodomestico',
-            },
-          ],
-        };
-
-        return request(app.getHttpServer())
-          .post('/api/calc/feeder/preview')
-          .send(validPayload)
-          .expect(200)
-          .expect((res) => {
-            expect(res.body).toHaveProperty('alimentador');
-            expect(res.body).toHaveProperty('totales');
-            expect(res.body.alimentador).toHaveProperty('conductor');
-            expect(res.body.alimentador).toHaveProperty('proteccion');
-          });
-      });
-    });
-
-    describe('POST /api/calc/grounding/preview', () => {
-      it('should accept valid frontend payload', () => {
-        const validPayload = {
-          system: {
-            voltage: 120,
-            phases: 1,
-            frequency: 60,
+          parameters: {
+            main_breaker_amp: 100,
+            tipo_instalacion: 'residencial',
+            tipo_sistema_tierra: 'TN-S',
           },
-          superficies: [{ nombre: 'Sala', area_m2: 18.5 }],
-          consumos: [
-            {
-              nombre: 'Televisor',
-              ambiente: 'Sala',
-              potencia_w: 120,
-              fp: 0.9,
-              tipo: 'electrodomestico',
-            },
-          ],
-        };
+        },
+        expected: [
+          'conductor_tierra.section_mm2',
+          'conductor_proteccion.section_mm2',
+          'sistema_tierra.numero_electrodos',
+        ],
+      },
+    ];
 
-        return request(app.getHttpServer())
-          .post('/api/calc/grounding/preview')
-          .send(validPayload)
-          .expect(200)
-          .expect((res) => {
-            expect(res.body).toHaveProperty('puesta_tierra');
-            expect(res.body).toHaveProperty('totales');
-            expect(res.body.puesta_tierra).toHaveProperty('conductor');
-            expect(res.body.puesta_tierra).toHaveProperty('electrodo');
-          });
-      });
-    });
+    it.each(cases)(
+      'POST $path should accept the frontend payload',
+      async ({ path, payload, expected }) => {
+        const res = await request(app.getHttpServer())
+          .post(path)
+          .send(payload)
+          .expect(200);
 
-    describe('POST /api/calc/report', () => {
-      it('should accept valid frontend payload for PDF report', () => {
-        const validPayload = {
-          system: {
-            voltage: 120,
-            phases: 1,
-            frequency: 60,
-          },
-          superficies: [{ nombre: 'Sala', area_m2: 18.5 }],
-          consumos: [
-            {
-              nombre: 'Televisor',
-              ambiente: 'Sala',
-              potencia_w: 120,
-              fp: 0.9,
-              tipo: 'electrodomestico',
-            },
-          ],
-        };
+        expect(res.body.success).toBe(true);
+        expected.forEach((property) =>
+          expect(res.body.data).toHaveProperty(property),
+        );
+      },
+    );
 
-        return request(app.getHttpServer())
-          .post('/api/calc/report?type=pdf')
-          .send(validPayload)
-          .expect(200)
-          .expect('Content-Type', /application\/pdf/);
-      });
+    it.each(cases)('POST $path should reject an empty payload', ({ path }) =>
+      request(app.getHttpServer()).post(path).send({}).expect(400),
+    );
 
-      it('should accept valid frontend payload for Excel report', () => {
-        const validPayload = {
-          system: {
-            voltage: 120,
-            phases: 1,
-            frequency: 60,
-          },
-          superficies: [{ nombre: 'Sala', area_m2: 18.5 }],
-          consumos: [
-            {
-              nombre: 'Televisor',
-              ambiente: 'Sala',
-              potencia_w: 120,
-              fp: 0.9,
-              tipo: 'electrodomestico',
-            },
-          ],
-        };
+    it('POST /api/calc/report should return both files as base64', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/calc/report')
+        .send({ installationType: 'residencial' })
+        .expect(200);
 
-        return request(app.getHttpServer())
-          .post('/api/calc/report?type=xlsx')
-          .send(validPayload)
-          .expect(200)
-          .expect(
-            'Content-Type',
-            /application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet/,
-          );
-      });
+      const { pdfBase64, excelBase64 } = res.body.data;
+      expect(Buffer.from(pdfBase64, 'base64').toString('latin1', 0, 4)).toBe(
+        '%PDF',
+      );
+      // Un .xlsx es un ZIP
+      expect(Buffer.from(excelBase64, 'base64').toString('latin1', 0, 2)).toBe(
+        'PK',
+      );
     });
   });
 
@@ -299,26 +196,24 @@ describe('API Contract Tests (e2e)', () => {
         .expect(400)
         .expect((res) => {
           expect(res.body).toHaveProperty('message');
-          expect(res.body).toHaveProperty('statusCode');
+          expect(res.body).toHaveProperty('traceId');
+          expect(res.body).toHaveProperty('requestId');
           expect(res.body).toHaveProperty('timestamp');
-          expect(res.body).toHaveProperty('path');
+          expect(res.body).toHaveProperty('path', '/api/calc/rooms/preview');
         });
     });
 
     it('should handle validation errors properly', () => {
-      const invalidPayload = {
-        superficies: [{ nombre: '', area_m2: -1 }],
-        consumos: [{ nombre: '', ambiente: '', potencia_w: 0 }],
-      };
-
       return request(app.getHttpServer())
         .post('/api/calc/rooms/preview')
-        .send(invalidPayload)
+        .send({
+          surfaces: [{ name: '', area_m2: -1 }],
+          consumptions: [{ name: 'TV', environment: 'Sala', power_w: 0 }],
+        })
         .expect(400)
         .expect((res) => {
-          expect(res.body).toHaveProperty('message');
-          expect(res.body).toHaveProperty('errors');
           expect(Array.isArray(res.body.errors)).toBe(true);
+          expect(res.body.errors).toHaveLength(3);
         });
     });
   });
@@ -328,14 +223,14 @@ describe('API Contract Tests (e2e)', () => {
       return request(app.getHttpServer())
         .post('/api/calc/rooms/preview')
         .send({
-          superficies: [{ nombre: 'Sala', area_m2: 20 }],
-          consumos: [{ nombre: 'TV', ambiente: 'Sala', potencia_w: 100 }],
+          surfaces: [{ name: 'Sala', area_m2: 20 }],
+          consumptions: [{ name: 'TV', environment: 'Sala', power_w: 100 }],
         })
         .expect(200)
         .expect('Content-Type', /application\/json/)
         .expect((res) => {
           expect(res.headers).toHaveProperty('x-request-id');
-          expect(res.headers).toHaveProperty('x-response-time');
+          expect(res.headers).toHaveProperty('x-trace-id');
         });
     });
   });

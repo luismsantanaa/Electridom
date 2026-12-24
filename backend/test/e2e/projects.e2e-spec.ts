@@ -1,122 +1,42 @@
-﻿import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication, ValidationPipe } from '@nestjs/common';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import { ConfigModule } from '@nestjs/config';
-import { DataSource } from 'typeorm';
+import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
-import { ProjectsModule } from '../../src/modules/projects/projects.module';
-import { AuthModule } from '../../src/modules/auth/auth.module';
-import { UsersModule } from '../../src/modules/users/users.module';
-import { CalculationsModule } from '../../src/modules/calculations/calculations.module';
-import { RulesModule } from '../../src/modules/rules/rules.module';
-import { Project } from '../../src/modules/projects/entities/project.entity';
-import { ProjectVersion } from '../../src/modules/projects/entities/project-version.entity';
-import { User } from '../../src/modules/users/entities/user.entity';
-import { NormRule } from '../../src/modules/rules/entities/norm-rule.entity';
-import { RuleSet } from '../../src/modules/rules/entities/rule-set.entity';
-import { normRulesSeed } from '../../src/modules/rules/seeds/norm-rules.seed';
-import {
-  projectFixtures,
-  userFixtures,
-  authFixtures,
-} from './fixtures/project-payloads';
-import { testConfig } from './test-config';
+import { DataSource } from 'typeorm';
+import { projectFixtures } from './fixtures/project-payloads';
 import { performanceTester } from './utils/performance-test';
 import { coverageReporter } from './coverage-report';
 import {
-  UserRole,
-  UserStatus,
-} from '../../src/modules/users/entities/user.entity';
+  createTestApp,
+  registerTestUser,
+  resetDatabase,
+  seedRules,
+} from './utils/test-app';
 
 describe('Projects E2E Tests', () => {
   let app: INestApplication;
-  let dataSource: DataSource;
   let authToken: string;
   let testProjectId: string;
   let testVersionId: string;
 
-  beforeEach(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [
-        ConfigModule.forRoot({
-          isGlobal: true,
-        }),
-        TypeOrmModule.forRoot({
-          type: 'mariadb',
-          host: testConfig.database.host,
-          port: testConfig.database.port,
-          username: testConfig.database.username,
-          password: testConfig.database.password,
-          database: testConfig.database.database,
-          entities: [Project, ProjectVersion, User, NormRule, RuleSet],
-          synchronize: testConfig.database.synchronize,
-          logging: testConfig.database.logging,
-        }),
-        ProjectsModule,
-        AuthModule,
-        UsersModule,
-        CalculationsModule,
-        RulesModule,
-      ],
-    }).compile();
+  beforeAll(async () => {
+    app = await createTestApp();
+    await resetDatabase(app);
+    await seedRules(app);
 
-    app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(
-      new ValidationPipe({ transform: true, whitelist: true }),
-    );
-    await app.init();
-
-    // Obtener DataSource
-    dataSource = app.get<DataSource>(DataSource);
-
-    // Seed test data
-    const ruleSetRepository = dataSource.getRepository(RuleSet);
-    const normRuleRepository = dataSource.getRepository(NormRule);
-    const userRepository = dataSource.getRepository(User);
-
-    // Crear un RuleSet por defecto
-    const defaultRuleSet = ruleSetRepository.create({
-      name: 'Test Rules',
-      status: 'ACTIVE',
-      description: 'Test rule set for e2e tests',
-    });
-    await ruleSetRepository.save(defaultRuleSet);
-
-    // Crear rules con el RuleSet
-    for (const ruleData of normRulesSeed) {
-      const rule = normRuleRepository.create({
-        ...ruleData,
-        ruleSet: defaultRuleSet,
-      });
-      await normRuleRepository.save(rule);
-    }
-
-    // Crear user de prueba
-    const testUser = userRepository.create({
-      username: userFixtures.testUser.username,
-      email: userFixtures.testUser.email,
-      password: userFixtures.testUser.password,
-      name: userFixtures.testUser.firstName,
-      apellido: userFixtures.testUser.lastName,
-      role: UserRole.CLIENTE,
-      estado: UserStatus.ACTIVO,
-    });
-    await testUser.hashPassword();
-    await userRepository.save(testUser);
-
-    // Autenticar user para obtener token
+    const credentials = await registerTestUser(app);
     const loginResponse = await request(app.getHttpServer())
-      .post('/v1/auth/login')
-      .send(authFixtures.loginData)
+      .post('/api/auth/login')
+      .send(credentials)
       .expect(200);
+    authToken = loginResponse.body.data.access_token;
+  });
 
-    authToken = loginResponse.body.access_token;
-  }, 30000);
+  beforeEach(async () => {
+    // El nombre de un proyecto es único: cada test parte sin proyectos
+    await app.get(DataSource).query('TRUNCATE projects CASCADE');
+  });
 
-  afterEach(async () => {
-    if (app) {
-      await app.close();
-    }
+  afterAll(async () => {
+    await app.close();
   });
 
   describe('POST /v1/projects', () => {
@@ -125,7 +45,7 @@ describe('Projects E2E Tests', () => {
         app,
         'POST /v1/projects - Create with calculation',
         'POST',
-        '/v1/projects',
+        '/api/v1/projects',
         projectFixtures.valid.minimal,
         authToken,
         201,
@@ -136,15 +56,15 @@ describe('Projects E2E Tests', () => {
       expect(result.statusCode).toBe(201);
 
       const response = result.response;
-      expect(response.body).toHaveProperty('projectId');
-      expect(response.body).toHaveProperty('projectName');
-      expect(response.body).toHaveProperty('status');
-      expect(response.body).toHaveProperty('createdAt');
-      expect(response.body).toHaveProperty('latestVersion');
+      expect(response.body.data).toHaveProperty('projectId');
+      expect(response.body.data).toHaveProperty('projectName');
+      expect(response.body.data).toHaveProperty('status');
+      expect(response.body.data).toHaveProperty('createdAt');
+      expect(response.body.data).toHaveProperty('latestVersion');
 
       // Guardar ID para tests posteriores
-      testProjectId = response.body.projectId;
-      testVersionId = response.body.latestVersion.versionId;
+      testProjectId = response.body.data.projectId;
+      testVersionId = response.body.data.latestVersion.versionId;
 
       coverageReporter.addTestResult({
         test: 'Create project with calculation',
@@ -158,7 +78,7 @@ describe('Projects E2E Tests', () => {
         app,
         'POST /v1/projects - Create without calculation',
         'POST',
-        '/v1/projects',
+        '/api/v1/projects',
         projectFixtures.valid.withoutCalculation,
         authToken,
         201,
@@ -169,10 +89,10 @@ describe('Projects E2E Tests', () => {
       expect(result.statusCode).toBe(201);
 
       const response = result.response;
-      expect(response.body).toHaveProperty('projectId');
-      expect(response.body).toHaveProperty('projectName');
-      expect(response.body).toHaveProperty('status');
-      expect(response.body.latestVersion).toBeUndefined();
+      expect(response.body.data).toHaveProperty('projectId');
+      expect(response.body.data).toHaveProperty('projectName');
+      expect(response.body.data).toHaveProperty('status');
+      expect(response.body.data.latestVersion).toBeUndefined();
 
       coverageReporter.addTestResult({
         test: 'Create project without calculation',
@@ -186,7 +106,7 @@ describe('Projects E2E Tests', () => {
         app,
         'POST /v1/projects - Empty name',
         'POST',
-        '/v1/projects',
+        '/api/v1/projects',
         projectFixtures.invalid.emptyName,
         authToken,
         400,
@@ -208,7 +128,7 @@ describe('Projects E2E Tests', () => {
         app,
         'POST /v1/projects - Missing name',
         'POST',
-        '/v1/projects',
+        '/api/v1/projects',
         projectFixtures.invalid.missingName,
         authToken,
         400,
@@ -230,7 +150,7 @@ describe('Projects E2E Tests', () => {
         app,
         'POST /v1/projects - Invalid calculation data',
         'POST',
-        '/v1/projects',
+        '/api/v1/projects',
         projectFixtures.invalid.invalidCalculationData,
         authToken,
         400,
@@ -252,12 +172,12 @@ describe('Projects E2E Tests', () => {
     beforeEach(async () => {
       // Crear projects de prueba
       await request(app.getHttpServer())
-        .post('/v1/projects')
+        .post('/api/v1/projects')
         .set('Authorization', `Bearer ${authToken}`)
         .send(projectFixtures.valid.minimal);
 
       await request(app.getHttpServer())
-        .post('/v1/projects')
+        .post('/api/v1/projects')
         .set('Authorization', `Bearer ${authToken}`)
         .send(projectFixtures.valid.complete);
     });
@@ -267,7 +187,7 @@ describe('Projects E2E Tests', () => {
         app,
         'GET /v1/projects - List projects',
         'GET',
-        '/v1/projects',
+        '/api/v1/projects',
         null,
         authToken,
         200,
@@ -278,12 +198,12 @@ describe('Projects E2E Tests', () => {
       expect(result.statusCode).toBe(200);
 
       const response = result.response;
-      expect(response.body).toHaveProperty('data');
-      expect(response.body).toHaveProperty('page');
-      expect(response.body).toHaveProperty('pageSize');
-      expect(response.body).toHaveProperty('total');
-      expect(Array.isArray(response.body.data)).toBe(true);
-      expect(response.body.data.length).toBeGreaterThan(0);
+      expect(response.body.data).toHaveProperty('data');
+      expect(response.body.data).toHaveProperty('page');
+      expect(response.body.data).toHaveProperty('pageSize');
+      expect(response.body.data).toHaveProperty('total');
+      expect(Array.isArray(response.body.data.data)).toBe(true);
+      expect(response.body.data.data.length).toBeGreaterThan(0);
 
       coverageReporter.addTestResult({
         test: 'List projects',
@@ -297,7 +217,7 @@ describe('Projects E2E Tests', () => {
         app,
         'GET /v1/projects - List with pagination',
         'GET',
-        '/v1/projects?page=1&pageSize=1',
+        '/api/v1/projects?page=1&pageSize=1',
         null,
         authToken,
         200,
@@ -308,9 +228,9 @@ describe('Projects E2E Tests', () => {
       expect(result.statusCode).toBe(200);
 
       const response = result.response;
-      expect(response.body.page).toBe(1);
-      expect(response.body.pageSize).toBe(1);
-      expect(response.body.data.length).toBeLessThanOrEqual(1);
+      expect(response.body.data.page).toBe(1);
+      expect(response.body.data.pageSize).toBe(1);
+      expect(response.body.data.data.length).toBeLessThanOrEqual(1);
 
       coverageReporter.addTestResult({
         test: 'List projects with pagination',
@@ -324,7 +244,7 @@ describe('Projects E2E Tests', () => {
         app,
         'GET /v1/projects - List with search',
         'GET',
-        '/v1/projects?query=Completa',
+        '/api/v1/projects?q=Completa',
         null,
         authToken,
         200,
@@ -335,8 +255,8 @@ describe('Projects E2E Tests', () => {
       expect(result.statusCode).toBe(200);
 
       const response = result.response;
-      expect(response.body.data.length).toBeGreaterThan(0);
-      expect(response.body.data[0].projectName).toContain('Completa');
+      expect(response.body.data.data.length).toBeGreaterThan(0);
+      expect(response.body.data.data[0].projectName).toContain('Completa');
 
       coverageReporter.addTestResult({
         test: 'List projects with search',
@@ -350,11 +270,11 @@ describe('Projects E2E Tests', () => {
     beforeEach(async () => {
       // Crear project de prueba
       const createResponse = await request(app.getHttpServer())
-        .post('/v1/projects')
+        .post('/api/v1/projects')
         .set('Authorization', `Bearer ${authToken}`)
         .send(projectFixtures.valid.minimal);
 
-      testProjectId = createResponse.body.projectId;
+      testProjectId = createResponse.body.data.projectId;
     });
 
     it('should create new version successfully', async () => {
@@ -362,7 +282,7 @@ describe('Projects E2E Tests', () => {
         app,
         'POST /v1/projects/:id/versions - Create version',
         'POST',
-        `/v1/projects/${testProjectId}/versions`,
+        `/api/v1/projects/${testProjectId}/versions`,
         projectFixtures.versions.version2,
         authToken,
         201,
@@ -373,13 +293,13 @@ describe('Projects E2E Tests', () => {
       expect(result.statusCode).toBe(201);
 
       const response = result.response;
-      expect(response.body).toHaveProperty('versionId');
-      expect(response.body).toHaveProperty('versionNumber');
-      expect(response.body).toHaveProperty('createdAt');
-      expect(response.body).toHaveProperty('rulesSignature');
-      expect(response.body).toHaveProperty('totales');
+      expect(response.body.data).toHaveProperty('versionId');
+      expect(response.body.data).toHaveProperty('versionNumber');
+      expect(response.body.data).toHaveProperty('createdAt');
+      expect(response.body.data).toHaveProperty('rulesSignature');
+      expect(response.body.data).toHaveProperty('output.totales');
 
-      testVersionId = response.body.versionId;
+      testVersionId = response.body.data.versionId;
 
       coverageReporter.addTestResult({
         test: 'Create project version',
@@ -393,7 +313,7 @@ describe('Projects E2E Tests', () => {
         app,
         'POST /v1/projects/:id/versions - Non-existent project',
         'POST',
-        '/v1/projects/non-existent-id/versions',
+        '/api/v1/projects/non-existent-id/versions',
         projectFixtures.versions.version1,
         authToken,
         404,
@@ -415,12 +335,12 @@ describe('Projects E2E Tests', () => {
     beforeEach(async () => {
       // Crear project y versión de prueba
       const createResponse = await request(app.getHttpServer())
-        .post('/v1/projects')
+        .post('/api/v1/projects')
         .set('Authorization', `Bearer ${authToken}`)
         .send(projectFixtures.valid.minimal);
 
-      testProjectId = createResponse.body.projectId;
-      testVersionId = createResponse.body.latestVersion.versionId;
+      testProjectId = createResponse.body.data.projectId;
+      testVersionId = createResponse.body.data.latestVersion.versionId;
     });
 
     it('should get version successfully', async () => {
@@ -428,7 +348,7 @@ describe('Projects E2E Tests', () => {
         app,
         'GET /v1/projects/:id/versions/:versionId - Get version',
         'GET',
-        `/v1/projects/${testProjectId}/versions/${testVersionId}`,
+        `/api/v1/projects/${testProjectId}/versions/${testVersionId}`,
         null,
         authToken,
         200,
@@ -439,14 +359,14 @@ describe('Projects E2E Tests', () => {
       expect(result.statusCode).toBe(200);
 
       const response = result.response;
-      expect(response.body).toHaveProperty('versionId');
-      expect(response.body).toHaveProperty('versionNumber');
-      expect(response.body).toHaveProperty('createdAt');
-      expect(response.body).toHaveProperty('rulesSignature');
-      expect(response.body).toHaveProperty('inputData');
-      expect(response.body).toHaveProperty('outputTotales');
-      expect(response.body).toHaveProperty('outputCargasPorAmbiente');
-      expect(response.body).toHaveProperty('outputPropuestaCircuitos');
+      expect(response.body.data).toHaveProperty('versionId');
+      expect(response.body.data).toHaveProperty('versionNumber');
+      expect(response.body.data).toHaveProperty('createdAt');
+      expect(response.body.data).toHaveProperty('rulesSignature');
+      expect(response.body.data).toHaveProperty('input');
+      expect(response.body.data).toHaveProperty('output.totales');
+      expect(response.body.data).toHaveProperty('output.cargasPorAmbiente');
+      expect(response.body.data).toHaveProperty('output.propuestaCircuitos');
 
       coverageReporter.addTestResult({
         test: 'Get project version',
@@ -460,7 +380,7 @@ describe('Projects E2E Tests', () => {
         app,
         'GET /v1/projects/:id/versions/:versionId - Non-existent version',
         'GET',
-        `/v1/projects/${testProjectId}/versions/non-existent-version`,
+        `/api/v1/projects/${testProjectId}/versions/non-existent-version`,
         null,
         authToken,
         404,
@@ -478,24 +398,24 @@ describe('Projects E2E Tests', () => {
     });
   });
 
-  describe('PATCH /v1/projects/:projectId', () => {
+  describe('PUT and PATCH /v1/projects/:projectId', () => {
     beforeEach(async () => {
       // Crear project de prueba
       const createResponse = await request(app.getHttpServer())
-        .post('/v1/projects')
+        .post('/api/v1/projects')
         .set('Authorization', `Bearer ${authToken}`)
         .send(projectFixtures.valid.minimal);
 
-      testProjectId = createResponse.body.projectId;
+      testProjectId = createResponse.body.data.projectId;
     });
 
     it('should update project name successfully', async () => {
       const result = await performanceTester.testEndpoint(
         app,
-        'PATCH /v1/projects/:id - Update name',
-        'PATCH',
-        `/v1/projects/${testProjectId}`,
-        projectFixtures.updates.nameOnly,
+        'PUT /v1/projects/:id - Update name',
+        'PUT',
+        `/api/v1/projects/${testProjectId}`,
+        { name: projectFixtures.updates.nameOnly.projectName },
         authToken,
         200,
         1000,
@@ -505,7 +425,7 @@ describe('Projects E2E Tests', () => {
       expect(result.statusCode).toBe(200);
 
       const response = result.response;
-      expect(response.body.projectName).toBe(
+      expect(response.body.data.name).toBe(
         projectFixtures.updates.nameOnly.projectName,
       );
 
@@ -521,7 +441,7 @@ describe('Projects E2E Tests', () => {
         app,
         'PATCH /v1/projects/:id - Update status',
         'PATCH',
-        `/v1/projects/${testProjectId}`,
+        `/api/v1/projects/${testProjectId}`,
         projectFixtures.updates.statusOnly,
         authToken,
         200,
@@ -532,7 +452,7 @@ describe('Projects E2E Tests', () => {
       expect(result.statusCode).toBe(200);
 
       const response = result.response;
-      expect(response.body.status).toBe(
+      expect(response.body.data.status).toBe(
         projectFixtures.updates.statusOnly.status,
       );
 
@@ -548,8 +468,8 @@ describe('Projects E2E Tests', () => {
         app,
         'PATCH /v1/projects/:id - Non-existent project',
         'PATCH',
-        '/v1/projects/non-existent-id',
-        projectFixtures.updates.nameOnly,
+        '/api/v1/projects/non-existent-id',
+        projectFixtures.updates.statusOnly,
         authToken,
         404,
         1000,
@@ -570,11 +490,11 @@ describe('Projects E2E Tests', () => {
     beforeEach(async () => {
       // Crear project de prueba
       const createResponse = await request(app.getHttpServer())
-        .post('/v1/projects')
+        .post('/api/v1/projects')
         .set('Authorization', `Bearer ${authToken}`)
         .send(projectFixtures.valid.complete);
 
-      testProjectId = createResponse.body.projectId;
+      testProjectId = createResponse.body.data.projectId;
     });
 
     it('should export project successfully', async () => {
@@ -582,7 +502,7 @@ describe('Projects E2E Tests', () => {
         app,
         'GET /v1/projects/:id/export - Export project',
         'GET',
-        `/v1/projects/${testProjectId}/export`,
+        `/api/v1/projects/${testProjectId}/export`,
         null,
         authToken,
         200,
@@ -593,11 +513,11 @@ describe('Projects E2E Tests', () => {
       expect(result.statusCode).toBe(200);
 
       const response = result.response;
-      expect(response.body).toHaveProperty('project');
-      expect(response.body).toHaveProperty('versions');
-      expect(response.body.project).toHaveProperty('projectId');
-      expect(response.body.project).toHaveProperty('projectName');
-      expect(Array.isArray(response.body.versions)).toBe(true);
+      expect(response.body.data).toHaveProperty('project');
+      expect(response.body.data).toHaveProperty('versions');
+      expect(response.body.data.project).toHaveProperty('projectId');
+      expect(response.body.data.project).toHaveProperty('projectName');
+      expect(Array.isArray(response.body.data.versions)).toBe(true);
 
       coverageReporter.addTestResult({
         test: 'Export project',
@@ -611,7 +531,7 @@ describe('Projects E2E Tests', () => {
         app,
         'GET /v1/projects/:id/export - Non-existent project',
         'GET',
-        '/v1/projects/non-existent-id/export',
+        '/api/v1/projects/non-existent-id/export',
         null,
         authToken,
         404,

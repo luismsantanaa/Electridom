@@ -131,7 +131,11 @@ def restrict_to_sheet(entities: DxfEntities, sheet: ArchitecturalSheet) -> DxfEn
             for line in entities.lines
             if _inside(((line.start[0] + line.end[0]) / 2, (line.start[1] + line.end[1]) / 2), b)
         ],
-        polylines=[poly for poly in entities.polylines if poly.points and _inside(centroid(poly.points), b)],
+        polylines=[
+            poly
+            for poly in entities.polylines
+            if poly.points and _inside(centroid(poly.points), b)
+        ],
         arcs=[arc for arc in entities.arcs if _inside(arc.center, b)],
         circles=[circle for circle in entities.circles if _inside(circle.center, b)],
         texts=[text for text in entities.texts if _inside(text.position, b)],
@@ -163,9 +167,13 @@ def touches_sheet_edge(
     )
 
 
-def select_architectural_entities(entities: DxfEntities) -> list[tuple[ArchitecturalSheet, DxfEntities]]:
+def select_architectural_entities(
+    entities: DxfEntities,
+) -> list[tuple[ArchitecturalSheet, DxfEntities]]:
     """Return one (sheet, entities) pair per architectural level; empty when none is found."""
-    return [(sheet, restrict_to_sheet(entities, sheet)) for sheet in find_architectural_sheets(entities)]
+    return [
+        (sheet, restrict_to_sheet(entities, sheet)) for sheet in find_architectural_sheets(entities)
+    ]
 
 
 def sheet_summary(sheets: list[tuple[ArchitecturalSheet, Any]]) -> list[dict[str, Any]]:

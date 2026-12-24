@@ -3,6 +3,7 @@
   IsNumber,
   IsOptional,
   IsString,
+  IsDefined,
   ValidateNested,
   Min,
 } from 'class-validator';
@@ -69,6 +70,7 @@ export class CalcCircuitsRequestDto {
     type: SistemaElectricoDto,
     description: 'Configuración del system eléctrico',
   })
+  @IsDefined()
   @ValidateNested()
   @Type(() => SistemaElectricoDto)
   system: SistemaElectricoDto;

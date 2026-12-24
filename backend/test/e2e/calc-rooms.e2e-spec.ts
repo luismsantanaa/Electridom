@@ -1,7 +1,10 @@
-﻿import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
-import { AppModule } from '../../src/app.module';
+import {
+  createTestApp,
+  resetDatabase,
+  seedReferenceData,
+} from './utils/test-app';
 import { DataSource } from 'typeorm';
 
 describe('CalcRoomsController (e2e)', () => {
@@ -9,13 +12,10 @@ describe('CalcRoomsController (e2e)', () => {
   let dataSource: DataSource;
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleFixture.createNestApplication();
-    dataSource = moduleFixture.get<DataSource>(DataSource);
-    await app.init();
+    app = await createTestApp();
+    await resetDatabase(app);
+    await seedReferenceData(app);
+    dataSource = app.get<DataSource>(DataSource);
   });
 
   afterAll(async () => {
@@ -28,17 +28,17 @@ describe('CalcRoomsController (e2e)', () => {
 
     // Insertar parámetros normativos necesarios
     await dataSource.query(`
-      INSERT INTO norm_const (key, value, unit, notes, created_at, updated_at) VALUES
-      ('lighting_va_per_m2', '32.3', 'VA/m2', 'TODO_RIE: value base', NOW(), NOW()),
-      ('socket_max_va_per_circuit', '1800', 'VA', 'TODO_RIE', NOW(), NOW()),
-      ('circuit_max_utilization', '0.8', 'ratio', '80%', NOW(), NOW()),
-      ('vd_branch_limit_pct', '3', '%', 'Límite recomendado', NOW(), NOW()),
-      ('vd_total_limit_pct', '5', '%', 'Límite recomendado', NOW(), NOW()),
-      ('system_type', '1', 'ph', '1=monofásico,3=trifásico', NOW(), NOW())
+      INSERT INTO norm_const (key, value, unit, notes) VALUES
+      ('lighting_va_per_m2', '32.3', 'VA/m2', 'TODO_RIE: value base'),
+      ('socket_max_va_per_circuit', '1800', 'VA', 'TODO_RIE'),
+      ('circuit_max_utilization', '0.8', 'ratio', '80%'),
+      ('vd_branch_limit_pct', '3', '%', 'Límite recomendado'),
+      ('vd_total_limit_pct', '5', '%', 'Límite recomendado'),
+      ('system_type', '1', 'ph', '1=monofásico,3=trifásico')
     `);
   });
 
-  describe('/calc/rooms/preview (POST)', () => {
+  describe('/api/calc/rooms/preview (POST)', () => {
     it('debería calcular loads por environment correctamente', () => {
       const payload = {
         surfaces: [
@@ -63,18 +63,18 @@ describe('CalcRoomsController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/rooms/preview')
+        .post('/api/calc/rooms/preview')
         .send(payload)
         .expect(200)
         .expect((res) => {
-          expect(res.body.environments).toHaveLength(2);
-          expect(res.body.environments[0].name).toBe('Sala');
-          expect(res.body.environments[1].name).toBe('Cocina');
-          expect(res.body.totales.voltage_v).toBe(120);
-          expect(res.body.totales.phases).toBe(1);
-          expect(res.body.circuits).toEqual([]);
-          expect(res.body.feeder).toEqual({});
-          expect(res.body.grounding).toEqual({});
+          expect(res.body.data.environments).toHaveLength(2);
+          expect(res.body.data.environments[0].name).toBe('Sala');
+          expect(res.body.data.environments[1].name).toBe('Cocina');
+          expect(res.body.data.totales.voltage_v).toBe(120);
+          expect(res.body.data.totales.phases).toBe(1);
+          expect(res.body.data.circuits).toEqual([]);
+          expect(res.body.data.feeder).toEqual({});
+          expect(res.body.data.grounding).toEqual({});
         });
     });
 
@@ -86,12 +86,12 @@ describe('CalcRoomsController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/rooms/preview')
+        .post('/api/calc/rooms/preview')
         .send(payload)
         .expect(200)
         .expect((res) => {
-          expect(res.body.totales.voltage_v).toBe(240);
-          expect(res.body.totales.phases).toBe(3);
+          expect(res.body.data.totales.voltage_v).toBe(240);
+          expect(res.body.data.totales.phases).toBe(3);
         });
     });
 
@@ -102,12 +102,12 @@ describe('CalcRoomsController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/rooms/preview')
+        .post('/api/calc/rooms/preview')
         .send(payload)
         .expect(200)
         .expect((res) => {
-          expect(res.body.environments[0].carga_va).toBeCloseTo(484.5, 1); // 15 * 32.3
-          expect(res.body.environments[0].observaciones).toContain(
+          expect(res.body.data.environments[0].carga_va).toBeCloseTo(484.5, 1); // 15 * 32.3
+          expect(res.body.data.environments[0].observaciones).toContain(
             'Solo load base de iluminación',
           );
         });
@@ -120,7 +120,7 @@ describe('CalcRoomsController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/rooms/preview')
+        .post('/api/calc/rooms/preview')
         .send(payload)
         .expect(200);
     });
@@ -139,11 +139,11 @@ describe('CalcRoomsController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/rooms/preview')
+        .post('/api/calc/rooms/preview')
         .send(payload)
         .expect(200)
         .expect((res) => {
-          expect(res.body.environments[0].carga_va).toBeCloseTo(143.6, 1); // 10*32.3 + 100/0.9
+          expect(res.body.data.environments[0].carga_va).toBeCloseTo(434.1, 1); // 10*32.3 + 100/0.9
         });
     });
 
@@ -160,11 +160,11 @@ describe('CalcRoomsController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/rooms/preview')
+        .post('/api/calc/rooms/preview')
         .send(payload)
         .expect(200)
         .expect((res) => {
-          expect(res.body.environments[0].carga_va).toBeCloseTo(323, 1); // Solo iluminación
+          expect(res.body.data.environments[0].carga_va).toBeCloseTo(323, 1); // Solo iluminación
         });
     });
 
@@ -185,13 +185,16 @@ describe('CalcRoomsController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/rooms/preview')
+        .post('/api/calc/rooms/preview')
         .send(payload)
         .expect(200)
         .expect((res) => {
           const cargaTotal = 10 * 32.3 + 8 * 32.3 + 100 / 0.9;
-          expect(res.body.totales.carga_total_va).toBeCloseTo(cargaTotal, 1);
-          expect(res.body.totales.corriente_total_a).toBeCloseTo(
+          expect(res.body.data.totales.carga_total_va).toBeCloseTo(
+            cargaTotal,
+            1,
+          );
+          expect(res.body.data.totales.corriente_total_a).toBeCloseTo(
             cargaTotal / 120,
             1,
           );
@@ -246,18 +249,18 @@ describe('CalcRoomsController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/rooms/preview')
+        .post('/api/calc/rooms/preview')
         .send(payload)
         .expect(200)
         .expect((res) => {
-          expect(res.body.environments).toHaveLength(4);
-          expect(res.body.environments[0].name).toBe('Sala');
-          expect(res.body.environments[1].name).toBe('Cocina');
-          expect(res.body.environments[2].name).toBe('Habitación 1');
-          expect(res.body.environments[3].name).toBe('Baño');
+          expect(res.body.data.environments).toHaveLength(4);
+          expect(res.body.data.environments[0].name).toBe('Sala');
+          expect(res.body.data.environments[1].name).toBe('Cocina');
+          expect(res.body.data.environments[2].name).toBe('Habitación 1');
+          expect(res.body.data.environments[3].name).toBe('Baño');
 
           // Verificar que todos los environments tienen load calculada
-          res.body.environments.forEach((environment: any) => {
+          res.body.data.environments.forEach((environment: any) => {
             expect(environment.carga_va).toBeGreaterThan(0);
             expect(environment.fp).toBeGreaterThan(0);
             expect(environment.fp).toBeLessThanOrEqual(1);

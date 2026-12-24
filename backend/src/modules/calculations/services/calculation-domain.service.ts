@@ -1,4 +1,4 @@
-﻿import { Injectable } from '@nestjs/common';
+﻿import { BadRequestException, Injectable } from '@nestjs/common';
 import { RuleProviderService } from '../../rules/rule-provider.service';
 import { PreviewRequestDto } from '../dtos/preview.request.dto';
 import { PreviewResponseDto } from '../dtos/preview.response.dto';
@@ -7,6 +7,12 @@ interface AmbienteData {
   name: string;
   areaM2: number;
   consumptions: Array<{ name: string; watts: number; factorUso?: number }>;
+}
+
+interface AmbienteNormalizado {
+  /** Nombre tal como lo escribió el usuario. */
+  name: string;
+  areaM2: number;
 }
 
 interface CargaCalculada {
@@ -84,19 +90,22 @@ export class CalculationDomainService {
   }
 
   // Métodos de validación y normalización
-  private normalizarAmbientes(surfaces: Array<{ environment: string; areaM2: number }>): Map<string, number> {
-    const environments = new Map<string, number>();
+  private normalizarAmbientes(surfaces: Array<{ environment: string; areaM2: number }>): Map<string, AmbienteNormalizado> {
+    const environments = new Map<string, AmbienteNormalizado>();
 
     for (const surface of surfaces) {
       const nombreNormalizado = surface.environment.trim().toLowerCase();
 
       if (environments.has(nombreNormalizado)) {
-        throw new Error(
+        throw new BadRequestException(
           `El environment '${surface.environment}' está duplicado`,
         );
       }
 
-      environments.set(nombreNormalizado, surface.areaM2);
+      environments.set(nombreNormalizado, {
+        name: surface.environment.trim(),
+        areaM2: surface.areaM2,
+      });
     }
 
     return environments;
@@ -104,12 +113,12 @@ export class CalculationDomainService {
 
   private validarConsumos(
     consumptions: any[],
-    environments: Map<string, number>,
+    environments: Map<string, AmbienteNormalizado>,
   ): void {
     for (const consumption of consumptions) {
       const ambienteNormalizado = consumption.environment.trim().toLowerCase();
       if (!environments.has(ambienteNormalizado)) {
-        throw new Error(
+        throw new BadRequestException(
           `El consumption '${consumption.name}' referencia un environment inexistente: '${consumption.environment}'`,
         );
       }
@@ -117,24 +126,24 @@ export class CalculationDomainService {
   }
 
   private agruparDatosPorAmbiente(
-    environments: Map<string, number>,
+    environments: Map<string, AmbienteNormalizado>,
     consumptions: any[],
   ): AmbienteData[] {
     const datosPorAmbiente: AmbienteData[] = [];
 
-    for (const [nombreAmbiente, area] of environments) {
+    for (const [nombreAmbiente, { name, areaM2 }] of environments) {
       const consumosDelAmbiente = consumptions.filter(
         (consumption) =>
           consumption.environment.trim().toLowerCase() === nombreAmbiente,
       );
 
       datosPorAmbiente.push({
-        name: nombreAmbiente,
-        areaM2: area,
+        name,
+        areaM2,
         consumptions: consumosDelAmbiente.map((c) => ({
           name: c.name,
           watts: c.watts,
-          factorUso: c.factorUso || 1,
+          factorUso: c.factorUso ?? 1,
         })),
       });
     }
@@ -187,9 +196,11 @@ export class CalculationDomainService {
     return areaM2 * luzVAPorM2;
   }
 
-  private calcularTomas(consumptions: Array<{ watts: number }>): number {
+  private calcularTomas(
+    consumptions: Array<{ watts: number; factorUso?: number }>,
+  ): number {
     return consumptions.reduce(
-      (total, consumption) => total + consumption.watts,
+      (total, consumption) => total + consumption.watts * (consumption.factorUso ?? 1),
       0,
     );
   }

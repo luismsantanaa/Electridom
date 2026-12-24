@@ -1,11 +1,8 @@
-﻿import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
-import helmet from 'helmet';
 import { AppModule } from './app.module';
-import { HttpExceptionFilter } from './common/filters/http-exception.filter';
-import { AppLoggerService } from './common/services/logger.service';
+import { configureApp } from './config/app.setup';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -15,7 +12,6 @@ async function bootstrap() {
   const port = configService.get<number>('env.port', 3000);
   const nodeEnv = configService.get<string>('env.nodeEnv', 'development');
   const logLevel = configService.get<string>('env.logLevel', 'info');
-  const corsOrigin = configService.get<string>('security.corsOrigin', '*');
   const swaggerTitle = configService.get<string>(
     'swagger.title',
     'Calculadora Eléctrica RD API',
@@ -26,62 +22,7 @@ async function bootstrap() {
   );
   const swaggerVersion = configService.get<string>('swagger.version', '2.0.0');
 
-  // Configurar Helmet para seguridad
-  app.use(
-    helmet({
-      contentSecurityPolicy: {
-        directives: {
-          defaultSrc: ["'self'"],
-          styleSrc: ["'self'", "'unsafe-inline'"],
-          scriptSrc: ["'self'"],
-          imgSrc: ["'self'", 'data:', 'https:'],
-        },
-      },
-      crossOriginEmbedderPolicy: false, // Necesario para Swagger
-    }),
-  );
-
-  // Global prefix for all routes
-  app.setGlobalPrefix('api');
-
-  // Enable validation
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      transform: true,
-      forbidNonWhitelisted: true,
-    }),
-  );
-
-  // Enable CORS for frontend with improved security and Angular compatibility
-  app.enableCors({
-    origin: corsOrigin === '*' ? true : corsOrigin,
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: [
-      'Content-Type',
-      'Authorization',
-      'x-api-key',
-      'x-trace-id',
-      'Accept',
-      'Origin',
-      'X-Requested-With',
-      'Cache-Control',
-      'Pragma',
-    ],
-    exposedHeaders: [
-      'Content-Disposition',
-      'Content-Length',
-      'X-Total-Count',
-      'X-Page-Count',
-    ],
-    credentials: true,
-    maxAge: 86400, // 24 hours
-    preflightContinue: false,
-    optionsSuccessStatus: 204,
-  });
-
-  // Global exception filter
-  app.useGlobalFilters(new HttpExceptionFilter(app.get(AppLoggerService)));
+  configureApp(app);
 
   // Ejecutar seeds solo en desarrollo
   // NOTE: seedNormRules block removed - _archive/norm-rules.seed no longer exists

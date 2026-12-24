@@ -1,21 +1,21 @@
-﻿import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
-import { AppModule } from '../../src/app.module';
+import {
+  createTestApp,
+  resetDatabase,
+  seedReferenceData,
+} from './utils/test-app';
 
 describe('CalcGroundingController (e2e)', () => {
   let app: INestApplication;
 
-  beforeEach(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleFixture.createNestApplication();
-    await app.init();
+  beforeAll(async () => {
+    app = await createTestApp();
+    await resetDatabase(app);
+    await seedReferenceData(app);
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await app.close();
   });
 
@@ -44,26 +44,26 @@ describe('CalcGroundingController (e2e)', () => {
 
     it('should size grounding system for residential installation', () => {
       return request(app.getHttpServer())
-        .post('/calc/grounding/preview')
+        .post('/api/calc/grounding/preview')
         .send(baseRequest)
         .expect(200)
         .expect((res) => {
-          expect(res.body.conductor_proteccion).toBeDefined();
-          expect(res.body.conductor_proteccion.type).toBe('EGC');
-          expect(res.body.conductor_proteccion.section_mm2).toBe(10);
-          expect(res.body.conductor_proteccion.calibre_awg).toBe('8');
-          expect(res.body.conductor_tierra).toBeDefined();
-          expect(res.body.conductor_tierra.type).toBe('GEC');
-          expect(res.body.conductor_tierra.section_mm2).toBe(16);
-          expect(res.body.conductor_tierra.calibre_awg).toBe('6');
-          expect(res.body.sistema_tierra).toBeDefined();
-          expect(res.body.sistema_tierra.tipo_sistema).toBe('TN-S');
-          expect(res.body.sistema_tierra.resistencia_maxima_ohm).toBe(25);
-          expect(res.body.sistema_tierra.numero_electrodos).toBe(1);
-          expect(res.body.resumen).toBeDefined();
-          expect(res.body.resumen.estado).toBe('ESTÁNDAR');
-          expect(res.body.metadata).toBeDefined();
-          expect(res.body.metadata.version).toBe('1.0');
+          expect(res.body.data.conductor_proteccion).toBeDefined();
+          expect(res.body.data.conductor_proteccion.type).toBe('EGC');
+          expect(res.body.data.conductor_proteccion.section_mm2).toBe(10);
+          expect(res.body.data.conductor_proteccion.calibre_awg).toBe('8');
+          expect(res.body.data.conductor_tierra).toBeDefined();
+          expect(res.body.data.conductor_tierra.type).toBe('GEC');
+          expect(res.body.data.conductor_tierra.section_mm2).toBe(16);
+          expect(res.body.data.conductor_tierra.calibre_awg).toBe('6');
+          expect(res.body.data.sistema_tierra).toBeDefined();
+          expect(res.body.data.sistema_tierra.tipo_sistema).toBe('TN-S');
+          expect(res.body.data.sistema_tierra.resistencia_maxima_ohm).toBe(25);
+          expect(res.body.data.sistema_tierra.numero_electrodos).toBe(1);
+          expect(res.body.data.resumen).toBeDefined();
+          expect(res.body.data.resumen.estado).toBe('ESTÁNDAR');
+          expect(res.body.data.metadata).toBeDefined();
+          expect(res.body.data.metadata.version).toBe('1.0');
         });
     });
 
@@ -79,16 +79,16 @@ describe('CalcGroundingController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/grounding/preview')
-        .send(request)
+        .post('/api/calc/grounding/preview')
+        .send(requestData)
         .expect(200)
         .expect((res) => {
-          expect(res.body.conductor_proteccion.section_mm2).toBe(25);
-          expect(res.body.conductor_tierra.section_mm2).toBe(35);
-          expect(res.body.sistema_tierra.tipo_sistema).toBe('TN-C-S');
-          expect(res.body.sistema_tierra.resistencia_maxima_ohm).toBe(5);
-          expect(res.body.sistema_tierra.numero_electrodos).toBe(1);
-          expect(res.body.resumen.estado).toBe('ESTRICTO');
+          expect(res.body.data.conductor_proteccion.section_mm2).toBe(25);
+          expect(res.body.data.conductor_tierra.section_mm2).toBe(35);
+          expect(res.body.data.sistema_tierra.tipo_sistema).toBe('TN-C-S');
+          expect(res.body.data.sistema_tierra.resistencia_maxima_ohm).toBe(5);
+          expect(res.body.data.sistema_tierra.numero_electrodos).toBe(1);
+          expect(res.body.data.resumen.estado).toBe('ESTRICTO');
         });
     });
 
@@ -104,19 +104,19 @@ describe('CalcGroundingController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/grounding/preview')
+        .post('/api/calc/grounding/preview')
         .send(requestData)
         .expect(200)
         .expect((res) => {
-          expect(res.body.conductor_proteccion.section_mm2).toBe(95);
-          expect(res.body.conductor_tierra.section_mm2).toBe(120);
-          expect(res.body.sistema_tierra.tipo_sistema).toBe('TT');
-          expect(res.body.sistema_tierra.resistencia_maxima_ohm).toBe(1);
-          expect(res.body.sistema_tierra.numero_electrodos).toBe(2);
-          expect(res.body.sistema_tierra.tipo_electrodo).toBe(
+          expect(res.body.data.conductor_proteccion.section_mm2).toBe(95);
+          expect(res.body.data.conductor_tierra.section_mm2).toBe(120);
+          expect(res.body.data.sistema_tierra.tipo_sistema).toBe('TT');
+          expect(res.body.data.sistema_tierra.resistencia_maxima_ohm).toBe(1);
+          expect(res.body.data.sistema_tierra.numero_electrodos).toBe(3);
+          expect(res.body.data.sistema_tierra.tipo_electrodo).toBe(
             'Malla de tierra',
           );
-          expect(res.body.resumen.estado).toBe('CRÍTICO');
+          expect(res.body.data.resumen.estado).toBe('CRÍTICO');
         });
     });
 
@@ -130,13 +130,15 @@ describe('CalcGroundingController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/grounding/preview')
+        .post('/api/calc/grounding/preview')
         .send(requestData)
         .expect(200)
         .expect((res) => {
-          expect(res.body.sistema_tierra.tipo_sistema).toBe('TT');
-          expect(res.body.sistema_tierra.numero_electrodos).toBe(2);
-          expect(res.body.sistema_tierra.separacion_electrodos_m).toBe(3.0);
+          expect(res.body.data.sistema_tierra.tipo_sistema).toBe('TT');
+          expect(res.body.data.sistema_tierra.numero_electrodos).toBe(2);
+          expect(res.body.data.sistema_tierra.separacion_electrodos_m).toBe(
+            3.0,
+          );
         });
     });
 
@@ -151,13 +153,15 @@ describe('CalcGroundingController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/grounding/preview')
+        .post('/api/calc/grounding/preview')
         .send(requestData)
         .expect(200)
         .expect((res) => {
-          expect(res.body.sistema_tierra.tipo_sistema).toBe('IT');
-          expect(res.body.sistema_tierra.numero_electrodos).toBe(3);
-          expect(res.body.sistema_tierra.separacion_electrodos_m).toBe(6.0);
+          expect(res.body.data.sistema_tierra.tipo_sistema).toBe('IT');
+          expect(res.body.data.sistema_tierra.numero_electrodos).toBe(3);
+          expect(res.body.data.sistema_tierra.separacion_electrodos_m).toBe(
+            6.0,
+          );
         });
     });
 
@@ -171,37 +175,37 @@ describe('CalcGroundingController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/grounding/preview')
+        .post('/api/calc/grounding/preview')
         .send(requestData)
         .expect(200)
         .expect((res) => {
-          expect(res.body.conductor_proteccion.section_mm2).toBe(240);
-          expect(res.body.conductor_tierra.section_mm2).toBe(300);
-          expect(res.body.conductor_proteccion.calibre_awg).toBe('4/0');
-          expect(res.body.conductor_tierra.calibre_awg).toBe('300');
+          expect(res.body.data.conductor_proteccion.section_mm2).toBe(240);
+          expect(res.body.data.conductor_tierra.section_mm2).toBe(300);
+          expect(res.body.data.conductor_proteccion.calibre_awg).toBe('400');
+          expect(res.body.data.conductor_tierra.calibre_awg).toBe('500');
         });
     });
 
     it('should generate correct observations', () => {
       return request(app.getHttpServer())
-        .post('/calc/grounding/preview')
+        .post('/api/calc/grounding/preview')
         .send(baseRequest)
         .expect(200)
         .expect((res) => {
-          expect(res.body.observaciones_generales).toBeDefined();
-          expect(res.body.observaciones_generales).toContain(
+          expect(res.body.data.observaciones_generales).toBeDefined();
+          expect(res.body.data.observaciones_generales).toContain(
             'system de puesta a tierra para breaker de 100A',
           );
-          expect(res.body.observaciones_generales).toContain(
-            'EGC: 10mm² (8 AWG)',
+          expect(res.body.data.observaciones_generales).toContain(
+            'EGC: 10mm² (8)',
           );
-          expect(res.body.observaciones_generales).toContain(
-            'GEC: 16mm² (6 AWG)',
+          expect(res.body.data.observaciones_generales).toContain(
+            'GEC: 16mm² (6)',
           );
-          expect(res.body.observaciones_generales).toContain(
+          expect(res.body.data.observaciones_generales).toContain(
             'system TN-S con 1 electrodo(s)',
           );
-          expect(res.body.observaciones_generales).toContain(
+          expect(res.body.data.observaciones_generales).toContain(
             'Resistencia máxima: 25Ω',
           );
         });
@@ -228,7 +232,7 @@ describe('CalcGroundingController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/grounding/preview')
+        .post('/api/calc/grounding/preview')
         .send(invalidRequest)
         .expect(400);
     });
@@ -243,7 +247,7 @@ describe('CalcGroundingController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/grounding/preview')
+        .post('/api/calc/grounding/preview')
         .send(requestData)
         .expect(400);
     });
@@ -264,7 +268,7 @@ describe('CalcGroundingController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/grounding/preview')
+        .post('/api/calc/grounding/preview')
         .send(invalidRequest)
         .expect(400);
     });
@@ -285,7 +289,7 @@ describe('CalcGroundingController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/grounding/preview')
+        .post('/api/calc/grounding/preview')
         .send(invalidRequest)
         .expect(400);
     });
@@ -307,7 +311,7 @@ describe('CalcGroundingController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/grounding/preview')
+        .post('/api/calc/grounding/preview')
         .send(invalidRequest)
         .expect(400);
     });

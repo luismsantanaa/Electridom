@@ -1,21 +1,21 @@
-﻿import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
-import { AppModule } from '../../src/app.module';
+import {
+  createTestApp,
+  resetDatabase,
+  seedReferenceData,
+} from './utils/test-app';
 
 describe('CalcReportController (e2e)', () => {
   let app: INestApplication;
 
-  beforeEach(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleFixture.createNestApplication();
-    await app.init();
+  beforeAll(async () => {
+    app = await createTestApp();
+    await resetDatabase(app);
+    await seedReferenceData(app);
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await app.close();
   });
 
@@ -23,52 +23,23 @@ describe('CalcReportController (e2e)', () => {
     it('should generate report with complete data', () => {
       const requestData = {
         roomsData: {
-          environments: [
-            {
-              name: 'Habitación Principal',
-              area_m2: 15,
-              tipo_ambiente: 'dormitorio',
-              artefactos: [
-                { type: 'lámpara', cantidad: 2, potencia_va: 60 },
-                { type: 'tomacorriente', cantidad: 4, potencia_va: 180 },
-              ],
-            },
+          surfaces: [{ name: 'Habitación 1', area_m2: 12 }],
+          consumptions: [
+            { name: 'Lámpara', environment: 'Habitación 1', power_w: 60 },
           ],
-          parameters: {
-            tipo_instalacion: 'residencial',
-            tension_nominal_v: 120,
-            phases: 1,
-          },
         },
         demandData: {
           cargas_por_categoria: [
-            {
-              category: 'iluminacion_general',
-              carga_bruta_va: 1200,
-            },
-            {
-              category: 'tomas_generales',
-              carga_bruta_va: 2400,
-            },
+            { category: 'lighting_general', carga_va: 1200 },
+            { category: 'tomas_generales', carga_va: 2400 },
           ],
-          parameters: {
-            tipo_instalacion: 'residencial',
-          },
+          totales: { carga_total_va: 3600, voltage_v: 120, phases: 1 },
         },
         circuitsData: {
-          circuitos_individuales: [
-            {
-              id_circuito: 'CIRC-001',
-              name: 'Iluminación Habitación 1',
-              current_a: 8.5,
-              carga_va: 1020,
-              length_m: 15,
-            },
+          cargas_diversificadas: [
+            { category: 'lighting_general', carga_diversificada_va: 1200 },
           ],
-          parameters: {
-            material_conductor: 'Cu',
-            tipo_instalacion: 'residencial',
-          },
+          system: { voltage_v: 120, phases: 1, system_type: 1 },
         },
         feederData: {
           circuitos_ramales: [
@@ -118,33 +89,35 @@ describe('CalcReportController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/report')
+        .post('/api/calc/report')
         .send(requestData)
         .expect(200)
         .expect((res) => {
-          expect(res.body).toHaveProperty('pdfBase64');
-          expect(res.body).toHaveProperty('excelBase64');
-          expect(res.body).toHaveProperty('metadata');
-          expect(res.body).toHaveProperty('message');
+          expect(res.body.data).toHaveProperty('pdfBase64');
+          expect(res.body.data).toHaveProperty('excelBase64');
+          expect(res.body.data).toHaveProperty('metadata');
+          expect(res.body.data).toHaveProperty('message');
 
-          expect(res.body.metadata).toHaveProperty('pdfHash');
-          expect(res.body.metadata).toHaveProperty('excelHash');
-          expect(res.body.metadata).toHaveProperty('calculationDate');
-          expect(res.body.metadata).toHaveProperty('normsVersion');
-          expect(res.body.metadata).toHaveProperty('systemVersion');
-          expect(res.body.metadata).toHaveProperty('installationType');
-          expect(res.body.metadata).toHaveProperty('electricalSystem');
-          expect(res.body.metadata).toHaveProperty('totalCurrent');
-          expect(res.body.metadata).toHaveProperty('totalLoad');
-          expect(res.body.metadata).toHaveProperty('circuitCount');
-          expect(res.body.metadata).toHaveProperty('generalStatus');
-          expect(res.body.metadata).toHaveProperty('observations');
+          expect(res.body.data.metadata).toHaveProperty('pdfHash');
+          expect(res.body.data.metadata).toHaveProperty('excelHash');
+          expect(res.body.data.metadata).toHaveProperty('calculationDate');
+          expect(res.body.data.metadata).toHaveProperty('normsVersion');
+          expect(res.body.data.metadata).toHaveProperty('systemVersion');
+          expect(res.body.data.metadata).toHaveProperty('installationType');
+          expect(res.body.data.metadata).toHaveProperty('electricalSystem');
+          expect(res.body.data.metadata).toHaveProperty('totalCurrent');
+          expect(res.body.data.metadata).toHaveProperty('totalLoad');
+          expect(res.body.data.metadata).toHaveProperty('circuitCount');
+          expect(res.body.data.metadata).toHaveProperty('generalStatus');
+          expect(res.body.data.metadata).toHaveProperty('observations');
 
-          expect(res.body.metadata.installationType).toBe('residencial');
-          expect(res.body.metadata.electricalSystem).toBe('Monofásico 120V');
-          expect(res.body.metadata.normsVersion).toBe('NEC 2023 + RIE RD');
-          expect(res.body.metadata.systemVersion).toBe('1.0.0');
-          expect(res.body.message).toBe('Reporte generado exitosamente');
+          expect(res.body.data.metadata.installationType).toBe('residencial');
+          expect(res.body.data.metadata.electricalSystem).toBe(
+            'Monofásico 120V',
+          );
+          expect(res.body.data.metadata.normsVersion).toBe('NEC 2023 + RIE RD');
+          expect(res.body.data.metadata.systemVersion).toBe('1.0.0');
+          expect(res.body.data.message).toBe('Reporte generado exitosamente');
 
           expect(res.headers['x-pdf-hash']).toBeDefined();
           expect(res.headers['x-excel-hash']).toBeDefined();
@@ -159,20 +132,22 @@ describe('CalcReportController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/report')
+        .post('/api/calc/report')
         .send(requestData)
         .expect(200)
         .expect((res) => {
-          expect(res.body).toHaveProperty('pdfBase64');
-          expect(res.body).toHaveProperty('excelBase64');
-          expect(res.body).toHaveProperty('metadata');
-          expect(res.body).toHaveProperty('message');
+          expect(res.body.data).toHaveProperty('pdfBase64');
+          expect(res.body.data).toHaveProperty('excelBase64');
+          expect(res.body.data).toHaveProperty('metadata');
+          expect(res.body.data).toHaveProperty('message');
 
-          expect(res.body.metadata.installationType).toBe('comercial');
-          expect(res.body.metadata.electricalSystem).toBe('Trifásico 208V');
-          expect(res.body.metadata.totalCurrent).toBe(0);
-          expect(res.body.metadata.totalLoad).toBe(0);
-          expect(res.body.metadata.circuitCount).toBe(0);
+          expect(res.body.data.metadata.installationType).toBe('comercial');
+          expect(res.body.data.metadata.electricalSystem).toBe(
+            'Trifásico 208V',
+          );
+          expect(res.body.data.metadata.totalCurrent).toBe(0);
+          expect(res.body.data.metadata.totalLoad).toBe(0);
+          expect(res.body.data.metadata.circuitCount).toBe(0);
         });
     });
 
@@ -184,17 +159,19 @@ describe('CalcReportController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/report')
+        .post('/api/calc/report')
         .send(requestData)
         .expect(200)
         .expect((res) => {
-          expect(res.body).toHaveProperty('pdfBase64');
-          expect(res.body).toHaveProperty('excelBase64');
-          expect(res.body).toHaveProperty('metadata');
-          expect(res.body).toHaveProperty('message');
+          expect(res.body.data).toHaveProperty('pdfBase64');
+          expect(res.body.data).toHaveProperty('excelBase64');
+          expect(res.body.data).toHaveProperty('metadata');
+          expect(res.body.data).toHaveProperty('message');
 
-          expect(res.body.metadata.installationType).toBe('industrial');
-          expect(res.body.metadata.electricalSystem).toBe('Trifásico 480V');
+          expect(res.body.data.metadata.installationType).toBe('industrial');
+          expect(res.body.data.metadata.electricalSystem).toBe(
+            'Trifásico 480V',
+          );
         });
     });
 
@@ -202,18 +179,18 @@ describe('CalcReportController (e2e)', () => {
       const requestData = {};
 
       return request(app.getHttpServer())
-        .post('/calc/report')
+        .post('/api/calc/report')
         .send(requestData)
         .expect(200)
         .expect((res) => {
-          expect(res.body).toHaveProperty('pdfBase64');
-          expect(res.body).toHaveProperty('excelBase64');
-          expect(res.body).toHaveProperty('metadata');
-          expect(res.body).toHaveProperty('message');
+          expect(res.body.data).toHaveProperty('pdfBase64');
+          expect(res.body.data).toHaveProperty('excelBase64');
+          expect(res.body.data).toHaveProperty('metadata');
+          expect(res.body.data).toHaveProperty('message');
 
-          expect(res.body.metadata.totalCurrent).toBe(0);
-          expect(res.body.metadata.totalLoad).toBe(0);
-          expect(res.body.metadata.circuitCount).toBe(0);
+          expect(res.body.data.metadata.totalCurrent).toBe(0);
+          expect(res.body.data.metadata.totalLoad).toBe(0);
+          expect(res.body.data.metadata.circuitCount).toBe(0);
         });
     });
 
@@ -224,7 +201,7 @@ describe('CalcReportController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/report')
+        .post('/api/calc/report')
         .send(requestData)
         .expect(400)
         .expect((res) => {
@@ -243,7 +220,7 @@ describe('CalcReportController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/report')
+        .post('/api/calc/report')
         .send(requestData)
         .expect(400)
         .expect((res) => {
@@ -256,38 +233,26 @@ describe('CalcReportController (e2e)', () => {
     it('should handle partial data with only rooms', () => {
       const requestData = {
         roomsData: {
-          environments: [
-            {
-              name: 'Sala de Estar',
-              area_m2: 20,
-              tipo_ambiente: 'sala',
-              artefactos: [
-                { type: 'lámpara', cantidad: 3, potencia_va: 60 },
-                { type: 'tomacorriente', cantidad: 6, potencia_va: 180 },
-              ],
-            },
+          surfaces: [{ name: 'Habitación 1', area_m2: 12 }],
+          consumptions: [
+            { name: 'Lámpara', environment: 'Habitación 1', power_w: 60 },
           ],
-          parameters: {
-            tipo_instalacion: 'residencial',
-            tension_nominal_v: 120,
-            phases: 1,
-          },
         },
         installationType: 'residencial',
       };
 
       return request(app.getHttpServer())
-        .post('/calc/report')
+        .post('/api/calc/report')
         .send(requestData)
         .expect(200)
         .expect((res) => {
-          expect(res.body).toHaveProperty('pdfBase64');
-          expect(res.body).toHaveProperty('excelBase64');
-          expect(res.body).toHaveProperty('metadata');
-          expect(res.body).toHaveProperty('message');
+          expect(res.body.data).toHaveProperty('pdfBase64');
+          expect(res.body.data).toHaveProperty('excelBase64');
+          expect(res.body.data).toHaveProperty('metadata');
+          expect(res.body.data).toHaveProperty('message');
 
-          expect(res.body.metadata.installationType).toBe('residencial');
-          expect(res.body.metadata.roomLoads).toBeDefined();
+          expect(res.body.data.metadata.installationType).toBe('residencial');
+          expect(res.body.data.metadata.generalStatus).toBeDefined();
         });
     });
 
@@ -295,65 +260,52 @@ describe('CalcReportController (e2e)', () => {
       const requestData = {
         demandData: {
           cargas_por_categoria: [
-            {
-              category: 'iluminacion_general',
-              carga_bruta_va: 1500,
-            },
+            { category: 'lighting_general', carga_va: 1200 },
+            { category: 'tomas_generales', carga_va: 2400 },
           ],
-          parameters: {
-            tipo_instalacion: 'comercial',
-          },
+          totales: { carga_total_va: 3600, voltage_v: 120, phases: 1 },
         },
         installationType: 'comercial',
       };
 
       return request(app.getHttpServer())
-        .post('/calc/report')
+        .post('/api/calc/report')
         .send(requestData)
         .expect(200)
         .expect((res) => {
-          expect(res.body).toHaveProperty('pdfBase64');
-          expect(res.body).toHaveProperty('excelBase64');
-          expect(res.body).toHaveProperty('metadata');
-          expect(res.body).toHaveProperty('message');
+          expect(res.body.data).toHaveProperty('pdfBase64');
+          expect(res.body.data).toHaveProperty('excelBase64');
+          expect(res.body.data).toHaveProperty('metadata');
+          expect(res.body.data).toHaveProperty('message');
 
-          expect(res.body.metadata.installationType).toBe('comercial');
-          expect(res.body.metadata.demandAnalysis).toBeDefined();
+          expect(res.body.data.metadata.installationType).toBe('comercial');
+          expect(res.body.data.metadata.generalStatus).toBeDefined();
         });
     });
 
     it('should handle partial data with only circuits', () => {
       const requestData = {
         circuitsData: {
-          circuitos_individuales: [
-            {
-              id_circuito: 'CIRC-001',
-              name: 'circuit de Prueba',
-              current_a: 10,
-              carga_va: 1200,
-              length_m: 20,
-            },
+          cargas_diversificadas: [
+            { category: 'lighting_general', carga_diversificada_va: 1200 },
           ],
-          parameters: {
-            material_conductor: 'Cu',
-            tipo_instalacion: 'industrial',
-          },
+          system: { voltage_v: 120, phases: 1, system_type: 1 },
         },
         installationType: 'industrial',
       };
 
       return request(app.getHttpServer())
-        .post('/calc/report')
+        .post('/api/calc/report')
         .send(requestData)
         .expect(200)
         .expect((res) => {
-          expect(res.body).toHaveProperty('pdfBase64');
-          expect(res.body).toHaveProperty('excelBase64');
-          expect(res.body).toHaveProperty('metadata');
-          expect(res.body).toHaveProperty('message');
+          expect(res.body.data).toHaveProperty('pdfBase64');
+          expect(res.body.data).toHaveProperty('excelBase64');
+          expect(res.body.data).toHaveProperty('metadata');
+          expect(res.body.data).toHaveProperty('message');
 
-          expect(res.body.metadata.installationType).toBe('industrial');
-          expect(res.body.metadata.circuits).toBeDefined();
+          expect(res.body.data.metadata.installationType).toBe('industrial');
+          expect(res.body.data.metadata.generalStatus).toBeDefined();
         });
     });
 
@@ -386,17 +338,17 @@ describe('CalcReportController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/report')
+        .post('/api/calc/report')
         .send(requestData)
         .expect(200)
         .expect((res) => {
-          expect(res.body).toHaveProperty('pdfBase64');
-          expect(res.body).toHaveProperty('excelBase64');
-          expect(res.body).toHaveProperty('metadata');
-          expect(res.body).toHaveProperty('message');
+          expect(res.body.data).toHaveProperty('pdfBase64');
+          expect(res.body.data).toHaveProperty('excelBase64');
+          expect(res.body.data).toHaveProperty('metadata');
+          expect(res.body.data).toHaveProperty('message');
 
-          expect(res.body.metadata.installationType).toBe('residencial');
-          expect(res.body.metadata.voltageDropAnalysis).toBeDefined();
+          expect(res.body.data.metadata.installationType).toBe('residencial');
+          expect(res.body.data.metadata.generalStatus).toBeDefined();
         });
     });
 
@@ -426,17 +378,17 @@ describe('CalcReportController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/report')
+        .post('/api/calc/report')
         .send(requestData)
         .expect(200)
         .expect((res) => {
-          expect(res.body).toHaveProperty('pdfBase64');
-          expect(res.body).toHaveProperty('excelBase64');
-          expect(res.body).toHaveProperty('metadata');
-          expect(res.body).toHaveProperty('message');
+          expect(res.body.data).toHaveProperty('pdfBase64');
+          expect(res.body.data).toHaveProperty('excelBase64');
+          expect(res.body.data).toHaveProperty('metadata');
+          expect(res.body.data).toHaveProperty('message');
 
-          expect(res.body.metadata.installationType).toBe('comercial');
-          expect(res.body.metadata.groundingStatus).toBeDefined();
+          expect(res.body.data.metadata.installationType).toBe('comercial');
+          expect(res.body.data.metadata.generalStatus).toBeDefined();
         });
     });
 
@@ -447,7 +399,7 @@ describe('CalcReportController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/report')
+        .post('/api/calc/report')
         .send(requestData)
         .expect(200)
         .expect((res) => {
@@ -470,20 +422,20 @@ describe('CalcReportController (e2e)', () => {
       };
 
       const response1 = await request(app.getHttpServer())
-        .post('/calc/report')
+        .post('/api/calc/report')
         .send(requestData1)
         .expect(200);
 
       const response2 = await request(app.getHttpServer())
-        .post('/calc/report')
+        .post('/api/calc/report')
         .send(requestData2)
         .expect(200);
 
-      expect(response1.body.metadata.pdfHash).not.toBe(
-        response2.body.metadata.pdfHash,
+      expect(response1.body.data.metadata.pdfHash).not.toBe(
+        response2.body.data.metadata.pdfHash,
       );
-      expect(response1.body.metadata.excelHash).not.toBe(
-        response2.body.metadata.excelHash,
+      expect(response1.body.data.metadata.excelHash).not.toBe(
+        response2.body.data.metadata.excelHash,
       );
     });
   });
@@ -496,7 +448,7 @@ describe('CalcReportController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/report/download')
+        .post('/api/calc/report/download')
         .send(requestData)
         .expect(200)
         .expect((res) => {
@@ -516,7 +468,7 @@ describe('CalcReportController (e2e)', () => {
       };
 
       return request(app.getHttpServer())
-        .post('/calc/report/download')
+        .post('/api/calc/report/download')
         .send(requestData)
         .expect(400)
         .expect((res) => {

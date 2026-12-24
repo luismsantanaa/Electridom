@@ -3,6 +3,7 @@
   IsOptional,
   IsString,
   Min,
+  IsDefined,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -90,6 +91,7 @@ export class CalcGroundingRequestDto {
     type: SistemaElectricoGroundingDto,
     description: 'Configuración del system eléctrico',
   })
+  @IsDefined()
   @ValidateNested()
   @Type(() => SistemaElectricoGroundingDto)
   system: SistemaElectricoGroundingDto;
@@ -98,6 +100,7 @@ export class CalcGroundingRequestDto {
     type: AlimentadorGroundingDto,
     description: 'Configuración del feeder principal',
   })
+  @IsDefined()
   @ValidateNested()
   @Type(() => AlimentadorGroundingDto)
   feeder: AlimentadorGroundingDto;
@@ -106,6 +109,7 @@ export class CalcGroundingRequestDto {
     type: ParametrosGroundingDto,
     description: 'Parámetros de puesta a tierra',
   })
+  @IsDefined()
   @ValidateNested()
   @Type(() => ParametrosGroundingDto)
   parameters: ParametrosGroundingDto;

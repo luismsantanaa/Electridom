@@ -5,11 +5,12 @@ import { join } from 'path';
 process.env.NODE_ENV = 'test';
 
 // Configurar variables de entorno por defecto para tests
-process.env.DATABASE_HOST = 'localhost';
-process.env.DATABASE_PORT = '5432';
-process.env.DATABASE_USERNAME = 'electridom';
-process.env.DATABASE_PASSWORD = 'electridom';
-process.env.DATABASE_NAME = 'electridom'; // Usar la base de datos principal
+// Siempre la base de datos de pruebas: los tests crean y borran registros
+process.env.DATABASE_HOST = process.env.TEST_DB_HOST || 'localhost';
+process.env.DATABASE_PORT = process.env.TEST_DB_PORT || '5432';
+process.env.DATABASE_USERNAME = process.env.TEST_DB_USERNAME || 'electridom';
+process.env.DATABASE_PASSWORD = process.env.TEST_DB_PASSWORD || 'electridom';
+process.env.DATABASE_NAME = process.env.TEST_DB_NAME || 'electridom_test';
 process.env.JWT_SECRET = 'test-jwt-secret-key-for-e2e-tests-only';
 process.env.JWT_EXPIRES_IN = '900s';
 process.env.REFRESH_TTL = '30d';

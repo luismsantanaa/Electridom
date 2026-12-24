@@ -113,7 +113,7 @@ export class ErrorInterceptor implements NestInterceptor {
         }
 
         // Solo interceptamos errores NO HTTP (como errores de base de datos, etc.)
-        let status = HttpStatus.INTERNAL_SERVER_ERROR;
+        const status = HttpStatus.INTERNAL_SERVER_ERROR;
         let message = 'Error interno del servidor';
         let errorCode = 'INTERNAL_SERVER_ERROR';
         let details = null;

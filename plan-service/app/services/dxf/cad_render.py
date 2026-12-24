@@ -66,7 +66,7 @@ MASK_COLOR = "#000001"
 
 def _text_mask_corners(mtext: Any) -> list[tuple[float, float]]:
     """Corners of a background rectangle behind a MTEXT, in WCS."""
-    text = plain_mtext(str(mtext.text)).strip()
+    text = str(plain_mtext(str(mtext.text))).strip()
     height = float(mtext.dxf.char_height)
     width = max(len(text), 1) * height * 0.62
     pad = height * 0.2

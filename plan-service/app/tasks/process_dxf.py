@@ -117,7 +117,9 @@ async def _process_dxf_async(plan_id: str) -> dict[str, Any]:
                     perimeter_m=round(dimensions.perimeter_m, 4),
                     vertices=[{"x": round(x, 6), "y": round(y, 6)} for x, y in dimensions.vertices],
                     confidence=round(cast(float, classification["confidence"]), 4),
-                    classification_method="room_label" if room.from_label else str(classification["method"]),
+                    classification_method=(
+                        "room_label" if room.from_label else str(classification["method"])
+                    ),
                     is_verified=False,
                 )
                 detected_spaces.append(space)

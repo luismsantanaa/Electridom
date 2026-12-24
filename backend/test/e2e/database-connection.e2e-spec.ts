@@ -1,20 +1,19 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import { AppModule } from '../../src/app.module';
+import {
+  createTestApp,
+  registerTestUser,
+  resetDatabase,
+} from './utils/test-app';
 
 describe('Database Connection E2E Test', () => {
   let app: INestApplication;
   let dataSource: DataSource;
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleFixture.createNestApplication();
-    dataSource = moduleFixture.get<DataSource>(DataSource);
-    await app.init();
+    app = await createTestApp();
+    dataSource = app.get<DataSource>(DataSource);
+    await resetDatabase(app);
   });
 
   afterAll(async () => {
@@ -46,12 +45,13 @@ describe('Database Connection E2E Test', () => {
     expect(result.length).toBeGreaterThan(0);
   });
 
-  it('should have test user in database', async () => {
+  it('should store a registered user', async () => {
+    const { email } = await registerTestUser(app);
     const result = await dataSource.query(
       'SELECT COUNT(*) as count FROM users WHERE email = $1',
-      ['test@example.com'],
+      [email],
     );
-    expect(parseInt(result[0].count)).toBeGreaterThan(0);
+    expect(parseInt(result[0].count)).toBe(1);
   });
 
   it('should be able to query sessions table', async () => {

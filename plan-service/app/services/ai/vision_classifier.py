@@ -28,7 +28,8 @@ VISION_PROMPT = """Analyze this architectural floor plan image and detect rooms/
 
 For each detected space, return a JSON object with:
 - name: descriptive name (e.g., "Sala", "Dormitorio 1", "Cocina")
-- space_type: one of bedroom, bathroom, kitchen, living_room, dining_room, hallway, garage, office, laundry, storage, balcony, stairs, unknown
+- space_type: one of bedroom, bathroom, kitchen, living_room, dining_room, hallway, garage, \
+office, laundry, storage, balcony, stairs, unknown
 - area_m2: estimated area in square meters
 - perimeter_m: estimated perimeter in meters
 - vertices: array of {x, y} coordinates as percentages (0-100) of image width/height
@@ -67,7 +68,10 @@ def _get_mime_type(image_path: str) -> str:
     return mime_map.get(ext, "image/png")
 
 
-async def analyze_with_vision(image_path: str, cache_key: str | None = None) -> list[dict[str, Any]]:
+async def analyze_with_vision(
+    image_path: str,
+    cache_key: str | None = None,
+) -> list[dict[str, Any]]:
     """Send image to OpenAI Vision API for space detection.
 
     Args:

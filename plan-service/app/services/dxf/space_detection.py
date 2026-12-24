@@ -53,7 +53,7 @@ def _is_sliver_artifact(polygon: Any) -> bool:
     vertices = len(polygon.exterior.coords) - 1
     if vertices < MIN_VERTICES_FOR_ARTIFACT or polygon.area <= 0:
         return False
-    return vertices / polygon.area > MAX_VERTICES_PER_M2
+    return bool(vertices / polygon.area > MAX_VERTICES_PER_M2)
 
 
 def _drop_sliver_artifacts(polygons: list[Any]) -> list[Any]:

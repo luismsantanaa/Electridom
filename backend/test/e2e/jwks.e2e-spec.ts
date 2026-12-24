@@ -1,35 +1,29 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
-import { AppModule } from '../../src/app.module';
+import { createTestApp, resetDatabase } from './utils/test-app';
 import { KeyStoreService } from '../../src/modules/jwks/services/key-store.service';
 
 describe('JWKS Endpoints (e2e)', () => {
   let app: INestApplication;
   let keyStoreService: KeyStoreService;
 
-  beforeEach(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleFixture.createNestApplication();
-    keyStoreService = moduleFixture.get<KeyStoreService>(KeyStoreService);
+  beforeAll(async () => {
+    app = await createTestApp();
+    await resetDatabase(app);
+    keyStoreService = app.get<KeyStoreService>(KeyStoreService);
 
     // Asegurar que existe al menos una clave
     await keyStoreService.createInitialKey();
-
-    await app.init();
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await app.close();
   });
 
   describe('GET /.well-known/jwks.json', () => {
     it('should return JWKS with public keys', () => {
       return request(app.getHttpServer())
-        .get('/.well-known/jwks.json')
+        .get('/api/.well-known/jwks.json')
         .expect(200)
         .expect((res) => {
           expect(res.body).toHaveProperty('success', true);
@@ -50,7 +44,7 @@ describe('JWKS Endpoints (e2e)', () => {
 
     it('should not expose private keys', () => {
       return request(app.getHttpServer())
-        .get('/.well-known/jwks.json')
+        .get('/api/.well-known/jwks.json')
         .expect(200)
         .expect((res) => {
           const keys = res.body.data.keys;
@@ -70,7 +64,7 @@ describe('JWKS Endpoints (e2e)', () => {
     it('should rotate keys successfully', async () => {
       // Obtener el estado inicial
       const initialResponse = await request(app.getHttpServer())
-        .get('/.well-known/jwks.json')
+        .get('/api/.well-known/jwks.json')
         .expect(200);
 
       const initialKeys = initialResponse.body.data.keys;
@@ -86,7 +80,7 @@ describe('JWKS Endpoints (e2e)', () => {
 
       // Verificar que el endpoint JWKS refleja la nueva clave
       const newResponse = await request(app.getHttpServer())
-        .get('/.well-known/jwks.json')
+        .get('/api/.well-known/jwks.json')
         .expect(200);
 
       const newKeys = newResponse.body.data.keys;
