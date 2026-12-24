@@ -37,6 +37,11 @@ export default function FeederForm({
   const mutation = useFeederCalc();
 
   const circuitos = circuitsResult?.circuitos_ramales ?? [];
+  const warnings = circuitos.flatMap((c) =>
+    (c.observaciones ?? [])
+      .filter((o) => o.startsWith('⚠️'))
+      .map((o) => `${c.id_circuito}: ${o.replace('⚠️', '').trim()}`),
+  );
   const {
     page,
     setPage,
@@ -92,6 +97,8 @@ export default function FeederForm({
                       <th className="py-2 text-left font-medium">Nombre</th>
                       <th className="py-2 text-right font-medium">Corriente (A)</th>
                       <th className="py-2 text-right font-medium">Carga (VA)</th>
+                      <th className="py-2 text-right font-medium">Breaker</th>
+                      <th className="py-2 text-right font-medium">Cable</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -111,11 +118,26 @@ export default function FeederForm({
                         <td className="py-2 text-right tabular-nums font-medium">
                           {c.carga_total_va.toLocaleString()}
                         </td>
+                        <td className="py-2 text-right tabular-nums">
+                          {c.breaker.amp} A / {c.breaker.poles}P
+                        </td>
+                        <td className="py-2 text-right tabular-nums">
+                          {c.conductor.calibre_awg} AWG
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
+              {warnings.length > 0 && (
+                <Alert variant="destructive">
+                  <AlertDescription>
+                    {warnings.map((warning) => (
+                      <p key={warning}>{warning}</p>
+                    ))}
+                  </AlertDescription>
+                </Alert>
+              )}
               <PaginationControls
                 idPrefix="feeder-circuitos"
                 page={page}

@@ -91,6 +91,7 @@ const circuits: CircuitsResponse = {
       breaker: { amp: 20, poles: 1, curve: 'C' },
       conductor: { calibre_awg: 12, section_mm2: 3.31, material: 'Cu', ampacity: 20 },
       utilizacion_pct: 62.5,
+      observaciones: ['1 load(s) agrupada(s)', '⚠️ Utilización superior al 80%'],
       voltage_v: 120,
       phases: 1,
     },
@@ -164,6 +165,11 @@ describe('CalculatorPage', () => {
     );
 
     for (const code of ['CE-01', 'CE-02', 'CE-03', 'CE-04', 'CE-05']) {
+      if (code === 'CE-04') {
+        expect(await screen.findByText('20 A / 1P')).toBeInTheDocument();
+        expect(screen.getByText('12 AWG')).toBeInTheDocument();
+        expect(screen.getByText('C001: Utilización superior al 80%')).toBeInTheDocument();
+      }
       await user.click(
         await screen.findByRole('button', { name: new RegExp(`Calcular .*\\(${code}\\)`) }),
       );

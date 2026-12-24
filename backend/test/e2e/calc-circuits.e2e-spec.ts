@@ -187,7 +187,9 @@ describe('CalcCircuitsController (e2e)', () => {
 
           // Verificar que los breakers seleccionados sean apropiados
           circuits.forEach((circuit: any) => {
-            expect(circuit.breaker.amp).toBeGreaterThan(0);
+            expect(circuit.breaker.amp * 0.8).toBeGreaterThanOrEqual(
+              circuit.corriente_total_a,
+            );
             expect(circuit.breaker.poles).toBeLessThanOrEqual(
               validRequest.system.phases,
             );
@@ -198,7 +200,9 @@ describe('CalcCircuitsController (e2e)', () => {
           // Verificar que los conductors seleccionados sean apropiados
           circuits.forEach((circuit: any) => {
             expect(circuit.conductor.calibre_awg).toBeGreaterThan(0);
-            expect(circuit.conductor.ampacity).toBeGreaterThan(0);
+            expect(circuit.conductor.ampacity).toBeGreaterThanOrEqual(
+              circuit.breaker.amp,
+            );
             expect(circuit.conductor.material).toBeDefined();
             expect(circuit.conductor.insulation).toBeDefined();
           });
@@ -392,7 +396,7 @@ describe('CalcCircuitsController (e2e)', () => {
         cargas_diversificadas: [
           {
             category: 'lighting_general',
-            carga_diversificada_va: 2500, // Alta load
+            carga_diversificada_va: 45000, // 375 A: supera el 80 % del mayor breaker
             demand_factor: 1.0,
             description: 'Iluminación intensiva',
             environment: 'Oficina',
