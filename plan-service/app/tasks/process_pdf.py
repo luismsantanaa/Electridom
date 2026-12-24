@@ -18,8 +18,10 @@ from app.core.database import task_session_factory as async_session_factory
 from app.core.storage import storage
 from app.models.detected_space import DetectedSpace
 from app.models.plan import Plan
-from app.schemas.photo import PhotoSettings
-from app.services.photo.correction import correct
+from app.schemas.photo import PhotoSettings, PhotoSheet
+from app.services.pdf.ocr_engine import OcrEngine
+from app.services.photo.correction import CorrectedPhoto, correct
+from app.services.photo.labels import find_sheet_kind
 from app.services.photo.reading import (
     PictureFrame,
     ReviewedSpace,
@@ -54,27 +56,80 @@ def _previous_frame(metadata: dict[str, Any]) -> PictureFrame | None:
     )
 
 
+def _read_sheets(
+    plan: Plan, main: bytes, turns: int | None, ocr: OcrEngine
+) -> tuple[CorrectedPhoto, CorrectedPhoto | None, dict[str, Any]]:
+    """Correct the sheets of a plan and tell which one shows the spaces.
+
+    The rooms are read on the sheet that shows them. When the user sent the one with the
+    dimensions first, the two sheets change places.
+    """
+    previous = plan.processing_result or {}
+    kind = previous.get("sheet_kind")
+    stored = previous.get("second_sheet")
+    photo = correct(main, turns)
+    if not photo.is_photo and not stored:
+        return photo, None, {}
+    kind = kind or find_sheet_kind(photo.image, ocr)
+    if not stored:
+        return photo, None, {"sheet_kind": kind}
+
+    second = PhotoSheet.model_validate(stored)
+    data = storage.download_file(second.storage_key)
+    upright = correct(data)
+    # Both sheets lie the same way on the table: a turn of the user is for both
+    extra = photo.quarter_turns - correct(main).quarter_turns
+    other = correct(data, (upright.quarter_turns + extra) % 4)
+    second.kind = second.kind or find_sheet_kind(upright.image, ocr)
+    if kind != "spaces" and second.kind == "spaces":
+        first = PhotoSheet(
+            storage_key=plan.storage_key,
+            filename=plan.original_filename,
+            file_type=plan.file_type,
+            kind=kind,
+        )
+        plan.storage_key = second.storage_key
+        plan.original_filename = second.filename
+        plan.file_type = second.file_type
+        photo, other, kind, second = other, photo, second.kind, first
+    return photo, other, {"sheet_kind": kind, "second_sheet": second.model_dump()}
+
+
 def _process_image(
     orchestrator: ProcessingOrchestrator, plan: Plan, path: Path
 ) -> dict[str, Any]:
     """Read a plan picture with what the user marked on it, once it is marked."""
     previous = plan.processing_result or {}
+    before = previous.get("metadata") or {}
     stored = previous.get("photo")
     settings = PhotoSettings.model_validate(stored) if stored else None
-    photo = correct(path.read_bytes(), settings.quarter_turns if settings else None)
+    storage_key = plan.storage_key
+    ocr = orchestrator.ocr_engine
+    photo, other, sheets = _read_sheets(
+        plan, path.read_bytes(), settings.quarter_turns if settings else None, ocr
+    )
+    height, width = photo.image.shape[:2]
     if settings is None:
         settings = PhotoSettings(quarter_turns=photo.quarter_turns)
+    elif plan.storage_key != storage_key and other is not None:
+        # The marks were made on the sheet that is now the second one
+        old_height, old_width = other.image.shape[:2]
+        settings = settings.resized(width / old_width, height / old_height).model_copy(
+            update={"quarter_turns": photo.quarter_turns}
+        )
 
-    height, width = photo.image.shape[:2]
     result: dict[str, Any]
     if settings.is_complete:
-        result = read_photo(photo, settings, orchestrator.ocr_engine)
+        result = read_photo(photo, settings, ocr, other.image if other else None)
         frame = PictureFrame(result["scale"], settings.quarter_turns, width, height)
-        before = _previous_frame(previous.get("metadata") or {})
-        if before:
-            keep_reviewed(result["spaces"], frame, _reviewed_spaces(plan), before)
-        result["metadata"] = {"meters_per_pixel": frame.scale}
-    elif photo.is_photo or stored:
+        old = _previous_frame(before)
+        if old:
+            keep_reviewed(result["spaces"], frame, _reviewed_spaces(plan), old)
+        result["metadata"] = {
+            "meters_per_pixel": frame.scale,
+            "sheets_match": result["confirmed"] if other else None,
+        }
+    elif photo.is_photo or stored or other:
         # Without a known distance there is no way to tell the size of a room
         result = {"spaces": [], "scale": None, "metadata": {}}
     else:
@@ -86,7 +141,7 @@ def _process_image(
         is_photo=photo.is_photo,
         quarter_turns=settings.quarter_turns,
     )
-    result["photo"] = settings.model_dump()
+    result["kept"] = {"photo": settings.model_dump(), **sheets}
     return result
 
 
@@ -192,8 +247,7 @@ async def _process_pdf_async(plan_id: str) -> dict[str, Any]:
                     "average_confidence": metadata.get("average_confidence"),
                 },
             }
-            if "photo" in processing_result:
-                plan.processing_result["photo"] = processing_result["photo"]
+            plan.processing_result.update(processing_result.get("kept", {}))
             plan.processing_error = None
             await session.commit()
 

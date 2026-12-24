@@ -18,8 +18,10 @@ from app.tasks.process_pdf import process_pdf_task
 def restarted_result(plan: Plan, task_id: str) -> dict[str, Any]:
     """Result of a plan in the queue. It keeps what the user marked on a picture."""
     previous = plan.processing_result or {}
-    kept = {key: previous[key] for key in ("photo", "metadata") if key in previous}
-    return {"celery_task_id": task_id} | (kept if "photo" in kept else {})
+    if "photo" not in previous:
+        return {"celery_task_id": task_id}
+    kept = ("photo", "metadata", "sheet_kind", "second_sheet")
+    return {"celery_task_id": task_id} | {key: previous[key] for key in kept if key in previous}
 
 
 router = APIRouter(prefix="/api/plans", tags=["processing"])

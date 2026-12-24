@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -43,6 +43,15 @@ class PhotoArea(BaseModel):
         return self
 
 
+class PhotoSheet(BaseModel):
+    """A second photo of the same floors, such as the one with the dimensions."""
+
+    storage_key: str
+    filename: str
+    file_type: str
+    kind: Literal["spaces", "dimensions", "other"] | None = None
+
+
 class PhotoSettings(BaseModel):
     """Help of the user to read a picture. The floors are the areas, in order."""
 
@@ -50,6 +59,34 @@ class PhotoSettings(BaseModel):
     reference: PhotoReference | None = None
     areas: list[PhotoArea] = Field(default_factory=list, max_length=10)
     dividers: list[PhotoLine] = Field(default_factory=list, max_length=200)
+
+    def resized(self, factor_x: float, factor_y: float) -> Self:
+        """The same marks on a picture of another size."""
+
+        def move(point: Point) -> Point:
+            return Point(x=point.x * factor_x, y=point.y * factor_y)
+
+        reference = self.reference
+        return self.model_copy(
+            update={
+                "reference": reference
+                and reference.model_copy(
+                    update={"start": move(reference.start), "end": move(reference.end)}
+                ),
+                "areas": [
+                    PhotoArea(
+                        left=a.left * factor_x,
+                        top=a.top * factor_y,
+                        right=a.right * factor_x,
+                        bottom=a.bottom * factor_y,
+                    )
+                    for a in self.areas
+                ],
+                "dividers": [
+                    PhotoLine(start=move(line.start), end=move(line.end)) for line in self.dividers
+                ],
+            }
+        )
 
     @property
     def is_complete(self) -> bool:

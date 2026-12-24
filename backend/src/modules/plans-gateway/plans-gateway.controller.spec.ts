@@ -44,7 +44,7 @@ describe('PlansGatewayController', () => {
 
   // ─── archivos ─────────────────────────────────────────────────────────
 
-  it.each(['image', 'download'])('should send the bytes of /%s untouched', async (name) => {
+  it.each(['image', 'download', 'sheet/image'])('should send the bytes of /%s untouched', async (name) => {
     const data = Buffer.from([0xff, 0xd8, 0xff, 0x00]);
     mockPlansGatewayService.fetchFile.mockResolvedValue({
       status: 200,
@@ -53,7 +53,7 @@ describe('PlansGatewayController', () => {
     });
     const res = { ...mockResponse(), send: jest.fn() };
     res.status = jest.fn().mockReturnValue(res);
-    const req: any = { method: 'GET', params: { path: ['id', name] }, query: {} };
+    const req: any = { method: 'GET', params: { path: ['id', ...name.split('/')] }, query: {} };
 
     await controller.proxyAll(req, res as any, {});
 

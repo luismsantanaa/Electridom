@@ -12,6 +12,7 @@ import pytest
 from app.schemas.photo import PhotoSettings
 from app.services.pdf.ocr_engine import OcrEngine, OcrWord
 from app.services.photo.correction import correct, decode, is_photo
+from app.services.photo.labels import closest, find_sheet_kind
 from app.services.photo.reading import PictureFrame, ReviewedSpace, keep_reviewed, read_photo
 from app.tasks.process_pdf import process_pdf_task
 from tests.conftest import make_plan, make_space, scalar_result
@@ -50,6 +51,32 @@ def _sheet() -> np.ndarray:
         cv2.line(sheet, (x + _px(5), side), (x + _px(5) + wall, side), (120, 150, 120), 2)
     # A stamp away from the plan
     cv2.circle(sheet, (900, 700), 80, (120, 20, 20), 4)
+    return sheet
+
+
+def _furnished() -> np.ndarray:
+    """The same floor with furniture whose lines reach the walls."""
+    sheet = _sheet()
+    x, y = 300, 200
+    for left, top, width, height in ((0, 1.2, 1.5, 1.6), (2.0, 0, 1.4, 1.5), (6.2, 2.4, 1.9, 1.6)):
+        corner = x + _px(left), y + _px(top)
+        cv2.rectangle(
+            sheet, corner, (corner[0] + _px(width), corner[1] + _px(height)), (30, 30, 30), 2
+        )
+        cv2.line(sheet, (corner[0], y), (corner[0], y + _px(4)), (30, 30, 30), 1)
+    return sheet
+
+
+def _dimensioned() -> np.ndarray:
+    """The same floor with dimension lines across the rooms and many numbers."""
+    sheet = _sheet()
+    x, y = 300, 200
+    cv2.line(sheet, (x, y + _px(3.4)), (x + _px(8), y + _px(3.4)), (60, 60, 60), 1)
+    cv2.line(sheet, (x + _px(4.4), y), (x + _px(4.4), y + _px(4)), (60, 60, 60), 1)
+    for row in range(10):
+        for column in range(12):
+            place = (90 + column * 45, 420 + row * 38)
+            cv2.putText(sheet, "3.41", place, cv2.FONT_HERSHEY_SIMPLEX, 0.3, (40, 40, 40), 1)
     return sheet
 
 
@@ -141,7 +168,7 @@ def test_read_photo_uses_the_labels(silent_ocr):
     silent_ocr.extract_words.return_value = [OcrWord("COCINA", 90, _px(3), _px(3), 0, 0, 10, 5)]
     result = read_photo(correct(_photo(_sheet())), settings, silent_ocr)
     kitchen = max(result["spaces"], key=lambda s: s["area_m2"])
-    assert (kitchen["name"], kitchen["space_type"]) == ("COCINA", "cocina")
+    assert (kitchen["name"], kitchen["space_type"]) == ("Cocina", "cocina")
 
 
 def test_divider_splits_a_room(silent_ocr):
@@ -273,3 +300,116 @@ def test_task_waits_for_the_marks_and_then_reads(mock_factory, mock_storage):
     assert plan.processing_result["metadata"]["meters_per_pixel"] == pytest.approx(SCALE, rel=0.05)
     saved = session.add_all.call_args.args[0]
     assert all(space.measurements and space.location for space in saved)
+
+
+def test_second_sheet_removes_furniture_and_dimension_lines(silent_ocr):
+    furnished, dimensioned = correct(_photo(_furnished())), correct(_photo(_dimensioned()))
+
+    alone = read_photo(furnished, _settings(), silent_ocr)
+    both = read_photo(furnished, _settings(), silent_ocr, dimensioned.image)
+
+    assert sorted(s["area_m2"] for s in alone["spaces"]) != pytest.approx([12, 20], rel=0.08)
+    assert both["confirmed"] is True
+    assert sorted(s["area_m2"] for s in both["spaces"]) == pytest.approx([12, 20], rel=0.08)
+
+
+def test_sheet_of_another_building_is_ignored(silent_ocr):
+    unrelated = np.full_like(_sheet(), 255)
+    cv2.circle(unrelated, (500, 400), 200, (0, 0, 0), 3)
+    photo = correct(_photo(_sheet()))
+    result = read_photo(photo, _settings(), silent_ocr, unrelated)
+    assert result["confirmed"] is False
+    assert len(result["spaces"]) == 2
+
+
+def _word(text: str, height: int) -> OcrWord:
+    return OcrWord(text, 90, 100, 100, 0, 0, 80, height)
+
+
+@pytest.mark.parametrize(
+    ("words", "kind"),
+    [
+        ([_word("DIMENSIONADA", 20)], "dimensions"),
+        ([_word("ARQUITECTONICA_", 20)], "spaces"),
+        # The title block of the electrical sheet still names the previous one
+        ([_word("ELECTHICAS", 24), _word("DIMENSIONADA", 12)], "other"),
+    ],
+)
+def test_sheet_kind_comes_from_the_title_of_the_drawing(silent_ocr, words, kind):
+    silent_ocr.extract_words.return_value = words
+    assert find_sheet_kind(_sheet(), silent_ocr) == kind
+
+
+def test_sheet_kind_without_ocr_comes_from_its_numbers(silent_ocr):
+    silent_ocr.is_available = False
+    assert find_sheet_kind(correct(_photo(_dimensioned())).image, silent_ocr) == "dimensions"
+    assert find_sheet_kind(correct(_photo(_furnished())).image, silent_ocr) == "other"
+
+
+def test_closest_word():
+    words = ["COCINA", "COMEDOR", "SALA", "DORMITORIO"]
+    assert closest("Cocina", words) == ("COCINA", True)
+    assert closest("COMECOR,", words) == ("COMEDOR", False)
+    assert closest("SALT", words) is None
+    assert closest("PRINCIPAL", words) is None
+
+
+@patch("app.tasks.process_pdf.find_sheet_kind")
+@patch("app.tasks.process_pdf.storage")
+@patch("app.tasks.process_pdf.async_session_factory")
+def test_task_reads_on_the_sheet_that_shows_the_spaces(mock_factory, mock_storage, mock_kind):
+    """The user sent the dimensions first: the sheets change places."""
+    plan = make_plan(file_type="jpeg", original_filename="medidas.jpeg")
+    main_key = plan.storage_key
+    files = {main_key: _photo(_dimensioned()), "second": _photo(_furnished())}
+    mock_storage.download_file.side_effect = files.__getitem__
+    mock_factory.return_value = _mock_session(plan)
+    mock_kind.side_effect = ["dimensions", "spaces"]
+    second = {"storage_key": "second", "filename": "espacios.jpeg", "file_type": "jpeg"}
+    plan.processing_result = {"photo": _settings().model_dump(), "second_sheet": second}
+
+    assert process_pdf_task(str(plan.id))["spaces_detected"] == 2
+
+    assert (plan.storage_key, plan.original_filename) == ("second", "espacios.jpeg")
+    kept = plan.processing_result
+    assert kept["sheet_kind"] == "spaces"
+    assert kept["second_sheet"]["storage_key"] == main_key
+    assert kept["second_sheet"]["kind"] == "dimensions"
+    assert kept["metadata"]["sheets_match"] is True
+
+    # Reading again finds both sheets in their place and does not look at the titles
+    assert process_pdf_task(str(plan.id))["spaces_detected"] == 2
+    assert plan.storage_key == "second"
+    assert mock_kind.call_count == 2
+
+
+def test_second_sheet_endpoints(client, override_deps, mock_db, mock_storage, patch_process_tasks):
+    plan = make_plan(file_type="jpeg", status="completed")
+    mock_db.execute.return_value = scalar_result(plan)
+    address = f"/api/plans/{plan.id}/sheet"
+
+    assert client.post(address, files={"file": ("a.dxf", b"x")}).status_code == 400
+    assert client.post(address, files={"file": ("medidas.jpeg", b"x")}).status_code == 200
+    sheet = plan.processing_result["second_sheet"]
+    assert sheet["filename"] == "medidas.jpeg"
+    assert mock_storage.upload_file.call_args.args[0] == sheet["storage_key"]
+    assert sheet["storage_key"] != plan.storage_key
+
+    plan.processing_status = "completed"
+    assert client.delete(address).status_code == 200
+    assert "second_sheet" not in plan.processing_result
+    mock_storage.delete_file.assert_called_once_with(sheet["storage_key"])
+    assert patch_process_tasks["pdf"].delay.call_count == 2
+
+
+def test_second_sheet_image_has_the_size_of_the_first(client, override_deps, mock_db, mock_storage):
+    plan = make_plan(file_type="jpeg", status="completed")
+    plan.processing_result = {
+        "photo": {"quarter_turns": 0},
+        "metadata": {"image_width_px": 640, "image_height_px": 480},
+        "second_sheet": {"storage_key": "k", "filename": "m.jpeg", "file_type": "jpeg"},
+    }
+    mock_db.execute.return_value = scalar_result(plan)
+    mock_storage.download_file.return_value = _photo(_dimensioned())
+    response = client.get(f"/api/plans/{plan.id}/sheet/image")
+    assert decode(response.content).shape[:2] == (480, 640)

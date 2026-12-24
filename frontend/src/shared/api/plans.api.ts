@@ -121,6 +121,28 @@ export const plansApi = {
     await apiClient.put(`/plans/${planId}/photo`, photo);
   },
 
+  /** Second sheet, with the turn and the size of the first (caller must revokeObjectURL). */
+  getSecondSheetObjectUrl: async (planId: string): Promise<string> => {
+    const response = await apiClient.get<Blob>(`/plans/${planId}/sheet/image`, {
+      responseType: 'blob',
+    });
+    return URL.createObjectURL(response.data);
+  },
+
+  /** Add another photo of the same floors and read the plan again. */
+  addSecondSheet: async (planId: string, file: File): Promise<void> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    await apiClient.post(`/plans/${planId}/sheet`, formData, {
+      headers: { 'Content-Type': undefined as unknown as string },
+      timeout: 180_000,
+    });
+  },
+
+  removeSecondSheet: async (planId: string): Promise<void> => {
+    await apiClient.delete(`/plans/${planId}/sheet`);
+  },
+
   /** Download original file as a blob URL (caller must revokeObjectURL). */
   getDownloadObjectUrl: async (planId: string): Promise<string> => {
     const response = await apiClient.get<Blob>(`/plans/${planId}/download`, {

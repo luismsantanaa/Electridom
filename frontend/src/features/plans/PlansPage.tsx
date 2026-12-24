@@ -28,6 +28,7 @@ import { IMAGE_TYPES, isMarked } from '@shared/utils/photo-marks';
 import type {
   DetectedSpace,
   PhotoSettings,
+  PhotoSheets,
   PlanListItem,
   PlanResultResponse,
 } from '@shared/types/plan.types';
@@ -62,7 +63,12 @@ import {
 
 type Phase = 'upload' | 'processing' | 'review';
 type ViewMode = 'photo' | 'viewer' | 'graphics' | 'drawing';
-type Photo = { settings: PhotoSettings; width: number; height: number };
+type Photo = {
+  settings: PhotoSettings;
+  sheets: PhotoSheets | null;
+  width: number;
+  height: number;
+};
 
 const STATUS_LABEL: Record<string, string> = {
   pending: 'Pendiente',
@@ -82,6 +88,7 @@ export default function PlansPage() {
   const isCadFile = fileType === 'dxf' || fileType === 'dwg';
   const [spaces, setSpaces] = useState<DetectedSpace[]>([]);
   const [backgroundUrl, setBackgroundUrl] = useState<string | null>(null);
+  const [secondUrl, setSecondUrl] = useState<string | null>(null);
   const [metersPerPixel, setMetersPerPixel] = useState<number | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('viewer');
   const [photo, setPhoto] = useState<Photo | null>(null);
@@ -91,8 +98,12 @@ export default function PlansPage() {
   const [deleteTarget, setDeleteTarget] = useState<PlanListItem | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const loadPlanPreview = useCallback(async (id: string, type: string) => {
+  const loadPlanPreview = useCallback(async (id: string, type: string, hasSecond = false) => {
     setBackgroundUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
+    setSecondUrl((prev) => {
       if (prev) URL.revokeObjectURL(prev);
       return null;
     });
@@ -101,6 +112,7 @@ export default function PlansPage() {
     try {
       const url = await plansApi.getImageObjectUrl(id);
       setBackgroundUrl(url);
+      if (hasSecond) setSecondUrl(await plansApi.getSecondSheetObjectUrl(id));
     } catch {
       // Preview is optional; spaces still render without the raster backdrop.
     }
@@ -111,11 +123,15 @@ export default function PlansPage() {
       setSpaces(result.spaces);
       setFileType(result.file_type);
       // Before the state below: it clears what belongs to the previous picture
-      void loadPlanPreview(id, result.file_type);
+      void loadPlanPreview(id, result.file_type, Boolean(result.sheets?.second));
       setMetersPerPixel(result.metadata?.meters_per_pixel ?? null);
       const { image_width_px: width, image_height_px: height } = result.metadata ?? {};
       const settings = result.photo;
-      setPhoto(settings && width && height ? { settings, width, height } : null);
+      setPhoto(
+        settings && width && height
+          ? { settings, sheets: result.sheets ?? null, width, height }
+          : null,
+      );
       // A photo is read with the marks of the user, so it opens where they are made
       setViewMode((mode) => {
         if (settings && (result.metadata?.is_photo || isMarked(settings))) return 'photo';
@@ -157,6 +173,7 @@ export default function PlansPage() {
         if (status.processing_status === 'completed') {
           const result = await plansApi.getResult(planId);
           showResult(planId, result);
+          setFilename((name) => result.sheets?.filename ?? name);
           if (result.metadata?.is_photo && result.photo && !isMarked(result.photo)) {
             toast.info('Foto lista: marca una medida conocida y encierra cada planta');
           } else {
@@ -242,10 +259,10 @@ export default function PlansPage() {
     }
   }, [showResult]);
 
-  const readPhoto = async (settings: PhotoSettings) => {
+  const readAgain = async (change: (id: string) => Promise<void>) => {
     if (!planId) return;
     try {
-      await plansApi.updatePhoto(planId, settings);
+      await change(planId);
       setPhase('processing');
     } catch {
       toast.error('No se pudo leer la foto');
@@ -534,7 +551,11 @@ export default function PlansPage() {
                   settings={photo.settings}
                   spaces={spaces}
                   metersPerPixel={metersPerPixel}
-                  onRead={readPhoto}
+                  sheets={photo.sheets}
+                  secondUrl={secondUrl}
+                  onRead={(settings) => readAgain((id) => plansApi.updatePhoto(id, settings))}
+                  onAddSheet={(file) => readAgain((id) => plansApi.addSecondSheet(id, file))}
+                  onRemoveSheet={() => readAgain((id) => plansApi.removeSecondSheet(id))}
                 />
               ) : viewMode === 'viewer' && isCadFile && planId ? (
                 <Suspense fallback={<div className="flex h-[60vh] items-center justify-center text-sm text-muted-foreground">Cargando visor 3D…</div>}>

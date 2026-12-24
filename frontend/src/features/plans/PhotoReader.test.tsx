@@ -1,12 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { PhotoSettings } from '@shared/types/plan.types';
 import PhotoReader from './PhotoReader';
 
 const EMPTY: PhotoSettings = { quarter_turns: 0, reference: null, areas: [], dividers: [] };
 
-function setup(settings = EMPTY) {
+function setup(settings = EMPTY, extra: Partial<ComponentProps<typeof PhotoReader>> = {}) {
   const onRead = vi.fn().mockResolvedValue(undefined);
   render(
     <PhotoReader
@@ -17,6 +18,7 @@ function setup(settings = EMPTY) {
       spaces={[]}
       metersPerPixel={null}
       onRead={onRead}
+      {...extra}
     />,
   );
   const picture = screen.getByRole('img', { name: 'Foto del plano' });
@@ -62,6 +64,31 @@ describe('PhotoReader', () => {
 
     expect(picture).toHaveAttribute('viewBox', '-60 -20 1000 500');
     expect(screen.queryByText(/Marca el segundo punto/)).not.toBeInTheDocument();
+  });
+
+  it('adds a second sheet and shows the dimensions while marking a length', async () => {
+    const onAddSheet = vi.fn().mockResolvedValue(undefined);
+    const file = new File(['x'], 'medidas.jpeg', { type: 'image/jpeg' });
+    const alone = { kind: 'spaces' as const, filename: 'a.jpeg', second: null, match: null };
+    const { user } = setup(EMPTY, { sheets: alone, onAddSheet });
+    await user.upload(screen.getByLabelText('Segunda lámina'), file);
+    expect(onAddSheet).toHaveBeenCalledWith(file);
+  });
+
+  it('shows on each step the sheet that helps', async () => {
+    const second = { kind: 'dimensions' as const, filename: 'm.jpeg' };
+    const { picture, user } = setup(EMPTY, {
+      sheets: { kind: 'spaces', filename: 'a.jpeg', second, match: true },
+      secondUrl: 'blob:second',
+    });
+    const shown = () => picture.querySelector('image')?.getAttribute('href');
+    expect(shown()).toBe('blob:second');
+    expect(screen.getByText('Las paredes coinciden en ambas láminas.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Planta' }));
+    expect(shown()).toBe('blob:x');
+    await user.click(screen.getByRole('button', { name: 'Lámina de medidas' }));
+    expect(shown()).toBe('blob:second');
   });
 
   it('removes a mark', async () => {

@@ -57,6 +57,17 @@ export interface PhotoSettings {
   dividers: PhotoLine[];
 }
 
+export type SheetKind = 'spaces' | 'dimensions' | 'other';
+
+/** The photos of a plan, and what each one shows. */
+export interface PhotoSheets {
+  kind: SheetKind;
+  filename: string;
+  second: { kind: SheetKind | null; filename: string } | null;
+  /** Whether both show the same walls. Null until they are compared. */
+  match: boolean | null;
+}
+
 export interface PlanUploadResponse {
   plan_id: string;
   storage_key: string;
@@ -87,6 +98,7 @@ export interface PlanResultResponse {
   };
   /** Only in picture plans. */
   photo?: PhotoSettings | null;
+  sheets?: PhotoSheets | null;
   metadata?: {
     is_photo?: boolean | null;
     meters_per_pixel?: number | null;
