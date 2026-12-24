@@ -30,9 +30,31 @@ export interface DetectedSpace {
   classification_method: string;
   /** Missing in PDF and image plans, and in plans processed before it existed. */
   measurements?: SpaceMeasurements | null;
-  /** Only in DXF plans. */
+  /** Only in DXF plans and marked pictures. */
   location?: SpaceLocation | null;
   is_verified: boolean;
+}
+
+export interface PhotoLine {
+  start: Point;
+  end: Point;
+}
+
+export interface PhotoArea {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** What the user marks on the picture of a plan, in pixels of the corrected picture. */
+export interface PhotoSettings {
+  quarter_turns: number;
+  /** A distance the user knows: it gives the scale. */
+  reference: (PhotoLine & { meters: number }) | null;
+  /** One floor plan each, from level 1 up. */
+  areas: PhotoArea[];
+  dividers: PhotoLine[];
 }
 
 export interface PlanUploadResponse {
@@ -63,7 +85,10 @@ export interface PlanResultResponse {
     unclassified_spaces: number;
     average_confidence: number;
   };
+  /** Only in picture plans. */
+  photo?: PhotoSettings | null;
   metadata?: {
+    is_photo?: boolean | null;
     meters_per_pixel?: number | null;
     image_width_px?: number | null;
     image_height_px?: number | null;

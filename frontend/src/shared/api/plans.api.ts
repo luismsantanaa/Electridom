@@ -7,6 +7,7 @@ import type {
   SpaceUpdateRequest,
   DetectedSpace,
   CadDrawing,
+  PhotoSettings,
 } from '../types/plan.types';
 
 export const plansApi = {
@@ -105,6 +106,19 @@ export const plansApi = {
       { timeout: 300_000 }, // 5 minutes for large DXF files
     );
     return response.data;
+  },
+
+  /** Corrected picture of a plan as a blob URL (caller must revokeObjectURL). */
+  getImageObjectUrl: async (planId: string): Promise<string> => {
+    const response = await apiClient.get<Blob>(`/plans/${planId}/image`, {
+      responseType: 'blob',
+    });
+    return URL.createObjectURL(response.data);
+  },
+
+  /** Save what the user marked on a picture and read it again. */
+  updatePhoto: async (planId: string, photo: PhotoSettings): Promise<void> => {
+    await apiClient.put(`/plans/${planId}/photo`, photo);
   },
 
   /** Download original file as a blob URL (caller must revokeObjectURL). */

@@ -64,6 +64,35 @@ export class PlansGatewayService {
   }
 
   /**
+   * Trae un archivo del plan-service sin tocar sus bytes. Un error llega como JSON.
+   */
+  async fetchFile(
+    path: string,
+    headers?: Record<string, string>,
+    basePath: string = '/api/plans',
+  ): Promise<{ status: number; data: Buffer; headers: Record<string, string> }> {
+    try {
+      const response = await firstValueFrom(
+        this.httpService.request<ArrayBuffer>({
+          method: 'get',
+          url: `${basePath}${path}`,
+          headers: this.filterHeaders(headers),
+          responseType: 'arraybuffer',
+          maxContentLength: 70 * 1024 * 1024,
+          validateStatus: () => true,
+        }),
+      );
+      return {
+        status: response.status,
+        data: Buffer.from(response.data),
+        headers: response.headers as Record<string, string>,
+      };
+    } catch (error) {
+      throw this.mapAxiosError(error as AxiosError);
+    }
+  }
+
+  /**
    * Stream multipart uploads without re-encoding FormData (preserves boundary).
    */
   proxyMultipart(req: Request, res: Response, path: string, basePath: string = '/api/plans'): Promise<void> {
