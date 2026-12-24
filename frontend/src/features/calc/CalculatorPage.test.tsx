@@ -173,6 +173,8 @@ describe('CalculatorPage', () => {
       if (code === 'CE-04') {
         expect(await screen.findByText('20 A / 1P')).toBeInTheDocument();
         expect(screen.getByText('12 AWG')).toBeInTheDocument();
+        await user.clear(screen.getByLabelText('Longitud C001'));
+        await user.type(screen.getByLabelText('Longitud C001'), '12.5');
         expect(screen.getByText('C001: Utilización superior al 80%')).toBeInTheDocument();
       }
       await user.click(
@@ -215,7 +217,7 @@ describe('CalculatorPage', () => {
       },
     ]);
     expect(vi.mocked(calcApi.feeder).mock.calls[0][0]).toMatchObject({
-      circuitos_ramales: [{ id_circuito: 'C001', section_mm2: 3.31 }],
+      circuitos_ramales: [{ id_circuito: 'C001', section_mm2: 3.31, length_m: 12.5 }],
       system: { corriente_total_a: 12.5, carga_total_va: 1500 },
     });
     expect(vi.mocked(calcApi.grounding).mock.calls[0][0]).toMatchObject({

@@ -18,6 +18,8 @@ import {
 import { PaginationControls } from '@/shared/components/PaginationControls';
 import { useClientPagination } from '@/shared/hooks/useClientPagination';
 
+const DEFAULT_LENGTH_M = 20;
+
 interface FeederFormProps {
   circuitsResult: CircuitsResponse | null;
   voltage: number;
@@ -33,6 +35,7 @@ export default function FeederForm({
 }: FeederFormProps) {
   const [longitud, setLongitud] = useState(30);
   const [material, setMaterial] = useState('Cu');
+  const [lengths, setLengths] = useState<Record<string, number>>({});
 
   const mutation = useFeederCalc();
 
@@ -67,6 +70,7 @@ export default function FeederForm({
           corriente_total_a: c.corriente_total_a,
           carga_total_va: c.carga_total_va,
           section_mm2: c.conductor.section_mm2,
+          length_m: lengths[c.id_circuito] ?? DEFAULT_LENGTH_M,
         })),
         system: {
           voltage_v: voltage,
@@ -99,6 +103,7 @@ export default function FeederForm({
                       <th className="py-2 text-right font-medium">Carga (VA)</th>
                       <th className="py-2 text-right font-medium">Breaker</th>
                       <th className="py-2 text-right font-medium">Cable</th>
+                      <th className="py-2 pl-4 text-right font-medium">Longitud (m)</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -123,6 +128,20 @@ export default function FeederForm({
                         </td>
                         <td className="py-2 text-right tabular-nums">
                           {c.conductor.calibre_awg} AWG
+                        </td>
+                        <td className="py-1 pl-4 text-right">
+                          <Input
+                            type="number"
+                            value={(lengths[c.id_circuito] ?? DEFAULT_LENGTH_M) || ''}
+                            onChange={(e) =>
+                              setLengths({ ...lengths, [c.id_circuito]: +e.target.value })
+                            }
+                            className="ml-auto w-20 text-right"
+                            min={0.1}
+                            step="any"
+                            required
+                            aria-label={`Longitud ${c.id_circuito}`}
+                          />
                         </td>
                       </tr>
                     ))}
@@ -190,7 +209,8 @@ export default function FeederForm({
             </div>
           </div>
           <p className="mt-3 text-xs text-muted-foreground">
-            La caída de tensión de cada circuito se calcula con 20 m de longitud.
+            Indica arriba la distancia del panel al punto más lejano de cada circuito: de ella
+            depende su caída de tensión.
           </p>
         </CardContent>
       </Card>
