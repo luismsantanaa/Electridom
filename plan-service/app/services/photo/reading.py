@@ -4,28 +4,29 @@ from __future__ import annotations
 
 import re
 import statistics
+from collections import Counter
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import cv2
 from shapely import LineString, Polygon
+from shapely import Point as ShapelyPoint
 
 from app.schemas.photo import PhotoSettings
 from app.schemas.space import Point
-from app.services.dxf.classifier import SpaceClassifier
-from app.services.dxf.parser import TextEntity
 from app.services.pdf.ocr_engine import OcrEngine
 from app.services.photo.correction import CorrectedPhoto, Image
-from app.services.photo.rooms import Area, find_rooms, meters_per_pixel
+from app.services.photo.labels import RoomLabel, read_labels
+from app.services.photo.rooms import find_rooms, meters_per_pixel
 
 # The walls are read from the picture and not from a dimension: a few centimeters off.
-_MEASURE_CONFIDENCE = 0.7
-_UNNAMED_CONFIDENCE = 0.3
-_TEXT_METHODS = {"text_match", "text_match_fuzzy"}
+# Better when another sheet shows the same walls.
+_MEASURE_CONFIDENCE = {False: 0.7, True: 0.8}
+_NAME_CONFIDENCE = {"text_match": 0.95, "text_match_fuzzy": 0.75, "fallback": 0.3}
+# Labels may touch the wall next to them.
+_LABEL_REACH_M = 0.3
 _CHORDS = 15
-# Small letters are read better when enlarged to about this resolution.
-_OCR_M_PER_PX = 0.01
 _SAME_ROOM = 0.8
 
 
@@ -52,58 +53,92 @@ def _clear_sides(polygon: Polygon) -> tuple[float, float]:
     return sides[0], sides[1]
 
 
-def _labels(image: Image, area: Area, scale: float, ocr: OcrEngine) -> list[TextEntity]:
-    """Texts written inside the area, at their position in the picture."""
-    left, top, right, bottom = (max(0, round(value)) for value in area)
-    crop = image[top:bottom, left:right]
-    if not ocr.is_available or crop.size == 0:
-        return []
-    enlarge = min(4.0, max(1.0, scale / _OCR_M_PER_PX))
-    return [
-        TextEntity(content=word.text, position=(word.cx + left, word.cy + top), text_type="OCR")
-        for word in ocr.extract_words(crop, scale_factor=enlarge)
-    ]
+def _name_rooms(
+    rooms: list[Polygon], labels: list[RoomLabel], reach: float
+) -> list[list[RoomLabel]]:
+    """Labels of every room. A label belongs to the closest room, and to only one."""
+    named: list[list[RoomLabel]] = [[] for _ in rooms]
+    for label in sorted(labels, key=lambda found: (found.y, found.x)):
+        point = ShapelyPoint(label.x, label.y)
+        distance, index = min(
+            ((room.distance(point), i) for i, room in enumerate(rooms)), default=(reach + 1, -1)
+        )
+        if distance <= reach and label.name not in {other.name for other in named[index]}:
+            named[index].append(label)
+    return named
 
 
-def read_photo(photo: CorrectedPhoto, settings: PhotoSettings, ocr: OcrEngine) -> dict[str, Any]:
-    """Return the spaces in meters, from the top-left corner of the picture."""
+def _number_repeated(spaces: list[dict[str, Any]]) -> None:
+    """Tell apart the rooms with the same name, as in Dormitorio 1 and Dormitorio 2."""
+    times = Counter(space["name"] for space in spaces)
+    seen: Counter[str] = Counter()
+    for space in spaces:
+        name = space["name"]
+        if times[name] > 1:
+            seen[name] += 1
+            space["name"] = f"{name} {seen[name]}"
+
+
+def read_photo(
+    photo: CorrectedPhoto,
+    settings: PhotoSettings,
+    ocr: OcrEngine,
+    other: Image | None = None,
+) -> dict[str, Any]:
+    """Return the spaces in meters, from the top-left corner of the picture.
+
+    ``other`` is another sheet of the same floors, used to confirm the walls.
+    """
     if settings.reference is None:
         raise ValueError("The scale of the picture is not known")
     reference = settings.reference
     scale = meters_per_pixel(_pair(reference.start), _pair(reference.end), reference.meters)
     dividers = [(_pair(line.start), _pair(line.end)) for line in settings.dividers]
-    classifier = SpaceClassifier()
+    if other is not None:
+        height, width = photo.image.shape[:2]
+        other = cv2.resize(other, (width, height), interpolation=cv2.INTER_CUBIC)
 
     spaces: list[dict[str, Any]] = []
     unnamed = 0
+    confirmed: list[bool] = []
     for level, marked in enumerate(settings.areas, start=1):
         area = (marked.left, marked.top, marked.right, marked.bottom)
-        texts = _labels(photo.image, area, scale, ocr)
-        for room in find_rooms(photo.image, scale, area, dividers):
-            found = classifier.classify(room, texts, scale=1.0)
+        found = find_rooms(photo.image, scale, area, dividers, other)
+        confirmed.append(found.confirmed)
+        left, top = max(0, round(marked.left)), max(0, round(marked.top))
+        crop = photo.image[top : round(marked.bottom), left : round(marked.right)]
+        labels = [
+            replace(label, x=label.x + left, y=label.y + top)
+            for label in read_labels(crop, scale, ocr)
+        ]
+        names = _name_rooms(found.polygons, labels, _LABEL_REACH_M / scale)
+        for room, own in zip(found.polygons, names, strict=True):
             # The size of a room does not tell its use: without a label it has no name
-            named = found["method"] in _TEXT_METHODS and found["space_type"] != "descartado"
-            if not named:
+            if own:
+                name, space_type = " / ".join(x.name for x in own[:3]), own[0].space_type
+                method = "text_match" if own[0].exact else "text_match_fuzzy"
+            else:
                 unnamed += 1
-            width, length = _clear_sides(room)
+                name, space_type, method = f"Espacio {unnamed}", "otro", "fallback"
+            wide, long = _clear_sides(room)
             spaces.append(
                 {
-                    "name": str(found["suggested_name"]) if named else f"Espacio {unnamed}",
-                    "space_type": str(found["space_type"]) if named else "otro",
+                    "name": name,
+                    "space_type": space_type,
                     "area_m2": round(room.area * scale**2, 4),
                     "perimeter_m": round(room.length * scale, 4),
                     "vertices": [
                         {"x": round(x * scale, 6), "y": round(y * scale, 6)}
                         for x, y in list(room.exterior.coords)[:-1]
                     ],
-                    "confidence": found["confidence"] if named else _UNNAMED_CONFIDENCE,
-                    "classification_method": str(found["method"]) if named else "fallback",
+                    "confidence": _NAME_CONFIDENCE[method],
+                    "classification_method": method,
                     "measurements": {
-                        "width_m": round(width * scale, 4),
-                        "length_m": round(length * scale, 4),
+                        "width_m": round(wide * scale, 4),
+                        "length_m": round(long * scale, 4),
                         "width_source": "geometry",
                         "length_source": "geometry",
-                        "confidence": _MEASURE_CONFIDENCE,
+                        "confidence": _MEASURE_CONFIDENCE[found.confirmed],
                     },
                     "location": {
                         "level": level,
@@ -112,7 +147,8 @@ def read_photo(photo: CorrectedPhoto, settings: PhotoSettings, ocr: OcrEngine) -
                     },
                 },
             )
-    return {"spaces": spaces, "scale": scale}
+    _number_repeated(spaces)
+    return {"spaces": spaces, "scale": scale, "confirmed": bool(confirmed) and all(confirmed)}
 
 
 @dataclass(frozen=True)
@@ -187,10 +223,11 @@ def keep_reviewed(
                 break
 
 
-def encode(photo: CorrectedPhoto) -> tuple[bytes, str]:
-    """Picture for the browser, with its media type."""
+def encode(photo: CorrectedPhoto, size: tuple[int, int] | None = None) -> tuple[bytes, str]:
+    """Picture for the browser, with its media type. ``size`` is its width and height."""
+    image = cv2.resize(photo.image, size, interpolation=cv2.INTER_CUBIC) if size else photo.image
     extension, media_type = (".jpg", "image/jpeg") if photo.is_photo else (".png", "image/png")
-    ok, data = cv2.imencode(extension, photo.image)
+    ok, data = cv2.imencode(extension, image)
     if not ok:
         raise ValueError("Could not encode the image")
     return data.tobytes(), media_type
