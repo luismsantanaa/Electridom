@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import RoomsForm from './RoomsForm';
 import DemandForm from './DemandForm';
@@ -8,6 +10,9 @@ import GroundingForm from './GroundingForm';
 import ResultsView from './ResultsView';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { plansApi } from '@shared/api/plans.api';
+import { planRooms } from '@shared/utils/plan-rooms';
 import type {
   RoomsResponse,
   DemandResponse,
@@ -42,6 +47,16 @@ export default function CalculatorPage() {
   const [feederResult, setFeederResult] = useState<FeederResponse | null>(null);
   const [groundingResult, setGroundingResult] = useState<GroundingResponse | null>(null);
 
+  const [searchParams] = useSearchParams();
+  const planId = searchParams.get('planId');
+  const plan = useQuery({
+    queryKey: ['plan-rooms', planId],
+    queryFn: async () => planRooms((await plansApi.getResult(planId!)).spaces),
+    enabled: !!planId,
+    // Never replace the form while the user is filling it in
+    staleTime: Infinity,
+    gcTime: 0,
+  });
   const [requests, setRequests] = useState<Partial<ReportSteps>>({});
 
   // Later steps are built on earlier ones, so recalculating a step discards them
@@ -144,13 +159,30 @@ export default function CalculatorPage() {
         })}
       </nav>
 
+      {step === 0 && planId && (
+        <Alert variant={plan.isError ? 'destructive' : 'default'}>
+          <AlertDescription>
+            {plan.isError
+              ? 'No se pudieron cargar los espacios del plano. Puedes escribirlos a mano.'
+              : plan.data
+                ? `${plan.data.surfaces.length} ambientes cargados del plano. Revisa sus áreas y agrega los consumos.`
+                : 'Cargando los espacios del plano…'}
+          </AlertDescription>
+        </Alert>
+      )}
+
       {/* Step content */}
       <div
         key={step}
         className="motion-safe:animate-[fadeIn_200ms_ease-out]"
       >
-        {step === 0 && (
+        {step === 0 && !plan.isLoading && (
           <RoomsForm
+            initial={
+              requests.roomsData ??
+              (plan.data && { surfaces: plan.data.surfaces, consumptions: [] })
+            }
+            excluded={plan.data?.excluded}
             onComplete={(data, request) => {
               setRoomsResult(data);
               completeStep(0, { roomsData: request });
