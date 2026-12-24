@@ -40,9 +40,9 @@ _BOWL_RADIUS: Range = (0.08, 0.35)
 _MIN_BOWL_CURVE_M = 0.6  # length of the curved outline of a toilet
 _MIN_CAR_LINES = 20
 
-# Kinds whose linework is not part of the room outline. A tub or a stove against the wall
-# would otherwise cut its own area out of the room.
-FIXTURES = frozenset({"stove", "sink", "tub", "toilet"})
+# Kinds whose linework is never part of a room outline. A tub or a stove against the wall
+# would cut its own area out of the room, and a car would be taken as a small room.
+NOT_OUTLINE = frozenset({"stove", "sink", "tub", "toilet", "car"})
 # A closed strip up to this wide (meters) with a sink in it is a kitchen counter.
 MAX_COUNTER_WIDTH_M = 0.8
 
@@ -229,9 +229,9 @@ def find_furniture(entities: DxfEntities, scale: float = 1.0) -> list[Furniture]
     return visit(index for index, ref in enumerate(refs) if ref.parent is None)
 
 
-def without_fixtures(entities: DxfEntities, furniture: list[Furniture]) -> DxfEntities:
-    """Drop the linework of kitchen and bathroom fixtures."""
-    blocks = {i for item in furniture if item.kind in FIXTURES for i in item.members}
+def without_furniture(entities: DxfEntities, furniture: list[Furniture]) -> DxfEntities:
+    """Drop the linework of fixtures and cars, which is never part of a room outline."""
+    blocks = {i for item in furniture if item.kind in NOT_OUTLINE for i in item.members}
     if not blocks:
         return entities
     return replace(

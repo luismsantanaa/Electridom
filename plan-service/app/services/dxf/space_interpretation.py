@@ -48,6 +48,7 @@ ROOM_LABELS: dict[str, tuple[str, str]] = {
     "CLOSET": ("Closet", "dormitorio"),
     "GARAJE": ("Garaje", "garaje"),
     "COCHERA": ("Cochera", "garaje"),
+    "MARQUESINA": ("Marquesina", "garaje"),
     "ESCALERA": ("Escalera", "escalera"),
 }
 

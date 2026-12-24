@@ -141,6 +141,43 @@ def _door_items(doors: list[Door], sheet: ArchitecturalSheet) -> list[dict[str, 
     ]
 
 
+# A wall is drawn as two parallel faces this far apart (meters).
+_WALL_FACES_M = (0.05, 0.3)
+
+
+def _has_other_face(segment: LineString, segments: list[LineString]) -> bool:
+    """True when a parallel line runs along most of the segment, one wall thickness away."""
+    (x1, y1), (x2, y2) = segment.coords[0], segment.coords[-1]
+    ux, uy = (x2 - x1) / segment.length, (y2 - y1) / segment.length
+    covered = 0.0
+    for other in segments:
+        (a1, b1), (a2, b2) = other.coords[0], other.coords[-1]
+        offsets = [abs((a - x1) * uy - (b - y1) * ux) for a, b in ((a1, b1), (a2, b2))]
+        if abs(offsets[0] - offsets[1]) > 0.02 or not (
+            _WALL_FACES_M[0] <= offsets[0] <= _WALL_FACES_M[1]
+        ):
+            continue
+        along = sorted((a - x1) * ux + (b - y1) * uy for a, b in ((a1, b1), (a2, b2)))
+        covered += max(0.0, min(along[1], segment.length) - max(along[0], 0.0))
+    return bool(covered >= segment.length / 2)
+
+
+def _open_sides(segments: list[LineString], garages: list[Polygon]) -> list[LineString]:
+    """Sides of a carport drawn as a single line: the entrance, not a wall.
+
+    Only when most of its outline has double lines; in a plan drawn with single lines
+    nothing tells the entrance from the walls.
+    """
+    sides: list[LineString] = []
+    for garage in garages:
+        band = garage.boundary.buffer(0.02)
+        outline = [s for s in segments if s.within(band)]
+        single = [s for s in outline if not _has_other_face(s, segments)]
+        if sum(s.length for s in single) < sum(s.length for s in outline) / 2:
+            sides += single
+    return sides
+
+
 _SAMPLES_PER_SEGMENT = 9
 
 
@@ -201,6 +238,7 @@ def build_model(
     ]
     levels: list[dict[str, Any]] = []
     room_polygons: list[list[Polygon]] = [[] for _ in sheets]
+    garages: list[list[Polygon]] = [[] for _ in sheets]
     for index, sheet in enumerate(sheets):
         minx, miny, maxx, maxy = sheet.bounds
         levels.append(
@@ -240,6 +278,8 @@ def build_model(
         polygon = Polygon(pts)
         if polygon.is_valid and polygon.area > 0:
             room_polygons[index].append(polygon)
+            if space.get("space_type") in ("garaje", "garage"):
+                garages[index].append(polygon)
 
     for index, sheet in enumerate(sheets):
         boundary = (
@@ -252,7 +292,9 @@ def build_model(
         levels[index]["furniture"] = _furniture_items(
             find_furniture(sheet_entities[index]), room_polygons[index], sheet
         )
-        levels[index]["walls"] = _wall_segments(sheet_segments[index], sheet, boundary)
+        open_sides = {s.wkb for s in _open_sides(sheet_segments[index], garages[index])}
+        walls = [s for s in sheet_segments[index] if s.wkb not in open_sides]
+        levels[index]["walls"] = _wall_segments(walls, sheet, boundary)
 
     return {
         "units": "m",

@@ -18,13 +18,14 @@ from app.services.dxf.architectural_sheets import (
     select_architectural_entities,
     touches_sheet_edge,
 )
+from app.services.dxf.carport import find_carports
 from app.services.dxf.doors import close_doorways, find_doors
 from app.services.dxf.furniture import (
     Furniture,
     confirm_beds,
     find_furniture,
     merge_counters,
-    without_fixtures,
+    without_furniture,
 )
 from app.services.dxf.parser import DxfEntities, DxfParser, TextEntity, detect_scale
 from app.services.dxf.polygon_builder import PolygonBuilder
@@ -115,13 +116,14 @@ def _build_space_polygons(
     if doors:
         logger.info("Closed %d doorways", len(doors))
     shut = close_doorways(
-        without_fixtures(_drop_noise_arcs(entities), furniture),
+        without_furniture(_drop_noise_arcs(entities), furniture),
         doors,
         scale,
     )
     polygons = builder.build_polygons(shut, scale=scale)
     rooms = _drop_wall_outlines(_drop_sliver_artifacts(polygons))
-    return merge_counters(_fill_furniture_holes(rooms), furniture)
+    rooms = merge_counters(_fill_furniture_holes(rooms), furniture)
+    return rooms + find_carports(shut, furniture, rooms, scale)
 
 
 @dataclass

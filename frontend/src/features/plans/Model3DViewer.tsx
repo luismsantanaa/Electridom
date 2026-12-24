@@ -46,6 +46,7 @@ const SPACE_COLORS: Record<string, number> = {
   lavanderia: 0x22d3ee,
   deposito: 0xfacc15,
   oficina: 0xfb7185,
+  garaje: 0x64748b,
 };
 const DEFAULT_SPACE_COLOR = 0xcbd5e1;
 
