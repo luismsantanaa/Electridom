@@ -13,6 +13,18 @@ import {
   TotalesDto,
 } from '../dtos/calc-rooms-response.dto';
 
+const CATEGORIA_ILUMINACION = 'lighting_general';
+const CATEGORIA_POR_DEFECTO = 'electrodomesticos';
+
+/** Tipo de consumo → categoría de la tabla de factores de demanda. */
+const CATEGORIA_POR_TIPO: Record<string, string> = {
+  iluminacion: CATEGORIA_ILUMINACION,
+  toma_general: 'tomas_generales',
+  electrodomestico: CATEGORIA_POR_DEFECTO,
+  climatizacion: 'climatizacion',
+  especial: 'especiales',
+};
+
 interface AmbienteCarga {
   name: string;
   area_m2: number;
@@ -20,6 +32,7 @@ interface AmbienteCarga {
   carga_va: number;
   fp_efectivo: number;
   observaciones: string[];
+  porCategoria: Map<string, number>;
 }
 
 @Injectable()
@@ -75,6 +88,9 @@ export class CalcEngineService {
           carga_va: amb.carga_va,
           fp: amb.fp_efectivo,
           observaciones: amb.observaciones.join('; '),
+          cargas_por_categoria: [...amb.porCategoria].map(
+            ([category, carga_va]) => ({ category, carga_va }),
+          ),
         })),
         totales,
         circuits: [],
@@ -108,6 +124,7 @@ export class CalcEngineService {
         carga_va: 0,
         fp_efectivo: 1.0,
         observaciones: [],
+        porCategoria: new Map(),
       });
     }
 
@@ -140,6 +157,9 @@ export class CalcEngineService {
       const cargaIluminacion = environment.area_m2 * lightingVaPerM2;
 
       // Calcular load de consumptions definidos
+      environment.porCategoria = new Map([
+        [CATEGORIA_ILUMINACION, cargaIluminacion],
+      ]);
       let cargaConsumos = 0;
       let potenciaActiva = 0;
       let potenciaReactiva = 0;
@@ -149,6 +169,12 @@ export class CalcEngineService {
         const potenciaVa = consumption.power_w / fp;
 
         cargaConsumos += potenciaVa;
+        const category =
+          CATEGORIA_POR_TIPO[consumption.type ?? ''] ?? CATEGORIA_POR_DEFECTO;
+        environment.porCategoria.set(
+          category,
+          (environment.porCategoria.get(category) ?? 0) + potenciaVa,
+        );
         potenciaActiva += consumption.power_w;
         potenciaReactiva += potenciaVa * Math.sqrt(1 - fp * fp);
       }

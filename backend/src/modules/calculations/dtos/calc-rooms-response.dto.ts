@@ -1,5 +1,16 @@
 ﻿import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
+export class CargaCategoriaAmbienteDto {
+  @ApiProperty({
+    description: 'Categoría, con el nombre que usan los factores de demanda',
+    example: 'electrodomesticos',
+  })
+  category: string;
+
+  @ApiProperty({ description: 'load de la categoría en VA' })
+  carga_va: number;
+}
+
 export class AmbienteResultDto {
   @ApiProperty({ description: 'name del environment' })
   name: string;
@@ -15,6 +26,12 @@ export class AmbienteResultDto {
 
   @ApiPropertyOptional({ description: 'Observaciones del cálculo' })
   observaciones?: string;
+
+  @ApiProperty({
+    type: [CargaCategoriaAmbienteDto],
+    description: 'Desglose de la load por categoría de demanda',
+  })
+  cargas_por_categoria: CargaCategoriaAmbienteDto[];
 }
 
 export class TotalesDto {

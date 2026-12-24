@@ -362,6 +362,26 @@ describe('CalcEngineService', () => {
       expect(result.environments[0].carga_va).toBeCloseTo(cargaEsperada, 1);
     });
 
+    it('debería desglosar la load por categoría de demanda', async () => {
+      const result = await service.calcByRoom({
+        surfaces: [{ name: 'Cocina', area_m2: 10 }],
+        consumptions: [
+          { name: 'Lámpara', type: 'iluminacion' },
+          { name: 'Nevera', type: 'electrodomestico' },
+          { name: 'Horno', type: undefined },
+          { name: 'Aire', type: 'climatizacion' },
+        ].map((c) => ({ ...c, environment: 'Cocina', power_w: 90, fp: 0.9 })),
+      });
+
+      const [cocina] = result.environments;
+      expect(cocina.cargas_por_categoria).toEqual([
+        { category: 'lighting_general', carga_va: 323 + 100 },
+        { category: 'electrodomesticos', carga_va: 200 },
+        { category: 'climatizacion', carga_va: 100 },
+      ]);
+      expect(cocina.carga_va).toBeCloseTo(723, 5);
+    });
+
     it('debería manejar área mínima', async () => {
       const request: CalcRoomsRequestDto = {
         surfaces: [{ name: 'Sala', area_m2: 0.1 }],

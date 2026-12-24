@@ -18,6 +18,12 @@ import {
   ResumenCircuitosDto,
 } from '../dtos/calc-circuits-response.dto';
 
+/**
+ * Varias loads solo comparten un circuit ramal normal; la que por sí sola lo
+ * supera va en su propio circuit.
+ */
+const BREAKER_RAMAL_COMPARTIDO_A = 20;
+
 interface CircuitoTemporal {
   id: string;
   name: string;
@@ -228,28 +234,7 @@ export class CircuitService {
   ): boolean {
     const corrienteTotal = circuit.corrienteTotalA + nuevaCarga.current_a;
 
-    // Estimar breaker mínimo necesario (redondeamos hacia arriba a values estándar)
-    const breakerEstimado = this.estimarBreakerMinimo(corrienteTotal);
-
-    // Verificar que no exceda el 80% del breaker estimado
-    const limiteCorriente = breakerEstimado * maxUtilizacion;
-
-    return corrienteTotal <= limiteCorriente;
-  }
-
-  /**
-   * Estimar breaker mínimo necesario
-   */
-  private estimarBreakerMinimo(corriente: number): number {
-    const breakersEstandar = [15, 20, 25, 30, 40, 50, 60, 80, 100];
-
-    for (const breaker of breakersEstandar) {
-      if (corriente <= breaker * 0.8) {
-        return breaker;
-      }
-    }
-
-    return 100; // value por defecto para loads muy altas
+    return corrienteTotal <= BREAKER_RAMAL_COMPARTIDO_A * maxUtilizacion;
   }
 
   /**
@@ -342,6 +327,7 @@ export class CircuitService {
     // Aplicar 125% para loads continuas (simplificado)
     const esCargaContinua =
       circuit.category.includes('iluminacion') ||
+      circuit.category.includes('lighting') ||
       circuit.category.includes('climatizacion');
 
     return esCargaContinua

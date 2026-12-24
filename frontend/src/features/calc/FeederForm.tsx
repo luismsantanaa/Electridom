@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useFeederCalc } from './useCalculations';
 import type { CircuitsResponse, FeederResponse } from '@shared/types/calc.types';
+import { categoryLabel } from '@shared/utils/demand-categories';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -97,7 +98,13 @@ export default function FeederForm({
                     {pageItems.map((c, i) => (
                       <tr key={`${c.id_circuito}-${i}`} className="border-b border-border/60">
                         <td className="py-2 tabular-nums">{c.id_circuito}</td>
-                        <td className="py-2">{c.name}</td>
+                        <td className="py-2">
+                          {categoryLabel(c.loads[0].category)}
+                          <span className="text-muted-foreground">
+                            {' '}
+                            {c.loads.map((l) => l.environment).filter(Boolean).join(', ')}
+                          </span>
+                        </td>
                         <td className="py-2 text-right tabular-nums">
                           {c.corriente_total_a.toFixed(2)}
                         </td>

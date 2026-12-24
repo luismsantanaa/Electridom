@@ -31,6 +31,7 @@ export interface EnvironmentResult {
   carga_va: number;
   fp: number;
   observaciones?: string;
+  cargas_por_categoria: CategoryLoad[];
 }
 
 export interface RoomsTotals {
@@ -121,6 +122,7 @@ export interface CircuitsRequest {
 export interface CircuitResult {
   id_circuito: string;
   name: string;
+  loads: { category: string; environment?: string }[];
   carga_total_va: number;
   corriente_total_a: number;
   breaker: { amp: number; poles: number; curve: string };

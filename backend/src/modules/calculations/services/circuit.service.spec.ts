@@ -320,6 +320,29 @@ describe('CircuitService', () => {
       expect(result.circuitos_ramales[0].loads).toHaveLength(2);
     });
 
+    it('should split a category that does not fit in a 20 A circuit', async () => {
+      const result = await service.groupIntoCircuits({
+        ...baseRequest,
+        cargas_diversificadas: ['Sala', 'Cocina', 'Baño'].map(
+          (environment) => ({
+            category: 'electrodomesticos',
+            carga_diversificada_va: 900,
+            environment,
+          }),
+        ),
+      });
+
+      // 16 A útiles a 120 V: caben dos loads de 900 VA, no tres
+      expect(result.circuitos_ramales.map((c) => c.loads.length)).toEqual([
+        2, 1,
+      ]);
+    });
+
+    it('should apply the continuous load margin to lighting', async () => {
+      const result = await service.groupIntoCircuits(baseRequest);
+      expect(result.circuitos_ramales[0].margen_seguridad_pct).toBe(125);
+    });
+
     it('should handle loads that exceed circuit capacity', async () => {
       const highLoadRequest = {
         ...baseRequest,

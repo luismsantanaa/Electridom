@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useCircuitsCalc } from './useCalculations';
-import type { DiversifiedLoad, DemandResponse, CircuitsResponse } from '@shared/types/calc.types';
+import type { DemandResponse, CircuitsResponse, RoomsResponse } from '@shared/types/calc.types';
+import { categoryLabel, splitByRoom } from '@shared/utils/demand-categories';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -18,11 +19,16 @@ import { PaginationControls } from '@/shared/components/PaginationControls';
 import { useClientPagination } from '@/shared/hooks/useClientPagination';
 
 interface CircuitsFormProps {
+  roomsResult: RoomsResponse | null;
   demandResult: DemandResponse | null;
   onComplete: (data: CircuitsResponse) => void;
 }
 
-export default function CircuitsForm({ demandResult, onComplete }: CircuitsFormProps) {
+export default function CircuitsForm({
+  roomsResult,
+  demandResult,
+  onComplete,
+}: CircuitsFormProps) {
   const [voltage, setVoltage] = useState(
     demandResult?.totales_diversificados.voltage_v || 120,
   );
@@ -44,15 +50,9 @@ export default function CircuitsForm({ demandResult, onComplete }: CircuitsFormP
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    const payload = cargas.map((c: DiversifiedLoad) => ({
-      category: c.category,
-      carga_diversificada_va: c.carga_diversificada_va,
-      demand_factor: c.demand_factor,
-    }));
-
     mutation.mutate(
       {
-        cargas_diversificadas: payload,
+        cargas_diversificadas: splitByRoom(cargas, roomsResult?.environments ?? []),
         system: { voltage_v: voltage, phases, system_type: phases },
       },
       { onSuccess: onComplete },
@@ -81,7 +81,7 @@ export default function CircuitsForm({ demandResult, onComplete }: CircuitsFormP
                   <tbody>
                     {pageItems.map((c, i) => (
                       <tr key={`${c.category}-${i}`} className="border-b border-border/60">
-                        <td className="py-2 text-foreground">{c.category}</td>
+                        <td className="py-2 text-foreground">{categoryLabel(c.category)}</td>
                         <td className="py-2 text-right tabular-nums">
                           {c.carga_original_va.toLocaleString()}
                         </td>

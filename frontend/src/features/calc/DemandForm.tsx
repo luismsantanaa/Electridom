@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Loader2, Plus, Trash2 } from 'lucide-react';
 import { useDemandCalc } from './useCalculations';
 import type { CategoryLoad, RoomsResponse, DemandResponse } from '@shared/types/calc.types';
+import { DEMAND_CATEGORIES, loadsByCategory } from '@shared/utils/demand-categories';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -22,17 +23,16 @@ interface DemandFormProps {
 
 export default function DemandForm({ roomsResult, onComplete }: DemandFormProps) {
   const [categories, setCategories] = useState<CategoryLoad[]>(
-    roomsResult?.environments.map((e) => ({
-      category: e.name,
-      carga_va: Math.round(e.carga_va * 100) / 100,
-    })) || [{ category: '', carga_va: 0 }],
+    roomsResult
+      ? loadsByCategory(roomsResult.environments)
+      : [{ category: 'lighting_general', carga_va: 0 }],
   );
   const [voltage, setVoltage] = useState(roomsResult?.totales.voltage_v || 120);
   const [phases, setPhases] = useState(roomsResult?.totales.phases || 1);
 
   const mutation = useDemandCalc();
 
-  const addCategory = () => setCategories([...categories, { category: '', carga_va: 0 }]);
+  const addCategory = () => setCategories([...categories, { category: 'tomas_generales', carga_va: 0 }]);
   const removeCategory = (i: number) =>
     setCategories(categories.filter((_, idx) => idx !== i));
   const updateCategory = (i: number, field: keyof CategoryLoad, value: string | number) =>
@@ -44,7 +44,7 @@ export default function DemandForm({ roomsResult, onComplete }: DemandFormProps)
     e.preventDefault();
     mutation.mutate(
       {
-        cargas_por_categoria: categories.filter((c) => c.category),
+        cargas_por_categoria: categories.filter((c) => c.carga_va > 0),
         totales: { carga_total_va: totalVA, voltage_v: voltage, phases },
       },
       { onSuccess: onComplete },
@@ -64,14 +64,21 @@ export default function DemandForm({ roomsResult, onComplete }: DemandFormProps)
         <CardContent className="space-y-2">
           {categories.map((c, i) => (
             <div key={i} className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <Input
-                type="text"
-                placeholder="Categoría"
+              <Select
                 value={c.category}
-                onChange={(e) => updateCategory(i, 'category', e.target.value)}
-                className="flex-1"
-                aria-label={`Categoría ${i + 1}`}
-              />
+                onValueChange={(v) => updateCategory(i, 'category', v)}
+              >
+                <SelectTrigger className="w-full flex-1" aria-label={`Categoría ${i + 1}`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {DEMAND_CATEGORIES.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <Input
                 type="number"
                 placeholder="Carga (VA)"

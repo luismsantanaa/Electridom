@@ -185,6 +185,7 @@ describe('ReportService', () => {
               area_m2: 15,
               carga_va: 840,
               fp: 0.9,
+              cargas_por_categoria: [],
             },
           ],
           totales: {
@@ -340,6 +341,7 @@ describe('ReportService', () => {
               area_m2: 15,
               carga_va: 840,
               fp: 0.9,
+              cargas_por_categoria: [],
             },
           ],
           totales: {

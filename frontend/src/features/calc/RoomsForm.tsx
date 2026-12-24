@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Loader2, Plus, Trash2 } from 'lucide-react';
 import { useRoomsCalc } from './useCalculations';
 import type { Surface, Consumption, RoomsResponse } from '@shared/types/calc.types';
+import { CONSUMPTION_TYPES } from '@shared/utils/demand-categories';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,6 +16,13 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
+const emptyConsumption: Consumption = {
+  name: '',
+  environment: '',
+  power_w: 0,
+  type: 'electrodomestico',
+};
+
 interface RoomsFormProps {
   onComplete: (data: RoomsResponse) => void;
 }
@@ -22,7 +30,7 @@ interface RoomsFormProps {
 export default function RoomsForm({ onComplete }: RoomsFormProps) {
   const [surfaces, setSurfaces] = useState<Surface[]>([{ name: '', area_m2: 0 }]);
   const [consumptions, setConsumptions] = useState<Consumption[]>([
-    { name: '', environment: '', power_w: 0 },
+    emptyConsumption,
   ]);
   const [voltage, setVoltage] = useState(120);
   const [phases, setPhases] = useState(1);
@@ -35,7 +43,7 @@ export default function RoomsForm({ onComplete }: RoomsFormProps) {
     setSurfaces(surfaces.map((s, idx) => (idx === i ? { ...s, [field]: value } : s)));
 
   const addConsumption = () =>
-    setConsumptions([...consumptions, { name: '', environment: '', power_w: 0 }]);
+    setConsumptions([...consumptions, emptyConsumption]);
   const removeConsumption = (i: number) =>
     setConsumptions(consumptions.filter((_, idx) => idx !== i));
   const updateConsumption = (i: number, field: keyof Consumption, value: string | number) =>
@@ -164,6 +172,24 @@ export default function RoomsForm({ onComplete }: RoomsFormProps) {
                 className="flex-1"
                 aria-label={`Ambiente consumo ${i + 1}`}
               />
+              <Select
+                value={c.type}
+                onValueChange={(v) => updateConsumption(i, 'type', v)}
+              >
+                <SelectTrigger
+                  className="w-full sm:w-44"
+                  aria-label={`Tipo consumo ${i + 1}`}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {CONSUMPTION_TYPES.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <Input
                 type="number"
                 placeholder="Watts"
