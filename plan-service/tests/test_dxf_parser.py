@@ -243,3 +243,31 @@ def test_parse_handles_corrupt_entities_gracefully(parser, tmp_path):
     entities = parser.parse(str(filepath))
 
     assert len(entities.lines) == 1
+
+def test_mirrored_block_geometry_is_placed_where_cad_draws_it(tmp_path):
+    """A block inserted with a negative scale stores its content in a flipped system."""
+    doc = ezdxf.new(units=6)
+    block = doc.blocks.new("DOOR")
+    block.add_arc((0, 0), radius=1, start_angle=0, end_angle=80)
+    block.add_circle((0.5, 0), radius=0.1)
+    block.add_lwpolyline([(0, 0), (1, 0)])
+    block.add_text("D", height=0.1).set_placement((0.5, 0.5))
+    block.add_line((0, 0), (1, 0))
+    doc.modelspace().add_blockref("DOOR", (10, 5))
+    doc.modelspace().add_blockref("DOOR", (20, 5), dxfattribs={"xscale": -1})
+    path = tmp_path / "mirrored.dxf"
+    doc.saveas(path)
+
+    entities = DxfParser().parse(str(path), expand_blocks=True)
+
+    normal, mirrored = entities.arcs
+    assert normal.center == pytest.approx((10, 5))
+    assert (normal.start_angle, normal.end_angle) == pytest.approx((0, 80))
+    assert mirrored.center == pytest.approx((20, 5))
+    assert mirrored.radius == pytest.approx(1)
+    # Mirrored in X, the arc runs counter-clockwise from 100 to 180 degrees.
+    assert (mirrored.start_angle, mirrored.end_angle) == pytest.approx((100, 180))
+    assert entities.circles[1].center == pytest.approx((19.5, 5))
+    assert entities.polylines[1].points == [pytest.approx((20, 5)), pytest.approx((19, 5))]
+    assert entities.texts[1].position == pytest.approx((19.5, 5.5))
+    assert entities.lines[1].end == pytest.approx((19, 5))

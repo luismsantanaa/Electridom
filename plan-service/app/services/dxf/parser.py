@@ -221,12 +221,29 @@ def _point_2d(point: tuple[Any, ...] | list[Any]) -> tuple[float, float]:
     return (float(point[0]), float(point[1]))
 
 
+def _is_mirrored(entity: Any) -> bool:
+    """True when the entity is stored in the flipped system of a mirrored block."""
+    extrusion = entity.dxf.get("extrusion")
+    return extrusion is not None and extrusion[2] < 0
+
+
+def _wcs_point_2d(entity: Any, point: Any) -> tuple[float, float]:
+    """Drawing (WCS) position of a point stored in the entity's own system (OCS).
+
+    LINE, ELLIPSE, SPLINE and MTEXT are already stored in WCS; the other flat entities
+    are not, and content of mirrored blocks would land at the opposite side of the Y axis.
+    """
+    x, y = _point_2d(point)
+    elevation = float(point[2]) if len(point) > 2 else 0.0
+    return _point_2d(entity.ocs().to_wcs((x, y, elevation)))
+
+
 def _extract_polyline(entity: Any) -> PolylineEntity | None:
     """Extract a PolylineEntity from an LWPOLYLINE or POLYLINE entity."""
     try:
         points = []
         for pt in entity.get_points(format="xyseb"):
-            points.append((float(pt[0]), float(pt[1])))
+            points.append(_wcs_point_2d(entity, (pt[0], pt[1])))
 
         has_arc = any(abs(pt[4]) > 1e-9 for pt in entity.get_points(format="xyseb"))
         is_closed = entity.closed if hasattr(entity, "closed") else False
@@ -257,12 +274,17 @@ def _extract_line(entity: Any) -> LineEntity | None:
 def _extract_arc(entity: Any) -> ArcEntity | None:
     """Extract an ArcEntity from an ARC entity."""
     try:
+        start_angle = float(entity.dxf.start_angle)
+        end_angle = float(entity.dxf.end_angle)
+        if _is_mirrored(entity):
+            # Mirroring reverses the direction, so the end becomes the start.
+            start_angle, end_angle = (180 - end_angle) % 360, (180 - start_angle) % 360
         return ArcEntity(
             **_style(entity),
-            center=_point_2d(entity.dxf.center),
+            center=_wcs_point_2d(entity, entity.dxf.center),
             radius=float(entity.dxf.radius),
-            start_angle=float(entity.dxf.start_angle),
-            end_angle=float(entity.dxf.end_angle),
+            start_angle=start_angle,
+            end_angle=end_angle,
         )
     except Exception as exc:  # noqa: BLE001
         logger.warning("Skipping corrupt ARC entity: %s", exc)
@@ -286,7 +308,7 @@ def _extract_text(entity: Any) -> TextEntity | None:
             return TextEntity(
                 **_style(entity),
                 content=str(entity.dxf.text),
-                position=_point_2d(entity.dxf.insert),
+                position=_wcs_point_2d(entity, entity.dxf.insert),
                 text_type="TEXT",
                 height=float(entity.dxf.get("height", 2.5)),
                 rotation=float(entity.dxf.get("rotation", 0.0)),
@@ -358,7 +380,7 @@ def _extract_circle(entity: Any) -> CircleEntity | None:
     try:
         return CircleEntity(
             **_style(entity),
-            center=_point_2d(entity.dxf.center),
+            center=_wcs_point_2d(entity, entity.dxf.center),
             radius=float(entity.dxf.radius),
         )
     except Exception as exc:  # noqa: BLE001
