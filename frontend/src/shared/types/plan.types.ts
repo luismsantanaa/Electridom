@@ -192,9 +192,29 @@ export interface DrawingLayer {
   visible: boolean;
 }
 
-export interface CadSvgResult {
-  svg: string;
+/** [x0, y0, x1, y1] in view coordinates; Y points down. */
+export type CadBox = [number, number, number, number];
+
+/** [layer index, color index, 1 when filled, SVG path data, x0, y0, x1, y1] */
+export type CadItem = [number, number, 0 | 1, string, number, number, number, number];
+
+export interface CadSheet {
+  name: string;
+  box: CadBox;
+}
+
+/**
+ * A DXF/DWG resolved to plain geometry. View coordinates are integers; the drawing
+ * position of a view point is `origin[0] + x * unit, origin[1] - y * unit`.
+ */
+export interface CadDrawing {
+  items: CadItem[];
+  colors: string[];
   layers: DrawingLayer[];
+  sheets: CadSheet[];
+  box: CadBox;
+  origin: [number, number];
+  unit: number;
   units: string;
   dxf_version: string;
   entity_count: number;

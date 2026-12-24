@@ -12,7 +12,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -21,7 +21,7 @@ from app.api.deps import get_db, get_storage
 from app.core.storage import StorageService
 from app.models.detected_space import DetectedSpace
 from app.models.plan import Plan
-from app.services.dxf.cad_render import render_cad_svg_cached
+from app.services.dxf.cad_render import render_cad_cached
 from app.services.dxf.model_3d import cached_model
 from app.services.dxf.parser import DxfParser
 from app.services.dxf.visualization import (
@@ -147,43 +147,28 @@ async def get_plan_geometry(
     finally:
         Path(tmp_path).unlink(missing_ok=True)
 
-def _parse_hidden_layers(raw: str) -> frozenset[str]:
-    """Comma-separated layer names to hide (empty string hides nothing)."""
-    return frozenset(part.strip() for part in raw.split(",") if part.strip())
 
-
-@router.post("/svg")  # type: ignore[untyped-decorator]
-async def render_uploaded_svg(
-    file: UploadFile,
-    hidden_layers: str = Query(""),
-) -> dict[str, Any]:
-    """Render an uploaded DXF/DWG as a CAD-style SVG, LibreCAD look.
-
-    Returns the SVG together with layer and drawing metadata. Results are cached
-    by file content and hidden layers.
-    """
+@router.post("/cad")  # type: ignore[untyped-decorator]
+async def render_uploaded_cad(file: UploadFile) -> dict[str, Any]:
+    """Resolve an uploaded DXF/DWG to the geometry, layers and sheets the viewer draws."""
     suffix = Path(file.filename or "").suffix.lower()
     if suffix not in (".dxf", ".dwg"):
         raise HTTPException(status_code=400, detail="Only DXF or DWG files can be rendered")
     content = await file.read()
     try:
-        return await asyncio.to_thread(
-            render_cad_svg_cached, content, suffix, _parse_hidden_layers(hidden_layers)
-        )
+        return await asyncio.to_thread(render_cad_cached, content, suffix)
     except Exception as exc:
         raise HTTPException(status_code=422, detail=f"Failed to render drawing: {exc}") from exc
 
 
-@router.get("/{plan_id}/svg")  # type: ignore[untyped-decorator]
-async def render_plan_svg(
+@router.get("/{plan_id}/cad")  # type: ignore[untyped-decorator]
+async def render_plan_cad(
     plan_id: uuid.UUID,
-    hidden_layers: str = Query(""),
     db: AsyncSession = Depends(get_db),
     storage_service: StorageService = Depends(get_storage),
 ) -> dict[str, Any]:
-    """Render a stored plan's DXF/DWG as a CAD-style SVG (see render_uploaded_svg)."""
-    query = select(Plan).where(Plan.id == plan_id)
-    result = await db.execute(query)
+    """Resolve a stored plan's DXF/DWG to drawable geometry (see render_uploaded_cad)."""
+    result = await db.execute(select(Plan).where(Plan.id == plan_id))
     plan = result.scalar_one_or_none()
     if not plan:
         raise HTTPException(status_code=404, detail="Plan not found")
@@ -193,26 +178,14 @@ async def render_plan_svg(
             detail=f"CAD rendering not supported for file type '{plan.file_type}'",
         )
     try:
-        file_data = storage_service.download_file(plan.storage_key)
+        file_data = await asyncio.to_thread(storage_service.download_file, plan.storage_key)
     except Exception as exc:
         raise HTTPException(
             status_code=500,
             detail=f"Failed to retrieve file from storage: {str(exc)}",
         ) from exc
-    spaces_result = await db.execute(select(DetectedSpace).where(DetectedSpace.plan_id == plan_id))
-    spaces = [
-        {"name": space.name, "space_type": space.space_type, "vertices": space.vertices}
-        for space in spaces_result.scalars().all()
-        if isinstance(space.vertices, list) and space.vertices
-    ]
     try:
-        return await asyncio.to_thread(
-            render_cad_svg_cached,
-            file_data,
-            f".{plan.file_type}",
-            _parse_hidden_layers(hidden_layers),
-            spaces,
-        )
+        return await asyncio.to_thread(render_cad_cached, file_data, f".{plan.file_type}")
     except Exception as exc:
         raise HTTPException(status_code=422, detail=f"Failed to render drawing: {exc}") from exc
 

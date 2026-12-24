@@ -469,7 +469,7 @@ export default function PlansPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            <div className={viewMode === 'viewer' && isCadFile ? 'lg:col-span-3' : 'lg:col-span-2'}>
+            <div className={viewMode !== 'graphics' && isCadFile ? 'lg:col-span-3' : 'lg:col-span-2'}>
               {viewMode === 'viewer' && isCadFile && planId ? (
                 <Suspense fallback={<div className="flex h-[60vh] items-center justify-center text-sm text-muted-foreground">Cargando visor 3D…</div>}>
                   <Model3DViewer planId={planId} height="min(88vh, 960px)" />
@@ -486,8 +486,6 @@ export default function PlansPage() {
                 <DrawingViewer
                   planId={planId}
                   spaces={spaces}
-                  flipY={fileType !== 'png' && fileType !== 'jpg' && fileType !== 'jpeg'}
-                  height="min(70vw, 600px)"
                 />
               ) : (
                 <SpaceGraphics spaces={spaces} viewMode={graphicsMode} />
