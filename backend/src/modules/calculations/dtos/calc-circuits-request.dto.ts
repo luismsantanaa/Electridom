@@ -1,5 +1,6 @@
 ﻿import {
   IsArray,
+  IsInt,
   IsNumber,
   IsOptional,
   IsString,
@@ -34,6 +35,11 @@ export class CargaDiversificadaInputDto {
   @IsOptional()
   @IsString()
   environment?: string;
+
+  @ApiPropertyOptional({ description: 'Piso donde se encuentra' })
+  @IsOptional()
+  @IsInt()
+  level?: number;
 }
 
 export class SistemaElectricoDto {

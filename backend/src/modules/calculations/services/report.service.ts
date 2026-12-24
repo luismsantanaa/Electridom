@@ -195,7 +195,10 @@ export class ReportService {
           .filter(Boolean)
           .join(', ');
         const categoria = circuit.loads[0]?.category;
-        const nombre = categoria ? nombreCategoria(categoria) : circuit.name;
+        const nombre = [
+          categoria ? nombreCategoria(categoria) : circuit.name,
+          circuit.level === undefined ? '' : ` (piso ${circuit.level})`,
+        ].join('');
         return {
           id: circuit.id_circuito,
           name: ambientes ? `${nombre}: ${ambientes}` : nombre,

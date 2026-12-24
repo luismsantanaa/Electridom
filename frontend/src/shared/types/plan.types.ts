@@ -12,6 +12,13 @@ export interface SpaceMeasurements {
   confidence: number;
 }
 
+/** Floor of a space and the origin of its sheet, which is common to every floor. */
+export interface SpaceLocation {
+  level: number;
+  origin_x: number;
+  origin_y: number;
+}
+
 export interface DetectedSpace {
   id: string;
   name: string;
@@ -23,6 +30,8 @@ export interface DetectedSpace {
   classification_method: string;
   /** Missing in PDF and image plans, and in plans processed before it existed. */
   measurements?: SpaceMeasurements | null;
+  /** Only in DXF plans. */
+  location?: SpaceLocation | null;
   is_verified: boolean;
 }
 
@@ -111,6 +120,8 @@ export const SPACE_TYPE_COLORS: Record<string, string> = {
   balcon: '#87CEEB',
   balcón: '#87CEEB',
   stairs: '#DDA0DD',
+  escalera: '#DDA0DD',
+  deposito: '#AA96DA',
   escaleras: '#DDA0DD',
   otro: '#B0B0B0',
   unknown: '#D3D3D3',
@@ -142,6 +153,8 @@ export const SPACE_TYPE_LABELS: Record<string, string> = {
   balcon: 'Balcón',
   balcón: 'Balcón',
   stairs: 'Escaleras',
+  escalera: 'Escalera',
+  deposito: 'Depósito',
   escaleras: 'Escaleras',
   otro: 'Otro',
   unknown: 'Sin clasificar',

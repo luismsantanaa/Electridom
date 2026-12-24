@@ -63,6 +63,11 @@ class DetectedSpace(Base):
         JSONB,
         nullable=True,
     )
+    # Floor of the room and the origin of its sheet, to place every floor together.
+    location: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB,
+        nullable=True,
+    )
     is_verified: Mapped[bool] = mapped_column(
         Boolean,
         default=False,

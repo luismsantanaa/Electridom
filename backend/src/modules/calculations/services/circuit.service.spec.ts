@@ -386,6 +386,33 @@ describe('CircuitService', () => {
       ]);
     });
 
+    it('should not feed two floors from the same circuit', async () => {
+      const load = (environment: string, level?: number) => ({
+        category: 'electrodomesticos',
+        carga_diversificada_va: 300,
+        environment,
+        level,
+      });
+      const result = await service.groupIntoCircuits({
+        ...baseRequest,
+        cargas_diversificadas: [
+          load('Oficina', 1),
+          load('Dormitorio', 2),
+          load('Garaje', 1),
+        ],
+      });
+
+      expect(
+        result.circuitos_ramales.map((c) => [
+          c.level,
+          c.loads.map((l) => l.environment),
+        ]),
+      ).toEqual([
+        [1, ['Oficina', 'Garaje']],
+        [2, ['Dormitorio']],
+      ]);
+    });
+
     it('should apply the continuous load margin to lighting', async () => {
       const result = await service.groupIntoCircuits(baseRequest);
       expect(result.circuitos_ramales[0].margen_seguridad_pct).toBe(125);

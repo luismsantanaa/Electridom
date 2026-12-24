@@ -14,7 +14,7 @@ from shapely.geometry import LineString, Polygon
 from app.services.dxf.classifier import SpaceClassifier
 from app.services.dxf.dimensions import RECESS_DEPTH_M, RoomMeasure
 from app.services.dxf.furniture import confirmed_by_furniture, name_by_furniture
-from app.services.dxf.space_detection import DxfSpaceInput
+from app.services.dxf.space_detection import DxfSpaceInput, SpaceLocation
 from app.services.dxf.space_interpretation import interpret_spaces, without_size_guess
 
 MAX_CORRIDOR_WIDTH_M = 1.6
@@ -33,6 +33,7 @@ class RoomReading:
     confidence: float  # of the name
     method: str
     measure: RoomMeasure
+    location: SpaceLocation
 
 
 def _corridor_or_unknown(
@@ -106,6 +107,7 @@ def read_rooms(space_input: DxfSpaceInput) -> list[RoomReading]:
                 confidence=confidence,
                 method=method,
                 measure=space_input.measures[room.index],
+                location=space_input.locations[room.index],
             )
         )
     return readings

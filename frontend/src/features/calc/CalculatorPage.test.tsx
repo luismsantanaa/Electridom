@@ -11,6 +11,8 @@ import type {
   GroundingResponse,
   RoomsResponse,
 } from '@shared/types/calc.types';
+import { plansApi } from '@shared/api/plans.api';
+import type { PlanResultResponse } from '@shared/types/plan.types';
 import CalculatorPage from './CalculatorPage';
 
 vi.mock('@shared/api/calc.api', () => ({
@@ -23,6 +25,8 @@ vi.mock('@shared/api/calc.api', () => ({
     report: vi.fn(),
   },
 }));
+
+vi.mock('@shared/api/plans.api', () => ({ plansApi: { getResult: vi.fn() } }));
 
 // Values returned by the real API
 const rooms: RoomsResponse = {
@@ -245,5 +249,91 @@ describe('CalculatorPage', () => {
     await user.click(await screen.findByRole('button', { name: /Fin/ }));
     expect(screen.queryByText('Total circuitos')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Descargar PDF' })).not.toBeInTheDocument();
+  });
+
+  it('starts with the rooms of a plan and keeps them when going back', async () => {
+    const user = userEvent.setup();
+    const space = (name: string, space_type: string, area_m2: number) => ({
+      id: name,
+      name,
+      space_type,
+      area_m2,
+    });
+    vi.mocked(plansApi.getResult).mockResolvedValue({
+      spaces: [
+        space('Cocina', 'cocina', 10.22),
+        space('Sala', 'sala', 14.44),
+        space('Terraza', 'balcon', 16.31),
+      ],
+    } as unknown as PlanResultResponse);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={['/calculator?planId=plan-1']}>
+          <CalculatorPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText(/2 ambientes cargados del plano/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Terraza/ }));
+    expect(screen.queryByRole('button', { name: /Terraza/ })).not.toBeInTheDocument();
+    // A renamed room keeps its area
+    await user.clear(screen.getByLabelText('Nombre ambiente 1'));
+    await user.type(screen.getByLabelText('Nombre ambiente 1'), 'Cocina nueva');
+    await user.click(screen.getByRole('button', { name: /Calcular .*\(CE-01\)/ }));
+
+    const surfaces = [
+      { name: 'Cocina nueva', area_m2: 10.22 },
+      { name: 'Sala', area_m2: 14.44 },
+      { name: 'Terraza', area_m2: 16.31 },
+    ];
+    expect(vi.mocked(calcApi.rooms).mock.calls.at(-1)![0].surfaces).toEqual(surfaces);
+
+    await user.click(await screen.findByRole('button', { name: 'Anterior' }));
+    expect(screen.getByLabelText('Nombre ambiente 1')).toHaveValue('Cocina nueva');
+    expect(screen.getByLabelText('Área ambiente 3')).toHaveValue(16.31);
+  });
+
+  it('estimates the circuits from the room of the panel', async () => {
+    const user = userEvent.setup();
+    Element.prototype.hasPointerCapture ??= () => false;
+    Element.prototype.scrollIntoView ??= () => {};
+    const space = (name: string, x: number, level: number, origin_x: number) => ({
+      id: name,
+      name,
+      space_type: 'sala',
+      area_m2: 12,
+      vertices: [
+        { x: origin_x + x, y: 0 },
+        { x: origin_x + x + 4, y: 3 },
+      ],
+      location: { level, origin_x, origin_y: 0 },
+    });
+    vi.mocked(plansApi.getResult).mockResolvedValue({
+      spaces: [space('Entrada', 0, 1, 68), space('Cocina', 13, 2, 96)],
+    } as unknown as PlanResultResponse);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={['/calculator?planId=plan-1']}>
+          <CalculatorPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await screen.findByText(/2 ambientes cargados/);
+    for (const code of ['CE-01', 'CE-02', 'CE-03']) {
+      await user.click(
+        await screen.findByRole('button', { name: new RegExp(`Calcular .*\\(${code}\\)`) }),
+      );
+    }
+    expect(vi.mocked(calcApi.rooms).mock.calls.at(-1)![0].surfaces).toEqual([
+      { name: 'Entrada', area_m2: 12, level: 1 },
+      { name: 'Cocina', area_m2: 12, level: 2 },
+    ]);
+
+    expect(await screen.findByLabelText('Longitud C001')).toHaveValue(20);
+    await user.click(screen.getByLabelText('¿Dónde está el panel?'));
+    await user.click(await screen.findByRole('option', { name: /Entrada/ }));
+    // 1.2 up + 15 + 1.5 along the walls + one floor (2.85) + 2.4 down
+    expect(screen.getByLabelText('Longitud C001')).toHaveValue(23);
   });
 });

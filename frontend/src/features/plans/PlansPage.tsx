@@ -1,6 +1,8 @@
 import { lazy, Suspense, useState, useEffect, useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import {
+  Calculator,
   ChevronLeft,
   ChevronRight,
   FileStack,
@@ -62,6 +64,7 @@ const STATUS_LABEL: Record<string, string> = {
 
 export default function PlansPage() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [phase, setPhase] = useState<Phase>('upload');
   const [planId, setPlanId] = useState<string | null>(null);
   const [filename, setFilename] = useState('');
@@ -473,6 +476,12 @@ export default function PlansPage() {
             <Badge variant="secondary" className="ml-auto">
               {filename}
             </Badge>
+            {spaces.length > 0 && (
+              <Button type="button" size="sm" onClick={() => navigate(`/calculator?planId=${planId}`)}>
+                <Calculator className="size-4" />
+                Calcular con este plano
+              </Button>
+            )}
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

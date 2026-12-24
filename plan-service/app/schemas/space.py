@@ -27,6 +27,14 @@ class SpaceMeasurements(BaseModel):
     confidence: float
 
 
+class SpaceLocation(BaseModel):
+    """Floor of a room and the origin of its sheet, in the coordinates of ``vertices``."""
+
+    level: int
+    origin_x: float
+    origin_y: float
+
+
 class DetectedSpaceResponse(BaseModel):
     """Detected space information."""
 
@@ -40,6 +48,7 @@ class DetectedSpaceResponse(BaseModel):
     confidence: float | None = None
     classification_method: str | None = None
     measurements: SpaceMeasurements | None = None
+    location: SpaceLocation | None = None
     is_verified: bool = False
     created_at: datetime
 

@@ -1,5 +1,6 @@
 ﻿import {
   IsArray,
+  IsInt,
   IsNumber,
   IsOptional,
   IsString,
@@ -47,6 +48,11 @@ export class SurfaceDto {
   @IsNumber()
   @Min(0.1)
   area_m2: number;
+
+  @ApiPropertyOptional({ description: 'Piso donde se encuentra' })
+  @IsOptional()
+  @IsInt()
+  level?: number;
 }
 
 export class ConsumptionDto {

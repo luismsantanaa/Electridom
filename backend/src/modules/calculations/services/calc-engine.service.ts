@@ -28,6 +28,7 @@ const CATEGORIA_POR_TIPO: Record<string, string> = {
 interface AmbienteCarga {
   name: string;
   area_m2: number;
+  level?: number;
   consumptions: ConsumptionDto[];
   carga_va: number;
   fp_efectivo: number;
@@ -85,6 +86,7 @@ export class CalcEngineService {
         environments: resultadosAmbientes.map((amb) => ({
           name: amb.name,
           area_m2: amb.area_m2,
+          level: amb.level,
           carga_va: amb.carga_va,
           fp: amb.fp_efectivo,
           observaciones: amb.observaciones.join('; '),
@@ -120,6 +122,7 @@ export class CalcEngineService {
       ambientesMap.set(surface.name, {
         name: surface.name,
         area_m2: surface.area_m2,
+        level: surface.level,
         consumptions: [],
         carga_va: 0,
         fp_efectivo: 1.0,

@@ -3,6 +3,8 @@ import { Loader2, Plus, Trash2 } from 'lucide-react';
 import { useRoomsCalc } from './useCalculations';
 import type { Surface, Consumption, RoomsResponse, RoomsRequest } from '@shared/types/calc.types';
 import { CONSUMPTION_TYPES } from '@shared/utils/demand-categories';
+import type { RoomPlace } from '@shared/utils/circuit-length';
+import type { PlanRooms } from '@shared/utils/plan-rooms';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -16,6 +18,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
+const levelOf = (room: RoomDraft) => room.level ?? room.place?.level ?? 1;
+
 const emptyConsumption: Consumption = {
   name: '',
   environment: '',
@@ -23,24 +27,58 @@ const emptyConsumption: Consumption = {
   type: 'electrodomestico',
 };
 
+/** A room being edited; its place on the plan follows it when it is renamed. */
+type RoomDraft = Surface & { place?: RoomPlace };
+
+export type RoomPlaces = Record<string, RoomPlace>;
+
 interface RoomsFormProps {
-  onComplete: (data: RoomsResponse, request: RoomsRequest) => void;
+  /** Values to start from: what was already calculated, or the rooms of a plan. */
+  initial?: RoomsRequest;
+  /** Spaces of the plan that were left out, offered one by one. */
+  excluded?: PlanRooms['excluded'];
+  places?: RoomPlaces;
+  onComplete: (data: RoomsResponse, request: RoomsRequest, places: RoomPlaces) => void;
 }
 
-export default function RoomsForm({ onComplete }: RoomsFormProps) {
-  const [surfaces, setSurfaces] = useState<Surface[]>([{ name: '', area_m2: 0 }]);
-  const [consumptions, setConsumptions] = useState<Consumption[]>([
-    emptyConsumption,
-  ]);
-  const [voltage, setVoltage] = useState(120);
-  const [phases, setPhases] = useState(1);
+export default function RoomsForm({
+  initial,
+  excluded = [],
+  places = {},
+  onComplete,
+}: RoomsFormProps) {
+  const placed = (s: Surface): RoomDraft => ({ ...s, place: places[s.name] });
+  const [surfaces, setSurfaces] = useState<RoomDraft[]>(
+    initial?.surfaces.length
+      ? initial.surfaces.map(placed)
+      : [{ name: '', area_m2: 0 }],
+  );
+  const [consumptions, setConsumptions] = useState<Consumption[]>(
+    initial?.consumptions.length ? initial.consumptions : [emptyConsumption],
+  );
+  const [voltage, setVoltage] = useState(initial?.system?.voltage ?? 120);
+  const [phases, setPhases] = useState(initial?.system?.phases ?? 1);
+
+  const roomNames = [...new Set(surfaces.map((s) => s.name.trim()).filter(Boolean))];
+  const available = excluded.filter(({ surface }) => !roomNames.includes(surface.name));
+  const totalArea = surfaces.reduce((sum, s) => sum + (s.name ? s.area_m2 : 0), 0);
 
   const mutation = useRoomsCalc();
 
   const addSurface = () => setSurfaces([...surfaces, { name: '', area_m2: 0 }]);
   const removeSurface = (i: number) => setSurfaces(surfaces.filter((_, idx) => idx !== i));
-  const updateSurface = (i: number, field: keyof Surface, value: string | number) =>
+  const updateSurface = (i: number, field: 'name' | 'area_m2' | 'level', value: string | number) => {
     setSurfaces(surfaces.map((s, idx) => (idx === i ? { ...s, [field]: value } : s)));
+    // What was assigned to a room follows it when it is renamed
+    const previous = surfaces[i].name;
+    if (field === 'name' && previous) {
+      setConsumptions(
+        consumptions.map((c) =>
+          c.environment === previous ? { ...c, environment: String(value) } : c,
+        ),
+      );
+    }
+  };
 
   const addConsumption = () =>
     setConsumptions([...consumptions, emptyConsumption]);
@@ -51,13 +89,25 @@ export default function RoomsForm({ onComplete }: RoomsFormProps) {
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
+    const rooms = surfaces
+      .filter((s) => s.name.trim())
+      .map((s) => ({ ...s, name: s.name.trim(), level: levelOf(s) }));
+    // The floor only matters when there is more than one
+    const severalFloors = new Set(rooms.map((r) => r.level)).size > 1;
+    const onPlan = Object.fromEntries(
+      rooms.flatMap(({ name, level, place }) => (place ? [[name, { ...place, level }]] : [])),
+    );
     mutation.mutate(
       {
         system: { voltage, phases },
-        surfaces: surfaces.filter((s) => s.name),
-        consumptions: consumptions.filter((c) => c.name && c.environment),
+        surfaces: rooms.map(({ name, area_m2, level }) => ({
+          name,
+          area_m2,
+          ...(severalFloors && { level }),
+        })),
+        consumptions: consumptions.filter((c) => c.name && roomNames.includes(c.environment)),
       },
-      { onSuccess: onComplete },
+      { onSuccess: (data, request) => onComplete(data, request, onPlan) },
     );
   };
 
@@ -128,6 +178,17 @@ export default function RoomsForm({ onComplete }: RoomsFormProps) {
                 step="any"
                 aria-label={`Área ambiente ${i + 1}`}
               />
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                Piso
+                <Input
+                  type="number"
+                  value={levelOf(s)}
+                  onChange={(e) => updateSurface(i, 'level', +e.target.value)}
+                  className="w-16"
+                  step={1}
+                  aria-label={`Piso ambiente ${i + 1}`}
+                />
+              </div>
               {surfaces.length > 1 && (
                 <Button
                   type="button"
@@ -142,6 +203,34 @@ export default function RoomsForm({ onComplete }: RoomsFormProps) {
               )}
             </div>
           ))}
+          <p className="pt-1 text-sm text-muted-foreground">
+            Total: <strong className="text-foreground">{totalArea.toFixed(2)} m²</strong>
+          </p>
+          {available.length > 0 && (
+            <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
+              <p className="text-sm text-muted-foreground">
+                Fuera del cálculo de iluminación general. Agrégalos si llevan consumos o si
+                deben contar:
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {available.map(({ surface, reason }) => (
+                  <Button
+                    key={surface.name}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    title={reason}
+                    onClick={() =>
+                      setSurfaces([...surfaces.filter((s) => s.name || s.area_m2), placed(surface)])
+                    }
+                  >
+                    <Plus className="size-3.5" />
+                    {surface.name} · {surface.area_m2.toFixed(1)} m²
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -164,14 +253,24 @@ export default function RoomsForm({ onComplete }: RoomsFormProps) {
                 className="flex-1"
                 aria-label={`Nombre consumo ${i + 1}`}
               />
-              <Input
-                type="text"
-                placeholder="Ambiente"
-                value={c.environment}
-                onChange={(e) => updateConsumption(i, 'environment', e.target.value)}
-                className="flex-1"
-                aria-label={`Ambiente consumo ${i + 1}`}
-              />
+              <Select
+                value={roomNames.includes(c.environment) ? c.environment : ''}
+                onValueChange={(v) => updateConsumption(i, 'environment', v)}
+              >
+                <SelectTrigger
+                  className="w-full flex-1"
+                  aria-label={`Ambiente consumo ${i + 1}`}
+                >
+                  <SelectValue placeholder="Ambiente" />
+                </SelectTrigger>
+                <SelectContent>
+                  {roomNames.map((name) => (
+                    <SelectItem key={name} value={name}>
+                      {name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <Select
                 value={c.type}
                 onValueChange={(v) => updateConsumption(i, 'type', v)}

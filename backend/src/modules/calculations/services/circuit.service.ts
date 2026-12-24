@@ -46,6 +46,7 @@ interface CircuitoTemporal {
   corrienteTotalA: number;
   category: string;
   environment?: string;
+  level?: number;
 }
 
 @Injectable()
@@ -170,10 +171,9 @@ export class CircuitService {
     const circuits: CircuitoTemporal[] = [];
     let contadorCircuito = 1;
 
-    // Agrupar por categoría para mejorar organización
-    const cargasPorCategoria = this.agruparPorCategoria(loads, system);
-
-    for (const [category, cargasCategoria] of cargasPorCategoria.entries()) {
+    // Un circuit alimenta una sola categoría de un solo piso
+    for (const cargasCategoria of this.agruparPorCategoriaYPiso(loads)) {
+      const { category, level } = cargasCategoria[0];
       let circuitoActual: CircuitoTemporal | null = null;
 
       for (const load of cargasCategoria) {
@@ -210,6 +210,7 @@ export class CircuitService {
             corrienteTotalA: cargaCircuito.current_a,
             category,
             environment: load.environment,
+            level,
           };
           circuits.push(circuitoActual);
           contadorCircuito++;
@@ -221,22 +222,19 @@ export class CircuitService {
   }
 
   /**
-   * Agrupar loads por categoría
+   * Agrupar loads por categoría y piso
    */
-  private agruparPorCategoria(
+  private agruparPorCategoriaYPiso(
     loads: CargaDiversificadaInputDto[],
-    system: any,
-  ): Map<string, CargaDiversificadaInputDto[]> {
+  ): CargaDiversificadaInputDto[][] {
     const grupos = new Map<string, CargaDiversificadaInputDto[]>();
 
     for (const load of loads) {
-      if (!grupos.has(load.category)) {
-        grupos.set(load.category, []);
-      }
-      grupos.get(load.category)!.push(load);
+      const key = `${load.category}|${load.level ?? ''}`;
+      grupos.set(key, [...(grupos.get(key) ?? []), load]);
     }
 
-    return grupos;
+    return [...grupos.values()];
   }
 
   /**
@@ -289,6 +287,7 @@ export class CircuitService {
         id_circuito: circuit.id,
         name: circuit.name,
         loads: circuit.loads,
+        level: circuit.level,
         carga_total_va: Math.round(circuit.cargaTotalVa * 100) / 100,
         corriente_total_a: Math.round(circuit.corrienteTotalA * 100) / 100,
         breaker: {

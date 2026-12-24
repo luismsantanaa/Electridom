@@ -188,3 +188,23 @@ def test_scale_from_doors_when_the_file_has_no_units(tmp_path, k, expected) -> N
     doc.saveas(path)
 
     assert detect_scale(DxfParser().parse(str(path))) == expected
+
+
+def test_rooms_of_a_plan_know_their_floor(tmp_path) -> None:
+    """Both floors have the same frame, so their rooms share an origin."""
+    doc = ezdxf.new(units=6)
+    msp = doc.modelspace()
+    for level, x in ((1, 0), (2, 40)):
+        msp.add_lwpolyline([(x, 0), (x + 20, 0), (x + 20, 9), (x, 9)], close=True)
+        msp.add_lwpolyline([(x + 1, 0.9), (x + 5, 0.9), (x + 5, 5), (x + 1, 5)], close=True)
+        msp.add_text(f"PL. ARQUITECTONICA NIVEL {level}", height=0.2).set_placement((x + 1, -0.5))
+        msp.add_text("SALA", height=0.2).set_placement((x + 3, 3))
+    path = tmp_path / "floors.dxf"
+    doc.saveas(path)
+
+    found = {
+        room.location.level: round(room.polygon.bounds[0] - room.location.origin_x, 2)
+        for room in read_rooms(collect_dxf_space_input(str(path)))
+    }
+
+    assert found == {1: 1, 2: 1}
