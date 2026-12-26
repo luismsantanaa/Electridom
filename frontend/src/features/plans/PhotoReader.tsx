@@ -6,24 +6,36 @@ import {
   RotateCw,
   Ruler,
   ScanSearch,
+  ScanText,
   Slice,
   SquareDashed,
   X,
 } from 'lucide-react';
 import type {
   DetectedSpace,
+  PhotoDimensions,
   PhotoSettings,
   PhotoSheets,
   Point,
   SheetKind,
+  WrittenNumber,
 } from '@shared/types/plan.types';
-import { areaBetween, isMarked, parseMeters, straighten, turnMarks } from '@shared/utils/photo-marks';
+import {
+  areaBetween,
+  isMarked,
+  parseMeters,
+  numberState,
+  straighten,
+  turnMarks,
+  typeDimension,
+} from '@shared/utils/photo-marks';
+import DimensionReview from './DimensionReview';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-type Tool = 'move' | 'reference' | 'area' | 'divider';
+type Tool = 'move' | 'reference' | 'area' | 'divider' | 'dimension';
 type Box = { x: number; y: number; width: number; height: number };
 
 interface PhotoReaderProps {
@@ -34,6 +46,7 @@ interface PhotoReaderProps {
   spaces: DetectedSpace[];
   metersPerPixel: number | null;
   sheets?: PhotoSheets | null;
+  dimensions?: PhotoDimensions | null;
   /** Second sheet, with the size of the first one. */
   secondUrl?: string | null;
   onAddSheet?: (file: File) => Promise<void>;
@@ -64,6 +77,20 @@ const TOOLS: { tool: Tool; label: string; icon: typeof Ruler; hint: string }[] =
   },
 ];
 
+const DIMENSION_TOOL = {
+  tool: 'dimension' as const,
+  label: 'Cotas',
+  icon: ScanText,
+  hint: 'Toca un número del plano para escribir su valor. Verde: comprobada. Amarillo: por revisar. Azul: escrita por ti.',
+};
+
+const NUMBER_COLORS = {
+  checked: '#059669',
+  doubtful: '#d97706',
+  typed: '#2563eb',
+  unread: '#94a3b8',
+};
+
 const SHEET_LABELS: Record<SheetKind, string> = {
   spaces: 'Lámina de espacios',
   dimensions: 'Lámina de medidas',
@@ -87,6 +114,7 @@ export default function PhotoReader({
   spaces,
   metersPerPixel,
   sheets,
+  dimensions,
   secondUrl,
   onAddSheet,
   onRemoveSheet,
@@ -110,6 +138,10 @@ export default function PhotoReader({
   );
   const shownUrl = showSecond && secondUrl ? secondUrl : imageUrl;
   const drag = useRef<{ x: number; y: number; view: Box; moved: boolean } | null>(null);
+
+  const [selected, setSelected] = useState<WrittenNumber | null>(null);
+  const numbers = dimensions?.numbers ?? [];
+  const tools = numbers.length ? [...TOOLS, DIMENSION_TOOL] : TOOLS;
 
   const meters = parseMeters(metersText);
   const draft: PhotoSettings = {
@@ -167,12 +199,19 @@ export default function PhotoReader({
   const choose = (next: Tool) => {
     setTool(next);
     setFirst(null);
+    setSelected(null);
     // A known length is on the sheet with the dimensions; the rest, on the other one
-    if (hasDimensions && next !== 'move') setShowSecond(next === 'reference');
+    if (hasDimensions && next !== 'move') setShowSecond(next === 'reference' || next === 'dimension');
   };
 
   const mark = (point: Point) => {
     if (tool === 'move') return;
+    if (tool === 'dimension') {
+      const far = (n: WrittenNumber) => Math.hypot(n.x - point.x, n.y - point.y);
+      const closest = numbers.reduce((a, b) => (far(b) < far(a) ? b : a));
+      setSelected(far(closest) <= Math.max(12 * unit, width * 0.012) ? closest : null);
+      return;
+    }
     const at = {
       x: Math.min(width, Math.max(0, point.x)),
       y: Math.min(height, Math.max(0, point.y)),
@@ -227,7 +266,9 @@ export default function PhotoReader({
   }, [spaces, metersPerPixel]);
 
   const preview = first && pointer && (tool === 'area' ? pointer : straighten(first, pointer));
-  const missing = !line
+  const missing = isMarked(draft)
+    ? null
+    : !line
     ? 'Falta marcar una medida conocida.'
     : !meters
       ? 'Escribe cuántos metros mide la línea marcada.'
@@ -239,7 +280,7 @@ export default function PhotoReader({
     <Card>
       <CardContent className="space-y-3 pt-4">
         <div className="flex flex-wrap items-center gap-2">
-          {TOOLS.map(({ tool: value, label, icon: Icon }) => (
+          {tools.map(({ tool: value, label, icon: Icon }) => (
             <Button
               key={value}
               type="button"
@@ -338,7 +379,7 @@ export default function PhotoReader({
         )}
 
         <p className="text-sm text-muted-foreground">
-          {first ? 'Marca el segundo punto. Esc para cancelar.' : TOOLS.find((t) => t.tool === tool)!.hint}
+          {first ? 'Marca el segundo punto. Esc para cancelar.' : tools.find((t) => t.tool === tool)?.hint}
         </p>
 
         {line && (
@@ -355,6 +396,27 @@ export default function PhotoReader({
             />
             <span className="text-sm text-muted-foreground">metros</span>
           </div>
+        )}
+
+        {tool === 'dimension' && dimensions && (
+          <DimensionReview
+            dimensions={dimensions}
+            imageUrl={hasDimensions && secondUrl ? secondUrl : imageUrl}
+            width={width}
+            height={height}
+            typed={marks.dimensions}
+            selected={selected}
+            allowed={marks.read_dimensions}
+            saving={saving}
+            onType={(number, value) => {
+              setMarks((old) => ({
+                ...old,
+                dimensions: typeDimension(old.dimensions, number, value, width),
+              }));
+              setSelected(null);
+            }}
+            onAllow={() => void read({ ...draft, read_dimensions: true })}
+          />
         )}
 
         <div className="relative h-[min(75vw,680px)] min-h-[320px] w-full overflow-hidden rounded-lg border border-border bg-muted">
@@ -443,6 +505,24 @@ export default function PhotoReader({
                 ))}
               </g>
             )}
+            {tool === 'dimension' &&
+              numbers.map((number) => {
+                const color = NUMBER_COLORS[numberState(number, marks.dimensions, width)];
+                const wide = number.axis === 'horizontal';
+                return (
+                  <rect
+                    key={`${number.axis}-${number.x}-${number.y}`}
+                    x={number.x - width * (wide ? 0.013 : 0.005)}
+                    y={number.y - width * (wide ? 0.005 : 0.013)}
+                    width={width * (wide ? 0.026 : 0.01)}
+                    height={width * (wide ? 0.01 : 0.026)}
+                    fill={color}
+                    fillOpacity={0.12}
+                    stroke={color}
+                    strokeWidth={(number === selected ? 3 : 1.2) * unit}
+                  />
+                );
+              })}
             {first && (
               <g stroke="#f59e0b" strokeWidth={2 * unit} fill="none">
                 <circle cx={first.x} cy={first.y} r={4 * unit} />

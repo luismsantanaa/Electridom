@@ -55,6 +55,35 @@ export interface PhotoSettings {
   /** One floor plan each, from level 1 up. */
   areas: PhotoArea[];
   dividers: PhotoLine[];
+  /** Values the user typed for the numbers of the plan. */
+  dimensions: PhotoDimension[];
+  /** The user lets an external service read the numbers. */
+  read_dimensions: boolean;
+}
+
+export interface PhotoDimension {
+  axis: 'horizontal' | 'vertical';
+  x: number;
+  y: number;
+  value_m: number;
+}
+
+/** A number written on the plan, in pixels of the corrected picture. */
+export interface WrittenNumber {
+  axis: 'horizontal' | 'vertical';
+  x: number;
+  y: number;
+  value_m: number | null;
+  source: 'ai' | 'user' | null;
+  /** Checked when a line of that length was found on the plan. */
+  status: 'checked' | 'doubtful' | 'unread';
+}
+
+export interface PhotoDimensions {
+  status: string;
+  digit_height_px: number;
+  readable: boolean;
+  numbers: WrittenNumber[];
 }
 
 export type SheetKind = 'spaces' | 'dimensions' | 'other';
@@ -99,8 +128,11 @@ export interface PlanResultResponse {
   /** Only in picture plans. */
   photo?: PhotoSettings | null;
   sheets?: PhotoSheets | null;
+  dimensions?: PhotoDimensions | null;
+  has_model_3d?: boolean;
   metadata?: {
     is_photo?: boolean | null;
+    scale_source?: 'dimensions' | 'reference' | null;
     meters_per_pixel?: number | null;
     image_width_px?: number | null;
     image_height_px?: number | null;
@@ -296,6 +328,8 @@ export interface Model3DWall {
   y1: number;
   x2: number;
   y2: number;
+  /** Only in photo plans; the others use the standard one. */
+  thickness?: number;
 }
 
 /** A door in level coordinates. The leaf is drawn open, from the hinge to `leaf_end`. */
