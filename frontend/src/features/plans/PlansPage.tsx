@@ -27,6 +27,7 @@ import {
 import { IMAGE_TYPES, isMarked } from '@shared/utils/photo-marks';
 import type {
   DetectedSpace,
+  PhotoDimensions,
   PhotoSettings,
   PhotoSheets,
   PlanListItem,
@@ -62,10 +63,12 @@ import {
 } from '@/components/ui/select';
 
 type Phase = 'upload' | 'processing' | 'review';
-type ViewMode = 'photo' | 'viewer' | 'graphics' | 'drawing';
+type ViewMode = 'photo' | 'model' | 'viewer' | 'graphics' | 'drawing';
 type Photo = {
   settings: PhotoSettings;
   sheets: PhotoSheets | null;
+  dimensions: PhotoDimensions | null;
+  hasModel: boolean;
   width: number;
   height: number;
 };
@@ -129,13 +132,20 @@ export default function PlansPage() {
       const settings = result.photo;
       setPhoto(
         settings && width && height
-          ? { settings, sheets: result.sheets ?? null, width, height }
+          ? {
+              settings,
+              sheets: result.sheets ?? null,
+              dimensions: result.dimensions ?? null,
+              hasModel: Boolean(result.has_model_3d),
+              width,
+              height,
+            }
           : null,
       );
       // A photo is read with the marks of the user, so it opens where they are made
       setViewMode((mode) => {
         if (settings && (result.metadata?.is_photo || isMarked(settings))) return 'photo';
-        return mode === 'photo' ? 'viewer' : mode;
+        return mode === 'photo' || mode === 'model' ? 'viewer' : mode;
       });
       setPhase('review');
     },
@@ -514,6 +524,7 @@ export default function PlansPage() {
               <TabsList>
                 {photo && <TabsTrigger value="photo">Leer foto</TabsTrigger>}
                 <TabsTrigger value="viewer">Visor 2D</TabsTrigger>
+                {photo?.hasModel && <TabsTrigger value="model">Modelo 3D</TabsTrigger>}
                 <TabsTrigger value="graphics">Gráfica</TabsTrigger>
                 <TabsTrigger value="drawing">Plano DXF/PDF</TabsTrigger>
               </TabsList>
@@ -541,7 +552,7 @@ export default function PlansPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            <div className={viewMode !== 'graphics' && isCadFile ? 'lg:col-span-3' : 'lg:col-span-2'}>
+            <div className={(viewMode !== 'graphics' && isCadFile) || viewMode === 'model' ? 'lg:col-span-3' : 'lg:col-span-2'}>
               {viewMode === 'photo' && photo ? (
                 <PhotoReader
                   key={photo.settings.quarter_turns}
@@ -552,12 +563,13 @@ export default function PlansPage() {
                   spaces={spaces}
                   metersPerPixel={metersPerPixel}
                   sheets={photo.sheets}
+                  dimensions={photo.dimensions}
                   secondUrl={secondUrl}
                   onRead={(settings) => readAgain((id) => plansApi.updatePhoto(id, settings))}
                   onAddSheet={(file) => readAgain((id) => plansApi.addSecondSheet(id, file))}
                   onRemoveSheet={() => readAgain((id) => plansApi.removeSecondSheet(id))}
                 />
-              ) : viewMode === 'viewer' && isCadFile && planId ? (
+              ) : (viewMode === 'model' || (viewMode === 'viewer' && isCadFile)) && planId ? (
                 <Suspense fallback={<div className="flex h-[60vh] items-center justify-center text-sm text-muted-foreground">Cargando visor 3D…</div>}>
                   <Model3DViewer planId={planId} height="min(88vh, 960px)" />
                 </Suspense>

@@ -14,6 +14,8 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         case_sensitive=False,
+        # A setting that is no longer used must not stop the service
+        extra="ignore",
     )
 
     # Application
@@ -61,7 +63,11 @@ class Settings(BaseSettings):
 
     # AI/ML (optional)
     openai_api_key: str | None = None
-    openai_vision_model: str = "gpt-4o"
+    # Reads the digits of the dimensions on plan photos, only when the user allows it
+    vision_model: str = "gpt-6-luna"
+    vision_enabled: bool = True
+    vision_daily_budget_usd: float = 1.0
+    vision_plan_budget_usd: float = 0.5
 
     # YOLOv8 detector (optional — requires trained model)
     yolov8_enabled: bool = False

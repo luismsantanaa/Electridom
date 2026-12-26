@@ -64,11 +64,12 @@ async def health_check(
 
 @router.get("/health/ai")
 async def ai_health_check() -> dict[str, Any]:
-    """Check AI/Vision API availability and usage stats."""
-    from app.services.ai.vision_classifier import get_daily_stats
-
-    stats = get_daily_stats()
+    """Whether the reading of dimensions with a vision model can be used."""
+    configured = bool(settings.openai_api_key) and settings.vision_enabled
     return {
-        "status": "ok" if stats["api_configured"] else "not_configured",
-        "stats": stats,
+        "status": "ok" if configured else "not_configured",
+        "stats": {
+            "model": settings.vision_model,
+            "daily_budget_usd": settings.vision_daily_budget_usd,
+        },
     }

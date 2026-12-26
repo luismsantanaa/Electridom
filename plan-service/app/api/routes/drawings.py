@@ -27,6 +27,8 @@ from app.services.dxf.visualization import (
     convert_dxf_to_drawing_data,
     convert_pdf_to_drawing_data,
 )
+from app.services.photo.model_3d import build_photo_model
+from app.tasks.process_pdf import IMAGE_EXTENSIONS
 
 router = APIRouter(prefix="/api/drawings", tags=["drawings"])
 
@@ -201,6 +203,21 @@ async def get_plan_model_3d(
     plan = (await db.execute(select(Plan).where(Plan.id == plan_id))).scalar_one_or_none()
     if not plan:
         raise HTTPException(status_code=404, detail="Plan not found")
+    building = (plan.processing_result or {}).get("building")
+    if plan.file_type in IMAGE_EXTENSIONS and building:
+        rooms = await db.execute(select(DetectedSpace).where(DetectedSpace.plan_id == plan_id))
+        return build_photo_model(
+            building,
+            [
+                {
+                    "name": space.name,
+                    "space_type": space.space_type,
+                    "vertices": space.vertices,
+                    "location": space.location,
+                }
+                for space in rooms.scalars().all()
+            ],
+        )
     if plan.file_type not in ("dxf", "dwg"):
         raise HTTPException(
             status_code=400,

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
-import concurrent.futures
 import logging
 import os
 from pathlib import Path
@@ -22,32 +20,6 @@ from app.services.pdf.type_detector import PdfType, PdfTypeDetector
 from app.services.pdf.vector_parser import PdfVectorParser, page_x_offset
 
 logger = logging.getLogger(__name__)
-
-
-def _run_async(coro: Any) -> Any:
-    """Run an async coroutine safely from a synchronous call site.
-
-    The Celery worker path runs without a running event loop, so ``asyncio.run``
-    is safe there. When the orchestrator is invoked from a FastAPI request
-    handler, however, an event loop is already running on the current thread and
-    ``asyncio.run`` would raise ``RuntimeError: asyncio.run() cannot be called
-    from a running event loop``. In that case we offload ``asyncio.run`` to a
-    short-lived thread pool so the running loop on the main thread is not
-    disturbed.
-    """
-    try:
-        loop = asyncio.get_running_loop()
-    except RuntimeError:
-        loop = None
-
-    if loop and loop.is_running():
-        # We're inside a running event loop (FastAPI path) — run on a worker
-        # thread so we don't collide with the active loop.
-        with concurrent.futures.ThreadPoolExecutor() as pool:
-            return pool.submit(asyncio.run, coro).result()
-    else:
-        # No running loop (Celery worker path) — safe to use asyncio.run.
-        return asyncio.run(coro)
 
 
 class ProcessingOrchestrator:
@@ -116,65 +88,6 @@ class ProcessingOrchestrator:
 
         result = self._measure_and_classify(polygons, file_path, effective_scale)
 
-        # AI fallback: if average confidence is low, try OpenAI Vision
-        avg_conf = result["metadata"].get("average_confidence", 1.0)
-        if avg_conf < 0.5 and pdf_type in (PdfType.RASTER, PdfType.MIXED):
-            image_path: str | None = None
-            try:
-                from app.services.ai.vision_classifier import analyze_with_vision
-
-                # Render first page as image for Vision API
-                image_path = self._render_pdf_page_as_image(file_path)
-                if image_path:
-                    logger.info(
-                        "Low confidence (%.2f), trying Vision API fallback", avg_conf
-                    )
-                    vision_spaces = _run_async(
-                        analyze_with_vision(
-                            image_path,
-                            cache_key=str(Path(file_path).stat().st_mtime),
-                        )
-                    )
-                    if vision_spaces:
-                        result["spaces"] = vision_spaces
-                        result["metadata"]["ai_fallback_used"] = True
-                        result["metadata"]["ai_fallback_reason"] = (
-                            f"low_confidence:{avg_conf:.2f}"
-                        )
-                        # Recalculate metadata
-                        total_area = sum(s["area_m2"] for s in vision_spaces)
-                        classified = sum(
-                            1
-                            for s in vision_spaces
-                            if s["space_type"] and s["space_type"] != "unknown"
-                        )
-                        confs = [s["confidence"] for s in vision_spaces]
-                        result["metadata"].update(
-                            {
-                                "total_spaces": len(vision_spaces),
-                                "total_area_m2": round(total_area, 4),
-                                "classified_spaces": classified,
-                                "unclassified_spaces": len(vision_spaces) - classified,
-                                "average_confidence": round(
-                                    sum(confs) / len(confs) if confs else 0.0, 4
-                                ),
-                            },
-                        )
-            except Exception as e:
-                logger.warning("Vision API fallback failed: %s", e)
-                result["metadata"]["ai_fallback_used"] = False
-                result["metadata"]["ai_fallback_error"] = str(e)
-            finally:
-                # Clean up the temporary PNG rendered for the Vision API to
-                # avoid leaking files on disk on every low-confidence PDF.
-                if image_path and os.path.exists(image_path):
-                    try:
-                        os.unlink(image_path)
-                    except OSError:
-                        logger.debug(
-                            "Failed to clean up Vision temp image: %s", image_path
-                        )
-
         # YOLOv8 enrichment: if available, add ML detections to metadata
         if self.yolov8_detector.is_available:
             yolo_image_path: str | None = None
@@ -210,7 +123,7 @@ class ProcessingOrchestrator:
         """Process a plan image (PNG) and return detected spaces.
 
         Uses the OpenCV raster pipeline on the native image pixels, then
-        falls back to Vision/YOLOv8 using the original file (no PDF render).
+        adds the YOLOv8 detections when that detector is available.
 
         Args:
             file_path: Path to the image file on disk.
@@ -242,53 +155,6 @@ class ProcessingOrchestrator:
             result["metadata"]["image_height_px"] = int(image.shape[0])
         except Exception:  # noqa: BLE001
             pass
-
-        avg_conf = result["metadata"].get("average_confidence", 1.0)
-        # Prefer Vision only when geometry found nothing useful, or when every
-        # space is still unclassified at very low confidence.
-        no_spaces = len(result.get("spaces", [])) == 0
-        if no_spaces or avg_conf < 0.4:
-            try:
-                from app.services.ai.vision_classifier import analyze_with_vision
-
-                logger.info(
-                    "Low confidence (%.2f) on image, trying Vision API fallback",
-                    avg_conf,
-                )
-                vision_spaces = _run_async(
-                    analyze_with_vision(
-                        file_path,
-                        cache_key=str(path.stat().st_mtime),
-                    )
-                )
-                if vision_spaces:
-                    result["spaces"] = vision_spaces
-                    result["metadata"]["ai_fallback_used"] = True
-                    result["metadata"]["ai_fallback_reason"] = (
-                        f"low_confidence:{avg_conf:.2f}"
-                    )
-                    total_area = sum(s["area_m2"] for s in vision_spaces)
-                    classified = sum(
-                        1
-                        for s in vision_spaces
-                        if s["space_type"] and s["space_type"] != "unknown"
-                    )
-                    confs = [s["confidence"] for s in vision_spaces]
-                    result["metadata"].update(
-                        {
-                            "total_spaces": len(vision_spaces),
-                            "total_area_m2": round(total_area, 4),
-                            "classified_spaces": classified,
-                            "unclassified_spaces": len(vision_spaces) - classified,
-                            "average_confidence": round(
-                                sum(confs) / len(confs) if confs else 0.0, 4
-                            ),
-                        },
-                    )
-            except Exception as e:
-                logger.warning("Vision API fallback failed for image: %s", e)
-                result["metadata"]["ai_fallback_used"] = False
-                result["metadata"]["ai_fallback_error"] = str(e)
 
         if self.yolov8_detector.is_available:
             try:

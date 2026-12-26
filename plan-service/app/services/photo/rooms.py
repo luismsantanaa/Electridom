@@ -39,7 +39,12 @@ _DOOR_M = 1.05
 _ENTRANCE_M = 2.2
 # Notches up to this size are symbols drawn against a wall.
 _NOTCH_M = 0.55
+_DOOR_GAP_DEPTH = 0.45  # times the width of a door
 _MIN_ROOM_M2 = 1.2
+_WALL_LENGTHS_M = (0.4, 1.3, 2.4)
+_THICKEST = 1.35  # times the usual wall
+_THINNEST = 0.4
+_MIN_BESIDE_ROOM = 0.4
 # Two photos of the same floor differ by up to this much once their frames are matched.
 _ALIGN_M = 0.8
 _ALIGN_STRETCH = (0.97, 0.985, 1.0, 1.015, 1.03)
@@ -83,7 +88,23 @@ def _drop_small_groups(lines: Image, min_extent: float) -> Image:
     return np.where(kept, lines, 0).astype(np.uint8)
 
 
-def _confirmed_lines(lines: Image, other: Image, min_length: int) -> Image | None:
+@dataclass(frozen=True)
+class Placement:
+    """Where a point of the picture is on the other sheet."""
+
+    stretch_x: float = 1.0
+    stretch_y: float = 1.0
+    shift_x: float = 0.0
+    shift_y: float = 0.0
+
+    def x(self, at: float) -> float:
+        return self.stretch_x * at + self.shift_x
+
+    def y(self, at: float) -> float:
+        return self.stretch_y * at + self.shift_y
+
+
+def _confirmed_lines(lines: Image, other: Image, min_length: int) -> tuple[Image, Placement] | None:
     """Lines drawn on both sheets: the walls, without furniture or dimension lines.
 
     ``other`` covers more paper around the floor than ``lines``, so it can be looked for.
@@ -126,7 +147,57 @@ def _confirmed_lines(lines: Image, other: Image, min_length: int) -> Image | Non
         confirmed = cv2.bitwise_or(confirmed, shared)
     # On blank paper the likeness is not reliable, but nothing is confirmed there
     enough = _MIN_CONFIRMED_FRACTION * cv2.countNonZero(lines)
-    return confirmed if cv2.countNonZero(confirmed) > enough else None
+    if cv2.countNonZero(confirmed) <= enough:
+        return None
+    return confirmed, Placement(stretch_x, stretch_y, x, y)
+
+
+def _wall_bars(
+    lines: Image, rooms: Image, thickest: int, lengths: Sequence[int], reach: int
+) -> list[tuple[int, int, int, int]]:
+    """Pieces of wall next to a room: left, top, right and bottom, across and down.
+
+    Something drawn against a wall makes it look too thick. There, only longer pieces are
+    kept: the wall goes on where the closet or the shower ends.
+    """
+    solid = cv2.morphologyEx(lines, cv2.MORPH_CLOSE, _box(thickest))
+    near = cv2.dilate(rooms, _box(2 * reach + 1))
+    bars: list[tuple[int, int, int, int]] = []
+    for across in (True, False):
+        pending = [(solid, 0)]
+        while pending:
+            piece, step = pending.pop()
+            if step == len(lengths):
+                continue
+            shape = (1, lengths[step]) if across else (lengths[step], 1)
+            pieces = cv2.morphologyEx(piece, cv2.MORPH_OPEN, np.ones(shape, np.uint8))
+            count, labels, stats, _ = cv2.connectedComponentsWithStats(pieces)
+            for index in range(1, count):
+                x, y, w, h, area = (int(v) for v in stats[index])
+                length, span = (w, h) if across else (h, w)
+                window = np.s_[y : y + h, x : x + w]
+                inside = labels[window] == index
+                thickness = area / length
+                # A slanted photo makes a thin wall cover a wide box, but not a wide area
+                if thickness > _THICKEST * thickest or span > length:
+                    own = np.zeros_like(solid)
+                    own[window][inside] = 255
+                    pending.append((own, step + 1))
+                    continue
+                if (near[window][inside] > 0).mean() < _MIN_BESIDE_ROOM:
+                    continue
+                # A single line is a tread, a closet or what is left of a dimension
+                if thickness < _THINNEST * thickest:
+                    continue
+                # Its ends may be thicker where another wall meets it: the middle counts
+                half = max(thickness, 1.0) / 2
+                if across:
+                    middle = float(np.median(np.nonzero(inside)[0])) + y
+                    bars.append((x, round(middle - half), x + w, round(middle + half)))
+                else:
+                    middle = float(np.median(np.nonzero(inside)[1])) + x
+                    bars.append((round(middle - half), y, round(middle + half), y + h))
+    return bars
 
 
 def _find_outside(free: Image, distance: Image, radius: float) -> Image:
@@ -188,6 +259,22 @@ def _open_fraction(mask: Image, outside: Image) -> float:
     return float((outline & outside).sum() / max(1, outline.sum()))
 
 
+def _without_doorways(mask: Image, door: int) -> Image:
+    """The room without the half of each door gap it grew into."""
+    # Furniture leaves holes that would break the room apart
+    outline, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    mask = cv2.drawContours(np.zeros_like(mask), outline, -1, 1, cv2.FILLED)
+    trimmed = cv2.morphologyEx(mask, cv2.MORPH_OPEN, _box(door))
+    # Only pieces as small as half a door gap are taken away: a larger one is a part of the
+    # room behind a sofa, or a corridor as narrow as a door
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(cv2.subtract(mask, trimmed))
+    largest = _DOOR_GAP_DEPTH * door * door
+    for index in range(1, count):
+        if stats[index, cv2.CC_STAT_AREA] > largest:
+            trimmed[labels == index] = 1
+    return cast("Image", trimmed)
+
+
 def _polygon(mask: Image, tolerance: float, margin: float) -> Polygon | None:
     contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     if not contours:
@@ -203,10 +290,21 @@ def _polygon(mask: Image, tolerance: float, margin: float) -> Polygon | None:
 
 
 @dataclass(frozen=True)
+class WallBar:
+    """A straight piece of wall with its thickness, in pixels of the picture."""
+
+    left: float
+    top: float
+    right: float
+    bottom: float
+
+
+@dataclass(frozen=True)
 class FoundRooms:
     polygons: list[Polygon]
-    # Whether another sheet confirmed the walls
-    confirmed: bool
+    walls: list[WallBar]
+    # Where they are on the other sheet, when it confirmed the walls
+    placement: Placement | None = None
 
 
 def find_rooms(
@@ -255,12 +353,22 @@ def find_rooms(
         return _straight_lines(ink, px(_MIN_LINE_M), px(_LINE_GAP_M))
 
     lines = read_lines(image, 0)
-    confirmed = None
+    placement = None
     if other is not None:
-        confirmed = _confirmed_lines(lines, read_lines(other, px(_ALIGN_M)), px(_MIN_LINE_M))
-        lines = lines if confirmed is None else confirmed
+        extra = px(_ALIGN_M)
+        shared = _confirmed_lines(lines, read_lines(other, extra), px(_MIN_LINE_M))
+        if shared:
+            lines, at = shared
+            around = round(extra / factor)
+            placement = Placement(
+                at.stretch_x,
+                at.stretch_y,
+                at.shift_x / factor + left - around - at.stretch_x * left,
+                at.shift_y / factor + top - around - at.stretch_y * top,
+            )
     lines = cv2.copyMakeBorder(lines, margin, margin, margin, margin, cv2.BORDER_CONSTANT, value=0)
     lines = _drop_small_groups(lines, _MIN_WALL_EXTENT_M / unit)
+    drawn = lines.copy()
     for ends in dividers:
         start, end = (
             (round((x - left) * factor) + margin, round((y - top) * factor) + margin)
@@ -298,6 +406,7 @@ def find_rooms(
         filled = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, _box(px(_NOTCH_M)))
         others = (own > 0) & (own != room.index)
         filled[(lines[window] > 0) | others | (outside[window] > 0)] = 0
+        filled = _without_doorways(filled, px(_DOOR_M))
         # The camera thickens the lines: a wall face is at the middle of its line
         polygon = _polygon(filled, _SIMPLIFY_M / unit, factor)
         if polygon is None or polygon.area * unit**2 < _MIN_ROOM_M2:
@@ -311,4 +420,20 @@ def find_rooms(
                 ]
             )
         )
-    return FoundRooms(rooms, confirmed is not None)
+    bars = _wall_bars(
+        drawn,
+        (labels > 0).astype(np.uint8),
+        px(_WALL_M),
+        [px(length) for length in _WALL_LENGTHS_M],
+        px(_WALL_M),
+    )
+    pieces = [
+        WallBar(
+            (a - margin) / factor + left,
+            (b - margin) / factor + top,
+            (c - margin) / factor + left,
+            (d - margin) / factor + top,
+        )
+        for a, b, c, d in bars
+    ]
+    return FoundRooms(rooms, pieces, placement)

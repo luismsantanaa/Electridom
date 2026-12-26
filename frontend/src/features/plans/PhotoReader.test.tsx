@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PhotoSettings } from '@shared/types/plan.types';
 import PhotoReader from './PhotoReader';
 
-const EMPTY: PhotoSettings = { quarter_turns: 0, reference: null, areas: [], dividers: [] };
+const EMPTY: PhotoSettings = { quarter_turns: 0, reference: null, areas: [], dividers: [], dimensions: [], read_dimensions: false };
 
 function setup(settings = EMPTY, extra: Partial<ComponentProps<typeof PhotoReader>> = {}) {
   const onRead = vi.fn().mockResolvedValue(undefined);
@@ -53,6 +53,8 @@ describe('PhotoReader', () => {
       reference: { start: { x: 100, y: 200 }, end: { x: 300, y: 200 }, meters: 5.74 },
       areas: [{ left: 50, top: 50, right: 400, bottom: 450 }],
       dividers: [],
+      dimensions: [],
+      read_dimensions: false,
     });
   });
 
@@ -89,6 +91,54 @@ describe('PhotoReader', () => {
     expect(shown()).toBe('blob:x');
     await user.click(screen.getByRole('button', { name: 'Lámina de medidas' }));
     expect(shown()).toBe('blob:second');
+  });
+
+  const NUMBERS = {
+    status: 'not_asked',
+    digit_height_px: 8,
+    readable: true,
+    numbers: [
+      { axis: 'horizontal' as const, x: 200, y: 100, value_m: 9.4, source: 'ai' as const, status: 'doubtful' as const },
+      { axis: 'vertical' as const, x: 600, y: 300, value_m: null, source: null, status: 'unread' as const },
+    ],
+  };
+  const AREAS = [{ left: 0, top: 0, right: 900, bottom: 400 }];
+
+  it('types the value of a number touched on the plan', async () => {
+    const { onRead, click, user } = setup(
+      { ...EMPTY, areas: AREAS, reference: { start: { x: 0, y: 0 }, end: { x: 9, y: 0 }, meters: 1 } },
+      { dimensions: NUMBERS },
+    );
+    await user.click(screen.getByRole('button', { name: 'Cotas' }));
+    click(604, 297);
+    const [own] = screen.getAllByLabelText('Valor de la cota en metros');
+    await user.type(own, '3,05{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Leer espacios' }));
+
+    expect(onRead.mock.calls[0][0].dimensions).toEqual([
+      { axis: 'vertical', x: 600, y: 300, value_m: 3.05 },
+    ]);
+    expect(onRead.mock.calls[0][0].read_dimensions).toBe(false);
+  });
+
+  it('sends the numbers only after the user accepts', async () => {
+    const { onRead, user } = setup({ ...EMPTY, areas: AREAS }, { dimensions: NUMBERS });
+    await user.click(screen.getByRole('button', { name: 'Cotas' }));
+    await user.click(screen.getByRole('button', { name: 'Leer cotas con IA' }));
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(onRead).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Leer cotas con IA' }));
+    await user.click(screen.getByRole('button', { name: 'Enviar y leer' }));
+    expect(onRead.mock.calls[0][0].read_dimensions).toBe(true);
+  });
+
+  it('asks for a better photo when the numbers are too small', async () => {
+    const small = { ...NUMBERS, readable: false, digit_height_px: 4.7 };
+    const { user } = setup({ ...EMPTY, areas: AREAS }, { dimensions: small });
+    await user.click(screen.getByRole('button', { name: 'Cotas' }));
+    expect(screen.getByRole('button', { name: 'Leer cotas con IA' })).toBeDisabled();
+    expect(screen.getByText(/miden 4.7 píxeles/)).toBeInTheDocument();
   });
 
   it('removes a mark', async () => {

@@ -23,6 +23,7 @@ from app.services.pdf.ocr_engine import OcrEngine
 from app.services.photo.correction import CorrectedPhoto, correct
 from app.services.photo.labels import find_sheet_kind
 from app.services.photo.reading import (
+    DimensionSheet,
     PictureFrame,
     ReviewedSpace,
     keep_reviewed,
@@ -95,6 +96,16 @@ def _read_sheets(
     return photo, other, {"sheet_kind": kind, "second_sheet": second.model_dump()}
 
 
+def _dimension_sheet(
+    photo: CorrectedPhoto, other: CorrectedPhoto | None, sheets: dict[str, Any]
+) -> DimensionSheet:
+    """The sheet where the dimensions are written."""
+    second = (sheets.get("second_sheet") or {}).get("kind") == "dimensions"
+    if other is not None and second:
+        return DimensionSheet(other.image, is_second=True)
+    return DimensionSheet(photo.image, is_second=False)
+
+
 def _process_image(
     orchestrator: ProcessingOrchestrator, plan: Plan, path: Path
 ) -> dict[str, Any]:
@@ -119,14 +130,24 @@ def _process_image(
         )
 
     result: dict[str, Any]
-    if settings.is_complete:
-        result = read_photo(photo, settings, ocr, other.image if other else None)
+    read: dict[str, Any] = {}
+    if settings.is_marked:
+        read = read_photo(
+            photo,
+            settings,
+            ocr,
+            other.image if other else None,
+            _dimension_sheet(photo, other, sheets),
+        )
+    if read.get("scale"):
+        result = read
         frame = PictureFrame(result["scale"], settings.quarter_turns, width, height)
         old = _previous_frame(before)
         if old:
             keep_reviewed(result["spaces"], frame, _reviewed_spaces(plan), old)
         result["metadata"] = {
             "meters_per_pixel": frame.scale,
+            "scale_source": result["scale_source"],
             "sheets_match": result["confirmed"] if other else None,
         }
     elif photo.is_photo or stored or other:
@@ -141,7 +162,12 @@ def _process_image(
         is_photo=photo.is_photo,
         quarter_turns=settings.quarter_turns,
     )
-    result["kept"] = {"photo": settings.model_dump(), **sheets}
+    result["kept"] = {
+        "photo": settings.model_dump(),
+        **sheets,
+        "dimensions": read.get("dimensions"),
+        "building": read.get("building"),
+    }
     return result
 
 

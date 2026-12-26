@@ -52,6 +52,15 @@ class PhotoSheet(BaseModel):
     kind: Literal["spaces", "dimensions", "other"] | None = None
 
 
+class PhotoDimension(BaseModel):
+    """Value the user typed for a number written on the picture. It always wins."""
+
+    axis: Literal["horizontal", "vertical"]
+    x: float
+    y: float
+    value_m: float = Field(gt=0.04, le=200)
+
+
 class PhotoSettings(BaseModel):
     """Help of the user to read a picture. The floors are the areas, in order."""
 
@@ -59,6 +68,9 @@ class PhotoSettings(BaseModel):
     reference: PhotoReference | None = None
     areas: list[PhotoArea] = Field(default_factory=list, max_length=10)
     dividers: list[PhotoLine] = Field(default_factory=list, max_length=200)
+    dimensions: list[PhotoDimension] = Field(default_factory=list, max_length=500)
+    # Pictures of the numbers may be sent to an external service only if the user says so
+    read_dimensions: bool = False
 
     def resized(self, factor_x: float, factor_y: float) -> Self:
         """The same marks on a picture of another size."""
@@ -82,6 +94,10 @@ class PhotoSettings(BaseModel):
                     )
                     for a in self.areas
                 ],
+                "dimensions": [
+                    d.model_copy(update={"x": d.x * factor_x, "y": d.y * factor_y})
+                    for d in self.dimensions
+                ],
                 "dividers": [
                     PhotoLine(start=move(line.start), end=move(line.end)) for line in self.dividers
                 ],
@@ -89,5 +105,6 @@ class PhotoSettings(BaseModel):
         )
 
     @property
-    def is_complete(self) -> bool:
-        return self.reference is not None and bool(self.areas)
+    def is_marked(self) -> bool:
+        """The floors are known. The scale may come from the dimensions."""
+        return bool(self.areas)

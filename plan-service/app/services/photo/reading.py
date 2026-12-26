@@ -17,12 +17,33 @@ from app.schemas.photo import PhotoSettings
 from app.schemas.space import Point
 from app.services.pdf.ocr_engine import OcrEngine
 from app.services.photo.correction import CorrectedPhoto, Image
+from app.services.photo.dimension_reading import MIN_DIGIT_PX, read_numbers
+from app.services.photo.dimensions import (
+    CheckedDimension,
+    MarkFinder,
+    Ruler,
+    Scale,
+    WrittenNumber,
+    check_dimensions,
+    digit_height,
+    find_numbers,
+    find_scale,
+    fit_ruler,
+)
 from app.services.photo.labels import RoomLabel, read_labels
-from app.services.photo.rooms import find_rooms, meters_per_pixel
+from app.services.photo.model_3d import read_building
+from app.services.photo.rooms import Area, Placement, WallBar, find_rooms, meters_per_pixel
 
 # The walls are read from the picture and not from a dimension: a few centimeters off.
 # Better when another sheet shows the same walls.
 _MEASURE_CONFIDENCE = {False: 0.7, True: 0.8}
+_WRITTEN_CONFIDENCE = 0.97
+# A side is the one a dimension measures when both ends are this close.
+_SAME_WALL_M = 0.09
+# Dimensions are written up to this far from their floor, as a part of the sheet width.
+_AROUND = 0.062
+_SAME_NUMBER = 0.007
+_MAX_SCALE_GAP = 0.08
 _NAME_CONFIDENCE = {"text_match": 0.95, "text_match_fuzzy": 0.75, "fallback": 0.3}
 # Labels may touch the wall next to them.
 _LABEL_REACH_M = 0.3
@@ -34,12 +55,12 @@ def _pair(point: Point) -> tuple[float, float]:
     return point.x, point.y
 
 
-def _clear_sides(polygon: Polygon) -> tuple[float, float]:
-    """Usual width and height, so the gap of a door does not count."""
+def _clear_sides(polygon: Polygon) -> tuple[tuple[float, float], tuple[float, float]]:
+    """Usual ends of the room across and down, so the gap of a door does not count."""
     min_x, min_y, max_x, max_y = polygon.bounds
-    sides: list[float] = []
+    sides: list[tuple[float, float]] = []
     for across in (True, False):
-        chords = []
+        chords: list[tuple[float, float]] = []
         for step in range(1, _CHORDS + 1):
             part = step / (_CHORDS + 1)
             if across:
@@ -48,8 +69,12 @@ def _clear_sides(polygon: Polygon) -> tuple[float, float]:
             else:
                 x = min_x + part * (max_x - min_x)
                 line = LineString([(x, min_y - 1), (x, max_y + 1)])
-            chords.append(polygon.intersection(line).length)
-        sides.append(statistics.median(chords))
+            cut = polygon.intersection(line)
+            if not cut.is_empty:
+                bounds = cut.bounds
+                chords.append((bounds[0], bounds[2]) if across else (bounds[1], bounds[3]))
+        chords.sort(key=lambda ends: ends[1] - ends[0])
+        sides.append(chords[len(chords) // 2])
     return sides[0], sides[1]
 
 
@@ -79,40 +104,182 @@ def _number_repeated(spaces: list[dict[str, Any]]) -> None:
             space["name"] = f"{name} {seen[name]}"
 
 
+@dataclass(frozen=True)
+class DimensionSheet:
+    """Picture with the written dimensions, with all its detail."""
+
+    image: Image
+    is_second: bool
+
+
+def _clip(value: float, size: int) -> int:
+    return min(size, max(0, round(value)))
+
+
+def _read_dimensions(
+    sheet: DimensionSheet, areas: Sequence[Area], size: tuple[int, int], settings: PhotoSettings
+) -> tuple[list[WrittenNumber], list[float | None], list[bool], dict[str, Any]]:
+    """Numbers in pixels of the main picture, their values and which ones the user typed."""
+    height, width = size
+    to_x, to_y = sheet.image.shape[1] / width, sheet.image.shape[0] / height
+    own_areas = [(a * to_x, b * to_y, c * to_x, d * to_y) for a, b, c, d in areas]
+    numbers = find_numbers(sheet.image, own_areas, _AROUND * sheet.image.shape[1])
+    values: list[float | None] = [None] * len(numbers)
+    report: dict[str, Any] = {"status": "not_asked"}
+    if settings.read_dimensions:
+        values, report = read_numbers(sheet.image, numbers)
+    report["digit_height_px"] = round(digit_height(numbers), 1)
+    report["readable"] = digit_height(numbers) >= MIN_DIGIT_PX
+    placed = [replace(n, x=n.x / to_x, y=n.y / to_y) for n in numbers]
+    typed = [False] * len(numbers)
+    reach = _SAME_NUMBER * width
+    for own in settings.dimensions:
+        distance, index = min(
+            (
+                (abs(n.x - own.x) + abs(n.y - own.y), i)
+                for i, n in enumerate(placed)
+                if n.axis == own.axis
+            ),
+            default=(reach + 1, -1),
+        )
+        if distance > reach:
+            # The user knows of a number that was not found
+            placed.append(WrittenNumber(own.axis, own.x, own.y, 0.0))
+            values.append(None)
+            typed.append(False)
+            index = len(placed) - 1
+        values[index], typed[index] = own.value_m, True
+    return placed, values, typed, report
+
+
+def _closest_area(number: WrittenNumber, areas: Sequence[Area]) -> int:
+    def distance(area: Area) -> float:
+        dx = max(area[0] - number.x, 0.0, number.x - area[2])
+        dy = max(area[1] - number.y, 0.0, number.y - area[3])
+        return dx + dy
+
+    return min(range(len(areas)), key=lambda i: distance(areas[i]))
+
+
+@dataclass(frozen=True)
+class _Floor:
+    """Dimensions of a floor, already fitted to its walls."""
+
+    across: Ruler
+    down: Ruler
+    checked: list[CheckedDimension]
+
+    def side(self, start: float, end: float, along_x: bool) -> tuple[float, bool]:
+        """Real length between two walls, and whether a dimension measures just that."""
+        ruler = self.across if along_x else self.down
+        axis = "horizontal" if along_x else "vertical"
+        near = _SAME_WALL_M / ruler.scale
+        written = any(
+            c.ends
+            and c.number.axis == axis
+            and abs(c.ends[0] - start) <= near
+            and abs(c.ends[1] - end) <= near
+            for c in self.checked
+        )
+        return ruler.measure(end) - ruler.measure(start), written
+
+
 def read_photo(
     photo: CorrectedPhoto,
     settings: PhotoSettings,
     ocr: OcrEngine,
     other: Image | None = None,
+    dimensions: DimensionSheet | None = None,
 ) -> dict[str, Any]:
     """Return the spaces in meters, from the top-left corner of the picture.
 
-    ``other`` is another sheet of the same floors, used to confirm the walls.
+    ``other`` is another sheet of the same floors, used to confirm the walls. The scale comes
+    from the dimensions when enough of them agree, and from the mark of the user otherwise.
     """
-    if settings.reference is None:
-        raise ValueError("The scale of the picture is not known")
-    reference = settings.reference
-    scale = meters_per_pixel(_pair(reference.start), _pair(reference.end), reference.meters)
-    dividers = [(_pair(line.start), _pair(line.end)) for line in settings.dividers]
+    height, width = photo.image.shape[:2]
     if other is not None:
-        height, width = photo.image.shape[:2]
         other = cv2.resize(other, (width, height), interpolation=cv2.INTER_CUBIC)
+    areas: list[Area] = [(a.left, a.top, a.right, a.bottom) for a in settings.areas]
 
+    numbers: list[WrittenNumber] = []
+    values: list[float | None] = []
+    typed: list[bool] = []
+    report: dict[str, Any] | None = None
+    finder: MarkFinder | None = None
+    if dimensions is not None:
+        numbers, values, typed, report = _read_dimensions(
+            dimensions, areas, (height, width), settings
+        )
+        second = dimensions.is_second and other is not None
+        finder = MarkFinder(other if second and other is not None else photo.image)
+    known = [
+        (index, number, value)
+        for index, (number, value) in enumerate(zip(numbers, values, strict=True))
+        if value is not None
+    ]
+
+    marked: float | None = None
+    if settings.reference:
+        line = settings.reference
+        marked = meters_per_pixel(_pair(line.start), _pair(line.end), line.meters)
+    found = find_scale([(n, v) for _, n, v in known], finder) if finder and known else None
+    both = found or (Scale(marked, marked) if marked else None)
+    scale_source = "dimensions" if found else "reference"
+    if found and marked and abs(found.usual / marked - 1) > _MAX_SCALE_GAP:
+        # They cannot both be right, and the user can see what was marked
+        both, scale_source = Scale(marked, marked), "reference"
+
+    listed: list[dict[str, Any]] = [
+        {
+            "axis": number.axis,
+            "x": round(number.x, 1),
+            "y": round(number.y, 1),
+            "value_m": value,
+            "source": ("user" if own else "ai") if value is not None else None,
+            "status": "unread" if value is None else "doubtful",
+        }
+        for number, value, own in zip(numbers, values, typed, strict=True)
+    ]
+    if report is not None:
+        report["numbers"] = listed
+    if both is None:
+        return {"spaces": [], "scale": None, "confirmed": None, "dimensions": report}
+
+    scale = both.usual
+    floors: list[_Floor] = []
+    for level in range(len(areas)):
+        own_known = [(i, n, v) for i, n, v in known if _closest_area(n, areas) == level]
+        checked = (
+            check_dimensions([(n, v) for _, n, v in own_known], both, finder) if finder else []
+        )
+        across, checked = fit_ruler(checked, "horizontal", both.horizontal)
+        down, checked = fit_ruler(checked, "vertical", both.vertical)
+        floors.append(_Floor(across, down, checked))
+        for (index, _, _), result in zip(own_known, checked, strict=True):
+            if result.ends:
+                listed[index].update(status="checked", start=result.ends[0], end=result.ends[1])
+
+    dividers = [(_pair(d.start), _pair(d.end)) for d in settings.dividers]
     spaces: list[dict[str, Any]] = []
+    buildings: list[tuple[Area, list[WallBar]]] = []
     unnamed = 0
     confirmed: list[bool] = []
-    for level, marked in enumerate(settings.areas, start=1):
-        area = (marked.left, marked.top, marked.right, marked.bottom)
-        found = find_rooms(photo.image, scale, area, dividers, other)
-        confirmed.append(found.confirmed)
-        left, top = max(0, round(marked.left)), max(0, round(marked.top))
-        crop = photo.image[top : round(marked.bottom), left : round(marked.right)]
+    for level, area in enumerate(areas, start=1):
+        rooms = find_rooms(photo.image, scale, area, dividers, other)
+        confirmed.append(rooms.placement is not None)
+        buildings.append((area, rooms.walls))
+        # The dimensions are measured on their own sheet
+        moved = rooms.placement if dimensions is not None and dimensions.is_second else None
+        place = moved or Placement()
+        left, top = _clip(area[0], width), _clip(area[1], height)
+        crop = photo.image[top : _clip(area[3], height), left : _clip(area[2], width)]
         labels = [
             replace(label, x=label.x + left, y=label.y + top)
             for label in read_labels(crop, scale, ocr)
         ]
-        names = _name_rooms(found.polygons, labels, _LABEL_REACH_M / scale)
-        for room, own in zip(found.polygons, names, strict=True):
+        names = _name_rooms(rooms.polygons, labels, _LABEL_REACH_M / scale)
+        floor = floors[level - 1]
+        for room, own in zip(rooms.polygons, names, strict=True):
             # The size of a room does not tell its use: without a label it has no name
             if own:
                 name, space_type = " / ".join(x.name for x in own[:3]), own[0].space_type
@@ -120,13 +287,24 @@ def read_photo(
             else:
                 unnamed += 1
                 name, space_type, method = f"Espacio {unnamed}", "otro", "fallback"
-            wide, long = _clear_sides(room)
+            (x1, x2), (y1, y2) = _clear_sides(room)
+            wide, wide_written = floor.side(place.x(x1), place.x(x2), along_x=True)
+            long, long_written = floor.side(place.y(y1), place.y(y2), along_x=False)
+            real = Polygon(
+                [
+                    (floor.across.measure(place.x(x)), floor.down.measure(place.y(y)))
+                    for x, y in room.exterior.coords
+                ]
+            ).buffer(0)
+            from_picture = _MEASURE_CONFIDENCE[rooms.placement is not None]
+            sides = (wide_written, long_written)
             spaces.append(
                 {
                     "name": name,
                     "space_type": space_type,
-                    "area_m2": round(room.area * scale**2, 4),
-                    "perimeter_m": round(room.length * scale, 4),
+                    "area_m2": round(real.area, 4),
+                    "perimeter_m": round(real.length, 4),
+                    # On the picture: only the sizes above follow the written dimensions
                     "vertices": [
                         {"x": round(x * scale, 6), "y": round(y * scale, 6)}
                         for x, y in list(room.exterior.coords)[:-1]
@@ -134,21 +312,30 @@ def read_photo(
                     "confidence": _NAME_CONFIDENCE[method],
                     "classification_method": method,
                     "measurements": {
-                        "width_m": round(wide * scale, 4),
-                        "length_m": round(long * scale, 4),
-                        "width_source": "geometry",
-                        "length_source": "geometry",
-                        "confidence": _MEASURE_CONFIDENCE[found.confirmed],
+                        "width_m": round(wide, 4),
+                        "length_m": round(long, 4),
+                        "width_source": "dimension" if wide_written else "geometry",
+                        "length_source": "dimension" if long_written else "geometry",
+                        "confidence": statistics.mean(
+                            _WRITTEN_CONFIDENCE if side else from_picture for side in sides
+                        ),
                     },
                     "location": {
                         "level": level,
-                        "origin_x": round(marked.left * scale, 6),
-                        "origin_y": round(marked.top * scale, 6),
+                        "origin_x": round(area[0] * scale, 6),
+                        "origin_y": round(area[1] * scale, 6),
                     },
                 },
             )
     _number_repeated(spaces)
-    return {"spaces": spaces, "scale": scale, "confirmed": bool(confirmed) and all(confirmed)}
+    return {
+        "spaces": spaces,
+        "scale": scale,
+        "scale_source": scale_source,
+        "confirmed": bool(confirmed) and all(confirmed),
+        "dimensions": report,
+        "building": read_building(buildings, scale),
+    }
 
 
 @dataclass(frozen=True)

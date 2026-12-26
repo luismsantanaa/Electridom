@@ -132,7 +132,7 @@ function buildLevel(level: Model3DLevel, model: Model3D, disposables: Array<{ di
   for (const wall of level.walls) {
     const length = Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1);
     if (length < 0.05) continue;
-    const geometry = new THREE.BoxGeometry(length, height, wallThickness);
+    const geometry = new THREE.BoxGeometry(length, height, wall.thickness ?? wallThickness);
     geometry.applyMatrix4(wallMatrix(wall.x1, wall.y1, wall.x2, wall.y2, elev + height / 2));
     wallGeometries.push(geometry);
   }
