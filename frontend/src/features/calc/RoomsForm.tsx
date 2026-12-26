@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { Loader2, Plus, Trash2 } from 'lucide-react';
+import RoomsExcel from './RoomsExcel';
 import { useRoomsCalc } from './useCalculations';
 import type { Surface, Consumption, RoomsResponse, RoomsRequest } from '@shared/types/calc.types';
 import { CONSUMPTION_TYPES } from '@shared/utils/demand-categories';
 import type { RoomPlace } from '@shared/utils/circuit-length';
 import type { PlanRooms } from '@shared/utils/plan-rooms';
+import type { RoomsData } from '@shared/utils/rooms-excel';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -87,6 +89,15 @@ export default function RoomsForm({
   const updateConsumption = (i: number, field: keyof Consumption, value: string | number) =>
     setConsumptions(consumptions.map((c, idx) => (idx === i ? { ...c, [field]: value } : c)));
 
+  const loadExcel = (data: RoomsData) => {
+    // A room that keeps its name keeps its place on the plan
+    const known = new Map(surfaces.map((s) => [s.name.trim(), s.place]));
+    setSurfaces(
+      data.surfaces.map((s) => ({ ...s, place: known.get(s.name) ?? places[s.name] })),
+    );
+    setConsumptions(data.consumptions.length ? data.consumptions : [emptyConsumption]);
+  };
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     const rooms = surfaces
@@ -113,6 +124,16 @@ export default function RoomsForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      <RoomsExcel
+        current={{
+          surfaces: surfaces
+            .filter((s) => s.name.trim())
+            .map((s) => ({ name: s.name.trim(), area_m2: s.area_m2, level: levelOf(s) })),
+          consumptions: consumptions.filter((c) => c.name.trim()),
+        }}
+        onLoad={loadExcel}
+      />
+
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Configuración del Sistema</CardTitle>
@@ -255,7 +276,8 @@ export default function RoomsForm({
               />
               <Select
                 value={roomNames.includes(c.environment) ? c.environment : ''}
-                onValueChange={(v) => updateConsumption(i, 'environment', v)}
+                // The list reports an empty value when its rooms change with the selection
+                onValueChange={(v) => v && updateConsumption(i, 'environment', v)}
               >
                 <SelectTrigger
                   className="w-full flex-1"
