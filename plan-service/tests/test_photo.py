@@ -289,7 +289,7 @@ def test_task_waits_for_the_marks_and_then_reads(mock_factory, mock_storage):
     mock_factory.return_value = session
     mock_storage.download_file.return_value = _photo(_sheet())
 
-    with patch("app.services.ai.vision_classifier.analyze_with_vision") as vision:
+    with patch("app.services.photo.dimension_reading.VisionClient") as vision:
         assert process_pdf_task(str(plan.id))["spaces_detected"] == 0
         vision.assert_not_called()  # a photo without marks is not sent anywhere
     assert plan.processing_result["metadata"]["is_photo"] is True
@@ -413,3 +413,13 @@ def test_second_sheet_image_has_the_size_of_the_first(client, override_deps, moc
     mock_storage.download_file.return_value = _photo(_dimensioned())
     response = client.get(f"/api/plans/{plan.id}/sheet/image")
     assert decode(response.content).shape[:2] == (480, 640)
+
+
+def test_result_completes_the_marks_of_older_plans(client, override_deps, mock_db):
+    plan = make_plan(file_type="jpeg", status="completed")
+    plan.processing_result = {"photo": {"quarter_turns": 3, "areas": []}}
+    mock_db.execute.return_value = scalar_result(plan)
+    photo = client.get(f"/api/plans/{plan.id}/result").json()["photo"]
+    assert photo["quarter_turns"] == 3
+    assert photo["dimensions"] == []
+    assert photo["read_dimensions"] is False

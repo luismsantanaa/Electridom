@@ -20,7 +20,7 @@ def restarted_result(plan: Plan, task_id: str) -> dict[str, Any]:
     previous = plan.processing_result or {}
     if "photo" not in previous:
         return {"celery_task_id": task_id}
-    kept = ("photo", "metadata", "sheet_kind", "second_sheet")
+    kept = ("photo", "metadata", "sheet_kind", "second_sheet", "dimensions", "building")
     return {"celery_task_id": task_id} | {key: previous[key] for key in kept if key in previous}
 
 

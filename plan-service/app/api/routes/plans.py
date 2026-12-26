@@ -299,15 +299,24 @@ async def get_plan_result(
                 else 0
             ),
         },
-        "photo": (plan.processing_result or {}).get("photo"),
+        "photo": _photo_settings(plan),
         "sheets": _describe_sheets(plan),
+        "dimensions": (plan.processing_result or {}).get("dimensions"),
+        "has_model_3d": bool((plan.processing_result or {}).get("building")),
         "metadata": {
             "is_photo": processing_meta.get("is_photo"),
+            "scale_source": processing_meta.get("scale_source"),
             "meters_per_pixel": processing_meta.get("meters_per_pixel"),
             "image_width_px": processing_meta.get("image_width_px"),
             "image_height_px": processing_meta.get("image_height_px"),
         },
     }
+
+
+def _photo_settings(plan: Plan) -> dict[str, Any] | None:
+    """Marks of the user. Plans saved before a mark existed get its default."""
+    stored = (plan.processing_result or {}).get("photo")
+    return PhotoSettings.model_validate(stored).model_dump() if stored else None
 
 
 def _describe_sheets(plan: Plan) -> dict[str, Any] | None:
