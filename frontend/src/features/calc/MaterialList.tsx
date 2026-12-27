@@ -1,9 +1,12 @@
+import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { dwellingApi } from '@shared/api/dwelling.api';
 import type { MaterialLine, Materials } from '@shared/types/dwelling.types';
 import { serverMessage } from '@shared/utils/download';
 import DataTable from '@shared/components/DataTable';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
 interface MaterialListProps {
@@ -26,6 +29,60 @@ const UNITS: Record<MaterialLine['unit'], [string, string]> = {
   tubo: ['tubo', 'tubos'],
 };
 
+interface PriceFieldProps {
+  line: MaterialLine;
+  saving: boolean;
+  onSave: (price: number | null) => void;
+}
+
+/** Saved with its button, with Enter or on leaving the field, and it says so. */
+function PriceField({ line, saving, onSave }: PriceFieldProps) {
+  const [text, setText] = useState(line.own === null ? '' : String(line.own));
+  const price = text.trim() === '' ? null : Number(text);
+  const changed = price !== line.own && (price === null || price >= 0);
+  const save = () => {
+    if (changed && !saving) onSave(price);
+  };
+  return (
+    <div className="flex items-center gap-2">
+      <Input
+        type="number"
+        min={0}
+        step="any"
+        className="h-8 w-28"
+        value={text}
+        aria-label={`Tu precio de ${line.name}`}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={save}
+        onKeyDown={(e) => e.key === 'Enter' && save()}
+      />
+      <span className="w-20">
+        {changed || saving ? (
+          <Button
+            type="button"
+            size="sm"
+            className="h-8"
+            disabled={saving}
+            aria-label={`Guardar el precio de ${line.name}`}
+            // Without this, leaving the field would save it before the click
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={save}
+          >
+            Guardar
+          </Button>
+        ) : (
+          line.own !== null && (
+            <span className="flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
+              <Check className="size-3.5" aria-hidden />
+              Guardado
+            </span>
+          )
+        )}
+      </span>
+    </div>
+  );
+}
+
 export default function MaterialList({ materials, onPrice }: MaterialListProps) {
   const { lines, assumptions, pricesReadOn, priceSources } = materials;
   const queryClient = useQueryClient();
@@ -34,18 +91,13 @@ export default function MaterialList({ materials, onPrice }: MaterialListProps) 
       dwellingApi.setMaterialPrice(code, price),
     onSuccess: (_, { code, price }) => {
       onPrice(code, price);
+      toast.success(price === null ? 'Se usará el precio de referencia' : 'Precio guardado');
       // The other versions use the same prices
       void queryClient.invalidateQueries({ queryKey: ['projects', 'version'] });
     },
     onError: async (error) =>
       toast.error(await serverMessage(error, 'No se pudo guardar el precio')),
   });
-
-  const commit = (line: MaterialLine, text: string) => {
-    const price = text.trim() === '' ? null : Number(text);
-    if (price === line.own || (price !== null && !(price >= 0))) return;
-    save.mutate({ code: line.code, price });
-  };
 
   const total = (list: MaterialLine[], end: 'low' | 'high') =>
     list.reduce((sum, l) => sum + (priceOf(l)?.[end] ?? 0) * l.quantity, 0);
@@ -68,8 +120,8 @@ export default function MaterialList({ materials, onPrice }: MaterialListProps) 
           </p>
         )}
         <p className="max-w-prose text-sm text-muted-foreground">
-          Si escribes tu precio, se usa en todos tus proyectos. Bórralo para volver al de
-          referencia.
+          Escribe tu precio y pulsa Guardar: queda en tu cuenta y se usa en todos tus proyectos.
+          Bórralo y guarda para volver al de referencia.
         </p>
       </div>
 
@@ -99,17 +151,12 @@ export default function MaterialList({ materials, onPrice }: MaterialListProps) 
                   line.reference
                     ? range(line.reference.low, line.reference.high, 2)
                     : 'Sin precio',
-                  <Input
+                  <PriceField
                     // A saved price starts the field again
                     key={line.own}
-                    type="number"
-                    min={0}
-                    step="any"
-                    className="h-8 w-28"
-                    defaultValue={line.own ?? ''}
-                    aria-label={`Tu precio de ${line.name}`}
-                    onBlur={(e) => commit(line, e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+                    line={line}
+                    saving={save.isPending && save.variables.code === line.code}
+                    onSave={(price) => save.mutate({ code: line.code, price })}
                   />,
                   price
                     ? range(price.low * line.quantity, price.high * line.quantity)

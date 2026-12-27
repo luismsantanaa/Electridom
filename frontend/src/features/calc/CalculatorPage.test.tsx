@@ -248,9 +248,12 @@ describe('CalculatorPage', () => {
     expect(screen.getByText(new RegExp(`Faltan ${missing} materiales`))).toBeInTheDocument();
 
     const price = within(rod()).getByRole('spinbutton');
-    await user.type(price, '1200{Enter}');
+    await user.type(price, '1200');
+    await user.click(within(rod()).getByRole('button', { name: /Guardar el precio/ }));
     await waitFor(() => expect(rod()).toHaveTextContent('2,400'));
+    expect(dwellingApi.setMaterialPrice).toHaveBeenCalledTimes(1);
     expect(dwellingApi.setMaterialPrice).toHaveBeenCalledWith('ground-rod', 1200);
+    expect(rod()).toHaveTextContent('Guardado');
     expect(screen.getByText(new RegExp(`Faltan ${missing - 1} materiales`))).toBeInTheDocument();
 
     // The other tabs do not lose it
