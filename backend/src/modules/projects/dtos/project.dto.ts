@@ -21,6 +21,7 @@ import type {
   DwellingInput,
   DwellingResult,
 } from '../../dwelling/engine/types';
+import type { AiProposal } from '../ai-proposal';
 import { ProjectStatus } from '../entities/project.entity';
 
 export class CreateVersionDto {
@@ -161,6 +162,7 @@ export interface VersionDetail extends VersionSummary {
   input: DwellingInput | null;
   result: DwellingResult | null;
   diagram: string | null;
+  aiProposal: AiProposal | null;
   /** What the previous engine saved. */
   previous: {
     surfaces: { environment: string; areaM2: number }[];

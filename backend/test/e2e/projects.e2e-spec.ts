@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
 import { DataSource } from 'typeorm';
 import { REFERENCE_DWELLINGS } from '../../src/modules/dwelling/engine/reference-dwellings';
+import { LlmGateway } from '../../src/modules/llm/llm.gateway';
 import { createTestApp, resetDatabase, signIn } from './utils/test-app';
 
 const { input } = REFERENCE_DWELLINGS[1];
@@ -205,5 +206,68 @@ describe('Projects', () => {
       .expect(200);
     expect(response.headers['content-disposition']).toContain('casa.pdf');
     expect(response.body.subarray(0, 5).toString()).toBe('%PDF-');
+  });
+
+  describe('AI proposal', () => {
+    const answer = (content: string) =>
+      jest.spyOn(app.get(LlmGateway), 'generate').mockResolvedValue({
+        content,
+        model: 'recorded',
+        provider: 'test',
+      });
+    const available = (value: boolean) =>
+      jest
+        .spyOn(app.get(LlmGateway), 'status')
+        .mockResolvedValue({ available: value, external: value });
+
+    afterEach(() => jest.restoreAllMocks());
+
+    it('is saved next to the calculation, which stays the same', async () => {
+      available(true);
+      const generate = answer(
+        '{"summary":"Listo","changes":[{"index":0,"circuit":"Aire","reason":"r"}]}',
+      );
+      const { projectId, latestVersion } = await create('Privado');
+      const path = `/${projectId}/versions/${latestVersion.versionId}`;
+      const before = (await call('get', path)).body.data;
+
+      const { body } = await call('post', `${path}/ai-proposal`).expect(200);
+      expect(body.data.changes[0]).toMatchObject({
+        equipment: 'Aire',
+        issues: [],
+      });
+      // Nothing that tells whose it is
+      const sent = JSON.stringify(generate.mock.calls[0][0]);
+      expect(sent).not.toMatch(/Privado|e2e/);
+
+      const after = (await call('get', path)).body.data;
+      expect(after.aiProposal.summary).toBe('Listo');
+      expect(after.result).toEqual(before.result);
+      expect(after.input).toEqual(before.input);
+      await call('post', `${path}/ai-proposal`, undefined, other).expect(404);
+    });
+
+    it('explains when there is no AI, a useless answer or no queries left', async () => {
+      const { projectId, latestVersion } = await create();
+      const ask = () =>
+        call(
+          'post',
+          `/${projectId}/versions/${latestVersion.versionId}/ai-proposal`,
+        );
+      available(false);
+      await ask().expect(503);
+
+      available(true);
+      answer('Lo siento');
+      await ask().expect(502);
+
+      await app
+        .get(DataSource)
+        .query(
+          `INSERT INTO audit_logs (action, "userId") SELECT 'AI_PROPOSAL', id FROM users, generate_series(1, 20)`,
+        );
+      const response = await ask().expect(429);
+      expect(JSON.stringify(response.body)).toContain('límite');
+    });
   });
 });

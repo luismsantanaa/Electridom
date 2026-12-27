@@ -1,4 +1,29 @@
-import type { DwellingInput, DwellingResult } from './dwelling.types';
+import type { DwellingInput, DwellingResult, Issue } from './dwelling.types';
+
+/** Changes the AI suggested, already checked by the engine. */
+export interface AiProposal {
+  createdAt: string;
+  model: string;
+  summary: string;
+  changes: {
+    /** Position in the equipment list of the version. */
+    index: number;
+    equipment: string;
+    room: string;
+    circuit: string;
+    reason: string;
+    issues: Issue[];
+    result: { name: string; breaker: number; va: number } | null;
+  }[];
+}
+
+export interface AiStatus {
+  available: boolean;
+  /** The data leaves this server. */
+  external: boolean;
+  left: number;
+  limit: number;
+}
 
 export interface VersionSummary {
   versionId: string;
@@ -32,6 +57,7 @@ export interface VersionDetail extends VersionSummary {
   input: DwellingInput | null;
   result: DwellingResult | null;
   diagram: string | null;
+  aiProposal: AiProposal | null;
   previous: {
     surfaces: { environment: string; areaM2: number }[];
     consumptions: { name: string; environment: string; watts: number }[];

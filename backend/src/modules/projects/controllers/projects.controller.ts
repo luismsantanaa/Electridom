@@ -22,6 +22,7 @@ import {
   ReportQueryDto,
   UpdateProjectDto,
 } from '../dtos/project.dto';
+import { AiProposalsService } from '../services/ai-proposals.service';
 import { ProjectsAppService } from '../services/projects-app.service';
 
 /** Un identificador que no es un UUID no corresponde a ningún registro. */
@@ -33,7 +34,10 @@ const uuidOr404 = new ParseUUIDPipe({
 @ApiBearerAuth()
 @Controller('v1/projects')
 export class ProjectsController {
-  constructor(private readonly projects: ProjectsAppService) {}
+  constructor(
+    private readonly projects: ProjectsAppService,
+    private readonly aiProposals: AiProposalsService,
+  ) {}
 
   @Post()
   @ApiOperation({
@@ -53,6 +57,14 @@ export class ProjectsController {
   @ApiOperation({ summary: 'Totales para el dashboard' })
   stats(@CurrentUser() user: User) {
     return this.projects.stats(user.id);
+  }
+
+  @Get('ai-status')
+  @ApiOperation({
+    summary: 'Si hay IA configurada y cuántas consultas quedan hoy',
+  })
+  aiStatus(@CurrentUser() user: User) {
+    return this.aiProposals.status(user.id);
   }
 
   @Get(':projectId')
@@ -104,6 +116,21 @@ export class ProjectsController {
     @Param('versionId', uuidOr404) versionId: string,
   ) {
     return this.projects.getVersion(user.id, projectId, versionId);
+  }
+
+  @Post(':projectId/versions/:versionId/ai-proposal')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Pedir a la IA cambios en los circuitos',
+    description:
+      'Envía equipos y circuitos, sin el nombre del proyecto ni del usuario. No cambia la versión',
+  })
+  askAi(
+    @CurrentUser() user: User,
+    @Param('projectId', uuidOr404) projectId: string,
+    @Param('versionId', uuidOr404) versionId: string,
+  ) {
+    return this.aiProposals.create(user.id, projectId, versionId);
   }
 
   @Get(':projectId/versions/:versionId/report')

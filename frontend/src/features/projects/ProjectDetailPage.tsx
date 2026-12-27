@@ -24,6 +24,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
+import AiProposal from './AiProposal';
 import { compareVersions, isComplete } from './compare';
 import { useProject, useUpdateProject, useVersion } from './useProjects';
 
@@ -313,6 +314,7 @@ export default function ProjectDetailPage() {
                       result={version.data.result}
                       diagram={version.data.diagram ?? ''}
                     />
+                    <AiProposal key={`ai-${version.data.versionId}`} version={version.data} />
                     <Comparison
                       key={`compare-${version.data.versionId}`}
                       version={version.data}

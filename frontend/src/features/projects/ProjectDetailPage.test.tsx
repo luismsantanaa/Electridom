@@ -10,7 +10,14 @@ import { compareVersions, isComplete } from './compare';
 import ProjectDetailPage from './ProjectDetailPage';
 
 vi.mock('@shared/api/projects.api', () => ({
-  projectsApi: { get: vi.fn(), getVersion: vi.fn(), update: vi.fn(), versionReport: vi.fn() },
+  projectsApi: {
+    get: vi.fn(),
+    getVersion: vi.fn(),
+    update: vi.fn(),
+    versionReport: vi.fn(),
+    aiStatus: vi.fn(),
+    askAi: vi.fn(),
+  },
 }));
 
 const summary = (versionNumber: number, extra: Partial<VersionSummary> = {}): VersionSummary => ({
@@ -31,6 +38,7 @@ const detail = (number: number, run: typeof gasHouse): VersionDetail => ({
   input: run.input,
   result: run.calculation.result,
   diagram: run.calculation.diagram,
+  aiProposal: null,
   previous: null,
 });
 
@@ -42,6 +50,7 @@ const old: VersionDetail = {
   input: null,
   result: null,
   diagram: null,
+  aiProposal: null,
   previous: {
     surfaces: [{ environment: 'Sala', areaM2: 20 }],
     consumptions: [{ name: 'TV', environment: 'Sala', watts: 120 }],
@@ -82,6 +91,8 @@ const open = (url = '/projects/p1') => {
 describe('ProjectDetailPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
+    vi.mocked(projectsApi.aiStatus).mockResolvedValue({ available: true, external: true, left: 9, limit: 10 });
     vi.mocked(projectsApi.get).mockResolvedValue(project);
     vi.mocked(projectsApi.getVersion).mockImplementation(async (_, id) => VERSIONS[id]);
   });
@@ -119,6 +130,42 @@ describe('ProjectDetailPage', () => {
     expect(screen.getByText(/motor anterior/)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Abrir en la Calculadora' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Reporte PDF' })).not.toBeInTheDocument();
+  });
+
+  it('lets the user take the ideas of the AI that keep the rules, one by one', async () => {
+    const change = { room: 'Cocina', reason: 'Más cómodo', issues: [] };
+    vi.mocked(projectsApi.askAi).mockResolvedValue({
+      createdAt: '',
+      model: 'recorded',
+      summary: 'Dos ideas',
+      changes: [
+        { ...change, index: 3, equipment: 'Lavaplatos', circuit: 'Fregadero', result: { name: 'Fregadero', breaker: 20, va: 1200 } },
+        {
+          ...change, index: 5, equipment: 'Microondas empotrado', circuit: 'Todo junto', result: null,
+          issues: [{ severity: 'error', code: 'X', message: 'Demasiada carga.' }],
+        },
+      ],
+    });
+    const user = open();
+    expect(await screen.findByText(/Se envían a OpenAI/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Pedir sugerencias' }));
+
+    expect(await screen.findByText('Fregadero, 20 A (1,200 VA)')).toBeInTheDocument();
+    expect(screen.getByText('Demasiada carga.')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /Microondas/ })).toBeDisabled();
+    await user.click(screen.getByRole('checkbox', { name: /Lavaplatos/ }));
+    await user.click(screen.getByRole('button', { name: 'Probar 1 en la Calculadora' }));
+
+    const draft = JSON.parse(localStorage.getItem('dwelling-draft')!);
+    expect(draft.input.equipment[3].circuit).toBe('Fregadero');
+    expect(draft.input.equipment[5].circuit).toBeUndefined();
+    expect(draft.project).toEqual({ id: 'p1', name: 'Casa', version: 3 });
+  });
+
+  it('says so when there is no AI', async () => {
+    vi.mocked(projectsApi.aiStatus).mockResolvedValue({ available: false, external: false, left: 0, limit: 10 });
+    open();
+    expect(await screen.findByText(/No hay un servicio de IA/)).toBeInTheDocument();
   });
 
   it('renames and archives', async () => {

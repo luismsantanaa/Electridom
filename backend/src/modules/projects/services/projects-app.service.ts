@@ -222,6 +222,7 @@ export class ProjectsAppService {
         input && result
           ? oneLineDiagram(project.name, input.service, result)
           : null,
+      aiProposal: version.aiProposal,
       previous: version.outputTotales
         ? {
             surfaces: version.inputSuperficies ?? [],

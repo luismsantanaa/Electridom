@@ -121,6 +121,16 @@ export class LlmGateway {
     }
   }
 
+  /** Whether there is a provider, and if the data leaves this server to reach it. */
+  async status(): Promise<{ available: boolean; external: boolean }> {
+    const available = await this.tryEnsureProvider();
+    return {
+      available,
+      // The gateway turns to OpenAI when the local model fails
+      external: available && (await this.openaiProvider.isAvailable()),
+    };
+  }
+
   async getAvailableProviders(): Promise<
     { name: string; available: boolean; models: string[] }[]
   > {

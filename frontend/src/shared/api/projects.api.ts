@@ -1,6 +1,8 @@
 import apiClient from './client';
 import type { ReportFormat } from './dwelling.api';
 import type {
+  AiProposal,
+  AiStatus,
   CreateProjectRequest,
   NewVersion,
   ProjectDetail,
@@ -47,6 +49,13 @@ export const projectsApi = {
 
   getVersion: async (projectId: string, versionId: string): Promise<VersionDetail> =>
     (await apiClient.get<VersionDetail>(`${BASE}/${projectId}/versions/${versionId}`)).data,
+
+  aiStatus: async (): Promise<AiStatus> =>
+    (await apiClient.get<AiStatus>(`${BASE}/ai-status`)).data,
+
+  askAi: async (projectId: string, versionId: string): Promise<AiProposal> =>
+    (await apiClient.post<AiProposal>(`${BASE}/${projectId}/versions/${versionId}/ai-proposal`))
+      .data,
 
   versionReport: async (
     projectId: string,

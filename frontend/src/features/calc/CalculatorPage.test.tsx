@@ -187,7 +187,7 @@ describe('CalculatorPage', () => {
     vi.mocked(projectsApi.getVersion).mockResolvedValue({
       versionId: 'v1', versionNumber: 3, createdAt: '', note: null, demandVA: 1, legacy: false,
       projectId: 'p1', projectName: 'Casa azul', planId: null, input: gasHouse.input,
-      result: gasHouse.calculation.result, diagram: '', previous: null,
+      result: gasHouse.calculation.result, diagram: '', aiProposal: null, previous: null,
     });
     vi.mocked(projectsApi.addVersion).mockResolvedValue({ projectName: 'Casa azul', versionNumber: 4 } as never);
     const user = open('/calculator?projectId=p1&versionId=v1');
