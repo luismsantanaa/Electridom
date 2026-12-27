@@ -46,14 +46,15 @@ export function loadsByCategory(environments: EnvironmentResult[]): CategoryLoad
 }
 
 /**
- * Splits each diversified load among the rooms it comes from, in proportion to
- * what each one uses, so a circuit never has to take a whole category at once.
+ * Splits each load among the rooms it comes from, in proportion to what each one
+ * uses, so a circuit never has to take a whole category at once. Branch circuits
+ * carry the whole load; the demand factor only applies to the feeder.
  */
 export function splitByRoom(
   loads: DiversifiedLoad[],
   environments: EnvironmentResult[],
 ): DiversifiedLoadInput[] {
-  return loads.flatMap(({ category, carga_diversificada_va, demand_factor }) => {
+  return loads.flatMap(({ category, carga_original_va }) => {
     const rooms = environments
       .map((e) => ({
         environment: e.name,
@@ -65,11 +66,13 @@ export function splitByRoom(
       .filter((room) => room.carga_va > 0);
     const total = rooms.reduce((sum, room) => sum + room.carga_va, 0);
 
-    if (total === 0) return [{ category, carga_diversificada_va, demand_factor }];
+    if (total === 0) {
+      return [{ category, carga_diversificada_va: carga_original_va, demand_factor: 1 }];
+    }
     return rooms.map((room) => ({
       category,
-      carga_diversificada_va: round((carga_diversificada_va * room.carga_va) / total),
-      demand_factor,
+      carga_diversificada_va: round((carga_original_va * room.carga_va) / total),
+      demand_factor: 1,
       environment: room.environment,
       level: room.level,
     }));

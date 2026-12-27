@@ -334,6 +334,65 @@ describe('DemandService', () => {
       expect(result.cargas_diversificadas[1].demand_factor).toBe(1.0);
     });
 
+    describe('con los tramos de NEC 220.45', () => {
+      const tier = (rangeMin: number, rangeMax: number, factor: number) => ({
+        ...mockDemandFactors[0],
+        rangeMin,
+        rangeMax,
+        factor,
+      });
+      const apply = async (loads: Record<string, number>) => {
+        const result = await service.apply({
+          cargas_por_categoria: Object.entries(loads).map(
+            ([category, carga_va]) => ({ category, carga_va }),
+          ),
+          totales: { carga_total_va: 0, voltage_v: 120, phases: 1 },
+        });
+        return result.cargas_diversificadas.map(
+          (c) => c.carga_diversificada_va,
+        );
+      };
+
+      beforeEach(() => {
+        mockDemandFactorRepository.find.mockResolvedValue([
+          mockDemandFactors[1],
+          tier(0, 3000, 1),
+          tier(3000, 120000, 0.35),
+          tier(120000, 99999999, 0.25),
+        ]);
+      });
+
+      it.each([
+        [2000, 2000],
+        [3000, 3000],
+        [3001, 3000.35],
+        [10500, 5625], // ejemplo clásico: 3000 + 7500 * 0.35
+        [130000, 46450], // 3000 + 117000 * 0.35 + 10000 * 0.25
+      ])('cobra cada parte de %d VA con su tramo', async (load, expected) => {
+        expect(await apply({ lighting_general: load })).toEqual([expected]);
+      });
+
+      it('suma las tomas a la iluminación antes de aplicar los tramos', async () => {
+        const [luces, neveras, tomas] = await apply({
+          lighting_general: 6000,
+          electrodomesticos: 1000,
+          tomas_generales: 4500,
+        });
+
+        expect(luces + tomas).toBeCloseTo(5625, 1);
+        expect(luces / tomas).toBeCloseTo(6000 / 4500, 3);
+        expect(neveras).toBe(850);
+      });
+
+      it('explica los tramos usados', async () => {
+        const result = await service.apply(baseRequest);
+
+        expect(result.cargas_diversificadas[0].rango_aplicado).toBe(
+          '0-3000 VA: 100%; 3000-120000 VA: 35%; 120000-99999999 VA: 25%',
+        );
+      });
+    });
+
     it('should handle database error gracefully', async () => {
       mockDemandFactorRepository.find.mockRejectedValue(
         new Error('Database connection failed'),

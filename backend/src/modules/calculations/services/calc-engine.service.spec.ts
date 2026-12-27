@@ -375,11 +375,30 @@ describe('CalcEngineService', () => {
 
       const [cocina] = result.environments;
       expect(cocina.cargas_por_categoria).toEqual([
-        { category: 'lighting_general', carga_va: 323 + 100 },
+        { category: 'lighting_general', carga_va: 323 },
         { category: 'electrodomesticos', carga_va: 200 },
         { category: 'climatizacion', carga_va: 100 },
       ]);
-      expect(cocina.carga_va).toBeCloseTo(723, 5);
+      expect(cocina.carga_va).toBeCloseTo(623, 5);
+    });
+
+    it('usa las luces de la lista cuando superan la iluminación por área', async () => {
+      const result = await service.calcByRoom({
+        surfaces: [{ name: 'Terraza', area_m2: 10 }],
+        consumptions: [
+          {
+            name: 'Reflectores',
+            environment: 'Terraza',
+            power_w: 450,
+            type: 'iluminacion',
+          },
+        ],
+      });
+
+      expect(result.environments[0].carga_va).toBe(500); // no 323 + 500
+      expect(result.environments[0].cargas_por_categoria).toEqual([
+        { category: 'lighting_general', carga_va: 500 },
+      ]);
     });
 
     it('debería manejar área mínima', async () => {

@@ -75,9 +75,9 @@ const demand: DemandResponse = {
   ],
   totales_diversificados: {
     carga_total_original_va: 1500,
-    carga_total_diversificada_va: 1500,
+    carga_total_diversificada_va: 1200,
     factor_diversificacion_efectivo: 1,
-    corriente_total_diversificada_a: 12.5,
+    corriente_total_diversificada_a: 10,
     ahorro_carga_va: 0,
     porcentaje_ahorro: 0,
     voltage_v: 120,
@@ -199,7 +199,7 @@ describe('CalculatorPage', () => {
       { category: 'lighting_general', carga_va: 646 },
       { category: 'electrodomesticos', carga_va: 1000.33 },
     ]);
-    // Each room keeps its share of the diversified load
+    // Branch circuits carry the whole load: demand factors are for the feeder
     expect(vi.mocked(calcApi.circuits).mock.calls[0][0].cargas_diversificadas).toEqual([
       {
         category: 'lighting_general',
@@ -215,14 +215,14 @@ describe('CalculatorPage', () => {
       },
       {
         category: 'electrodomesticos',
-        carga_diversificada_va: 850.28,
-        demand_factor: 0.85,
+        carga_diversificada_va: 1000.33,
+        demand_factor: 1,
         environment: 'Cocina',
       },
     ]);
     expect(vi.mocked(calcApi.feeder).mock.calls[0][0]).toMatchObject({
       circuitos_ramales: [{ id_circuito: 'C001', section_mm2: 3.31, length_m: 12.5 }],
-      system: { corriente_total_a: 12.5, carga_total_va: 1500 },
+      system: { corriente_total_a: 10, carga_total_va: 1200 },
     });
     expect(vi.mocked(calcApi.grounding).mock.calls[0][0]).toMatchObject({
       feeder: { section_mm2: 10, material: 'Cu', length_m: 30 },

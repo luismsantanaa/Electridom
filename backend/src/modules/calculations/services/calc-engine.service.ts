@@ -162,8 +162,13 @@ export class CalcEngineService {
       (await this.normParamService.getParamAsNumber('lighting_va_per_m2'));
 
     for (const environment of environments) {
-      // Calcular load base de iluminación
-      const cargaIluminacion = environment.area_m2 * lightingVaPerM2;
+      // La load por área ya cubre la iluminación general (NEC 220.41); las luces
+      // de la lista solo cuentan si la superan, para no sumarlas dos veces
+      const cargaPorArea = environment.area_m2 * lightingVaPerM2;
+      const cargaLuces = environment.consumptions
+        .filter((c) => c.type === 'iluminacion')
+        .reduce((total, c) => total + c.power_w / (c.fp || 0.9), 0);
+      const cargaIluminacion = Math.max(cargaPorArea, cargaLuces);
 
       // Calcular load de consumptions definidos
       environment.porCategoria = new Map([
@@ -176,6 +181,9 @@ export class CalcEngineService {
       for (const consumption of environment.consumptions) {
         const fp = consumption.fp || 0.9; // Factor de potencia por defecto
         const potenciaVa = consumption.power_w / fp;
+        potenciaActiva += consumption.power_w;
+        potenciaReactiva += potenciaVa * Math.sqrt(1 - fp * fp);
+        if (consumption.type === 'iluminacion') continue;
 
         cargaConsumos += potenciaVa;
         const category =
@@ -184,8 +192,6 @@ export class CalcEngineService {
           category,
           (environment.porCategoria.get(category) ?? 0) + potenciaVa,
         );
-        potenciaActiva += consumption.power_w;
-        potenciaReactiva += potenciaVa * Math.sqrt(1 - fp * fp);
       }
 
       // load total del environment
@@ -203,7 +209,9 @@ export class CalcEngineService {
       environment.observaciones = [];
       if (cargaIluminacion > 0) {
         environment.observaciones.push(
-          `Iluminación base: ${cargaIluminacion.toFixed(1)} VA (${lightingVaPerM2} VA/m²)`,
+          cargaLuces > cargaPorArea
+            ? `Iluminación: ${cargaLuces.toFixed(1)} VA según las luces de la lista`
+            : `Iluminación base: ${cargaPorArea.toFixed(1)} VA (${lightingVaPerM2} VA/m²)`,
         );
       }
       if (cargaConsumos > 0) {
