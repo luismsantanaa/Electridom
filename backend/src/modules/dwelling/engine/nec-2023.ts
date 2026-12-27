@@ -115,8 +115,29 @@ export const RULES = {
   SHARED_CIRCUIT_USE: {
     value: 0.8,
     unit: 'fracción',
-    article: '210.23(B)',
-    description: 'Uso máximo de un circuito compartido',
+    article: '210.23(B)(1)',
+    description:
+      'Uso máximo de un circuito compartido, y de cada aparato que comparte',
+  },
+  APPLIANCE_CIRCUIT_USE: {
+    value: 1,
+    unit: 'fracción',
+    article: '210.11(C) y 210.23',
+    description:
+      'Uso máximo de un circuito de cocina o baño con todo encendido a la vez',
+  },
+  FIXED_WITH_LIGHTS_USE: {
+    value: 0.5,
+    unit: 'fracción',
+    article: '210.23(B)(2)',
+    description: 'Parte de un circuito de luces que pueden tomar equipos fijos',
+  },
+  LIGHTING_CIRCUIT_SHARE: {
+    value: 0.5,
+    unit: 'fracción',
+    article: '220.41 y 210.11(B)',
+    description:
+      'Parte de la carga por área que llevan los circuitos de luces; las tomas llevan el resto',
   },
   BRANCH_DROP_PCT: {
     value: 3,

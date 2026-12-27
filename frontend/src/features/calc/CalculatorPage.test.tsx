@@ -262,10 +262,11 @@ describe('CalculatorPage', () => {
       projectId: 'p1', projectName: 'Casa azul', planId: null, input: null,
       result: null, diagram: null, aiProposal: null,
       previous: {
-        surfaces: [{ environment: 'Sala', areaM2: 20 }],
+        surfaces: [{ environment: 'Sala', areaM2: 20 }, { environment: 'Cocina', areaM2: 9 }],
         consumptions: [
           { name: 'Aire 12,000 Btu', environment: 'Sala', watts: 1450, type: 'climatizacion' },
           { name: 'Luces', environment: 'Sala', watts: 50, type: 'iluminacion' },
+          { name: 'Extractor de Grasa', environment: 'Cocina', watts: 250, type: 'electrodomestico' },
         ],
         connectedVA: 1, demandVA: 1,
       },
@@ -276,10 +277,12 @@ describe('CalculatorPage', () => {
     await waitFor(() => expect(dwellingApi.calculate).toHaveBeenCalled());
     expect(vi.mocked(dwellingApi.calculate).mock.calls[0][0]).toMatchObject({
       service: '120/240',
-      rooms: [{ name: 'Sala', areaM2: 20 }],
+      rooms: [{ name: 'Sala', areaM2: 20 }, { name: 'Cocina', areaM2: 9 }],
       equipment: [
         { name: 'Aire 12,000 Btu', room: 'Sala', kind: 'cooling', watts: 1450, connection: '240' },
         { name: 'Luces', room: 'Sala', kind: 'lighting', watts: 50 },
+        // It may not share the circuits of the kitchen outlets
+        { name: 'Extractor de Grasa', room: 'Cocina', kind: 'fixed', watts: 250 },
       ],
     });
   });

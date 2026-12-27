@@ -1,5 +1,6 @@
 import { RuleValues } from './nec-2023';
-import { phasesOf } from './circuits';
+import { phasesOf, sharedUse } from './circuits';
+import { isHabitable } from './rooms';
 import type { Circuit, Issue, Room, Service } from './types';
 
 const IMBALANCE_WARNING_PCT = 20;
@@ -64,6 +65,7 @@ export function validateCircuits(
       );
     }
     if (c.loads.length > 1) {
+      const use = sharedUse(c.kind, rules);
       if (c.breaker > 20 && c.poles === 1) {
         add(
           'error',
@@ -72,12 +74,12 @@ export function validateCircuits(
           '210.23',
           c.id,
         );
-      } else if (c.amps > c.breaker * rules.SHARED_CIRCUIT_USE + 0.01) {
+      } else if (c.amps > c.breaker * use + 0.01) {
         add(
           'warning',
           'SHARED_CIRCUIT_FULL',
-          `${label}: usa más del ${rules.SHARED_CIRCUIT_USE * 100} % de su breaker.`,
-          '210.23(B)',
+          `${label}: usa más del ${use * 100} % de su breaker.`,
+          '210.23',
           c.id,
         );
       }
@@ -109,6 +111,20 @@ export function validateCircuits(
   const kitchens = circuits.filter((c) => c.kind === 'kitchen').length;
   const roomOf = (...kinds: Room['kind'][]) =>
     rooms.some((r) => kinds.includes(r.kind));
+  const byArea = rooms
+    .filter((r) => isHabitable(r.kind))
+    .reduce((total, r) => total + r.areaM2 * rules.LIGHTING_VA_PER_M2, 0);
+  const general = circuits
+    .filter((c) => c.kind === 'lighting' || c.kind === 'receptacles')
+    .reduce((total, c) => total + c.breaker * c.voltage, 0);
+  if (general < byArea - 0.01) {
+    add(
+      'error',
+      'GENERAL_CIRCUITS',
+      `Los circuitos de luces y tomas suman ${Math.round(general)} VA y el área pide ${Math.round(byArea)} VA.`,
+      '210.11(A)',
+    );
+  }
   if (roomOf('cocina') && kitchens < rules.SMALL_APPLIANCE_CIRCUITS) {
     add(
       'error',

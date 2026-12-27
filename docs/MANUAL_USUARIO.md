@@ -42,7 +42,7 @@ Con muchos equipos es más rápido Excel: descarga la plantilla con tus ambiente
 ### Qué muestra el resultado
 
 - **Demanda**: carga total con los factores del NEC, breaker principal y conductor de entrada.
-- **Circuitos**: equipos, breaker, cable, caída de tensión y fase de cada uno.
+- **Circuitos**: equipos, breaker, cable, caída de tensión y fase de cada uno. El motor usa los menos posibles: las luces y las tomas generales se reparten la carga por área; cocina y baños pueden llegar a su breaker completo con todo encendido, y los demás hasta el 80 %. Un aparato fijo pequeño va con las luces de su piso; si se conecta con enchufe, como algunos extractores, necesita su propio circuito: escríbelo en **Circuito**.
 - **Protecciones**: GFCI, AFCI y puesta a tierra.
 - **Unifilar**: el diagrama del panel.
 - **Avisos**: rojo es un incumplimiento; amarillo, algo para revisar.

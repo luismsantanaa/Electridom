@@ -7,6 +7,8 @@ export function oldKind(label: string, name: string, room: RoomKind): EquipmentK
   const inKitchen = room === 'cocina' || room === 'comedor';
   if (label === 'electrodomestico') {
     if (/lavadora|secadora/.test(plain(name))) return 'laundry';
+    // The hood may not share the circuits of the kitchen outlets (210.52(B)(2))
+    if (/extractor de (grasa|cocina|olor)|campana/.test(plain(name))) return 'fixed';
     return inKitchen ? 'kitchen' : 'receptacle';
   }
   if (label === 'tomacorriente' || label === 'toma_general') {

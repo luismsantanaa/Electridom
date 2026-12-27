@@ -59,10 +59,100 @@ describe('circuits', () => {
     const { circuits } = calculateDwelling(house(kitchen));
     const own = circuits.filter((c) => c.kind === 'kitchen');
 
-    expect(own.length).toBeGreaterThanOrEqual(3);
+    // 5,550 VA: two circuits hold 4,800 at most
+    expect(own).toHaveLength(3);
     expect(own.every((c) => c.breaker === 20)).toBe(true);
     expect(own.flatMap((c) => c.loads)).toHaveLength(kitchen.length);
-    expect(own.every((c) => c.va <= 1920)).toBe(true);
+    expect(own.every((c) => c.va <= 2400)).toBe(true);
+  });
+
+  it('never lets an appliance over 80 % of the breaker share it', () => {
+    const { circuits } = calculateDwelling(
+      house([
+        { ...kitchen[0], name: 'Horno de mesa', watts: 2000 },
+        ...kitchen,
+      ]),
+    );
+    const own = circuits.find((c) =>
+      c.loads.some((l) => l.name === 'Horno de mesa'),
+    )!;
+    expect(own.loads).toHaveLength(1);
+  });
+
+  it('serves the outlets of every bathroom with one circuit when they fit', () => {
+    const { circuits } = calculateDwelling(
+      house([
+        // Heats: its power factor is 1, 15.6 A
+        {
+          name: 'Secador de pelo',
+          room: 'Baño',
+          kind: 'receptacle',
+          watts: 1875,
+        },
+        { name: 'Afeitadora', room: 'Baño', kind: 'receptacle', watts: 20 },
+      ]),
+    );
+    const own = circuits.filter((c) => c.kind === 'bathroom');
+    expect(own).toHaveLength(1);
+    expect(own[0]).toMatchObject({ breaker: 20, va: 1897.22 });
+  });
+
+  const twoFloors = (equipment: EquipmentInput[] = []) =>
+    house(equipment, {
+      rooms: [
+        { name: 'Oficina', areaM2: 20 },
+        // In this order, filling one circuit after another would waste space
+        ...[50, 30, 50, 30, 30].map((areaM2, i) => ({
+          name: `Sala ${i}`,
+          areaM2,
+          level: 2,
+        })),
+        { name: 'Cocina', areaM2: 12, level: 1 },
+        { name: 'Baño', areaM2: 5, level: 1 },
+      ],
+    });
+
+  it('shares the load by area between lights and outlets, on the fewest circuits', () => {
+    const { circuits } = calculateDwelling(twoFloors());
+    const of = (kind: string, floor: number) =>
+      circuits.filter(
+        (c) => c.kind === kind && c.name.endsWith(`piso ${floor}`),
+      );
+
+    expect(of('lighting', 1)).toHaveLength(1);
+    // 190 m² × 33 / 2 = 3,135 VA: three of 1,440
+    expect(of('lighting', 2)).toHaveLength(3);
+    // The other half needs two of 2,400, though nobody listed that much
+    expect(of('receptacles', 2)).toHaveLength(2);
+    expect(of('lighting', 2).every((c) => c.va <= 1440)).toBe(true);
+  });
+
+  it('gives the lights the whole load on a floor without general outlets', () => {
+    const { circuits } = calculateDwelling(
+      house([], { rooms: [{ name: 'Cocina', areaM2: 40 }] }),
+    );
+    expect(circuits.find((c) => c.kind === 'lighting')!.va).toBe(1320);
+  });
+
+  it('puts a small fixed appliance with the lights, unless it is outside or too much', () => {
+    const hood = (name: string, room: string, watts = 250): EquipmentInput => ({
+      name,
+      room,
+      kind: 'fixed',
+      watts,
+      powerFactor: 1,
+    });
+    const kindOf = (name: string, ...equipment: EquipmentInput[]) =>
+      calculateDwelling(house(equipment)).circuits.find((c) =>
+        c.loads.some((l) => l.name === name),
+      )!.kind;
+
+    expect(kindOf('Extractor', hood('Extractor', 'Cocina'))).toBe('lighting');
+    expect(kindOf('Timbre', hood('Timbre', 'Patio'))).toBe('small_fixed');
+    // Fastened equipment may take half of a circuit with lights: 900 VA
+    expect(
+      kindOf('A', ...['A', 'B', 'C'].map((n) => hood(n, 'Cocina', 450))),
+    ).toBe('small_fixed');
   });
 
   it('creates the circuits every dwelling must have, without any equipment', () => {
@@ -387,6 +477,15 @@ describe('any dwelling', () => {
       expect(result.feeder.mainBreaker).toBeGreaterThanOrEqual(
         result.demand.amps - 0.02,
       );
+
+      // The general circuits hold the load by area (210.11(A))
+      const general = result.circuits
+        .filter((c) => c.kind === 'lighting' || c.kind === 'receptacles')
+        .reduce((total, c) => total + c.breaker * 120, 0);
+      const byArea = result.rooms
+        .filter((r) => r.habitable)
+        .reduce((total, r) => total + r.areaM2 * 33, 0);
+      expect(general).toBeGreaterThanOrEqual(byArea - 0.01);
 
       // Every appliance is in exactly one circuit
       const served = result.circuits

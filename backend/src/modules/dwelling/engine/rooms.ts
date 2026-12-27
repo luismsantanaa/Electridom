@@ -25,7 +25,7 @@ const KIND_BY_NAME: ReadonlyArray<readonly [RegExp, RoomKind]> = [
   [/habitacion|cuarto/, 'dormitorio'],
 ];
 
-const plain = (text: string) =>
+export const plain = (text: string) =>
   text
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')

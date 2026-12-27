@@ -28,7 +28,7 @@ import {
 } from './wiring';
 
 /** Changes whenever the same input may give another result. */
-export const ENGINE_VERSION = '1';
+export const ENGINE_VERSION = '2';
 
 const DEFAULT_FEEDER_M = 20;
 const LARGEST_SERVICE_TABLE_A = 400;

@@ -1,1766 +1,1720 @@
 {
- "gasHouse": {
-  "input": {
-   "dwelling": "house",
-   "service": "120/240",
-   "rooms": [
-    {
-     "name": "Sala",
-     "areaM2": 28,
-     "level": 1,
-     "distanceM": 12
-    },
-    {
-     "name": "Comedor",
-     "areaM2": 14,
-     "level": 1,
-     "distanceM": 12
-    },
-    {
-     "name": "Cocina",
-     "areaM2": 12,
-     "level": 1,
-     "distanceM": 12
-    },
-    {
-     "name": "Dormitorio principal",
-     "areaM2": 18,
-     "level": 1,
-     "distanceM": 12
-    },
-    {
-     "name": "Dormitorio 2",
-     "areaM2": 13,
-     "level": 1,
-     "distanceM": 12
-    },
-    {
-     "name": "Dormitorio 3",
-     "areaM2": 13,
-     "level": 1,
-     "distanceM": 12
-    },
-    {
-     "name": "Baño principal",
-     "areaM2": 5,
-     "level": 1,
-     "distanceM": 12
-    },
-    {
-     "name": "Baño común",
-     "areaM2": 4,
-     "level": 1,
-     "distanceM": 12
-    },
-    {
-     "name": "Lavandería",
-     "areaM2": 3,
-     "level": 1,
-     "distanceM": 12
-    },
-    {
-     "name": "Marquesina",
-     "areaM2": 18,
-     "level": 1,
-     "distanceM": 12
-    }
-   ],
-   "equipment": [
-    {
-     "name": "Aire",
-     "room": "Dormitorio principal",
-     "kind": "cooling",
-     "watts": 1300,
-     "powerFactor": 1,
-     "connection": "240"
-    },
-    {
-     "name": "Bomba",
-     "room": "Marquesina",
-     "kind": "motor",
-     "watts": 800,
-     "powerFactor": 1
-    }
-   ],
-   "feeder": {
-    "lengthM": 15
-   }
-  },
-  "calculation": {
-   "result": {
-    "basis": {
-     "edition": "NEC 2023",
-     "engine": "1",
-     "rules": {
-      "LIGHTING_VA_PER_M2": 33,
-      "SMALL_APPLIANCE_CIRCUITS": 2,
-      "SMALL_APPLIANCE_VA": 1500,
-      "LAUNDRY_VA": 1500,
-      "RECEPTACLE_VA": 180,
-      "LIGHTING_TIER_1_VA": 3000,
-      "LIGHTING_TIER_2_VA": 120000,
-      "LIGHTING_TIER_2_FACTOR": 0.35,
-      "LIGHTING_TIER_3_FACTOR": 0.25,
-      "FIXED_APPLIANCE_COUNT": 4,
-      "FIXED_APPLIANCE_FACTOR": 0.75,
-      "FIXED_APPLIANCE_MIN_W": 500,
-      "DRYER_MIN_VA": 5000,
-      "EV_MIN_VA": 7200,
-      "LARGEST_MOTOR_FACTOR": 1.25,
-      "CONTINUOUS_FACTOR": 1.25,
-      "SHARED_CIRCUIT_USE": 0.8,
-      "BRANCH_DROP_PCT": 3,
-      "TOTAL_DROP_PCT": 5,
-      "HOUSE_MIN_SERVICE_A": 100,
-      "APARTMENT_MIN_SERVICE_A": 60
-     }
-    },
-    "rooms": [
-     {
-      "room": "Sala",
-      "kind": "sala",
-      "level": 1,
-      "areaM2": 28,
-      "habitable": true,
-      "lightingVA": 924,
-      "equipmentVA": 0,
-      "totalVA": 924
-     },
-     {
-      "room": "Comedor",
-      "kind": "comedor",
-      "level": 1,
-      "areaM2": 14,
-      "habitable": true,
-      "lightingVA": 462,
-      "equipmentVA": 0,
-      "totalVA": 462
-     },
-     {
-      "room": "Cocina",
-      "kind": "cocina",
-      "level": 1,
-      "areaM2": 12,
-      "habitable": true,
-      "lightingVA": 396,
-      "equipmentVA": 0,
-      "totalVA": 396
-     },
-     {
-      "room": "Dormitorio principal",
-      "kind": "dormitorio",
-      "level": 1,
-      "areaM2": 18,
-      "habitable": true,
-      "lightingVA": 594,
-      "equipmentVA": 1300,
-      "totalVA": 1894
-     },
-     {
-      "room": "Dormitorio 2",
-      "kind": "dormitorio",
-      "level": 1,
-      "areaM2": 13,
-      "habitable": true,
-      "lightingVA": 429,
-      "equipmentVA": 0,
-      "totalVA": 429
-     },
-     {
-      "room": "Dormitorio 3",
-      "kind": "dormitorio",
-      "level": 1,
-      "areaM2": 13,
-      "habitable": true,
-      "lightingVA": 429,
-      "equipmentVA": 0,
-      "totalVA": 429
-     },
-     {
-      "room": "Baño principal",
-      "kind": "bano",
-      "level": 1,
-      "areaM2": 5,
-      "habitable": true,
-      "lightingVA": 165,
-      "equipmentVA": 0,
-      "totalVA": 165
-     },
-     {
-      "room": "Baño común",
-      "kind": "bano",
-      "level": 1,
-      "areaM2": 4,
-      "habitable": true,
-      "lightingVA": 132,
-      "equipmentVA": 0,
-      "totalVA": 132
-     },
-     {
-      "room": "Lavandería",
-      "kind": "lavanderia",
-      "level": 1,
-      "areaM2": 3,
-      "habitable": true,
-      "lightingVA": 99,
-      "equipmentVA": 0,
-      "totalVA": 99
-     },
-     {
-      "room": "Marquesina",
-      "kind": "garaje",
-      "level": 1,
-      "areaM2": 18,
-      "habitable": false,
-      "lightingVA": 0,
-      "equipmentVA": 800,
-      "totalVA": 800
-     }
-    ],
-    "demand": {
-     "lines": [
-      {
-       "concept": "Iluminación y tomas generales",
-       "connectedVA": 3630,
-       "factor": 0.5899,
-       "demandVA": 2141.16,
-       "article": "220.41 y 220.45"
-      },
-      {
-       "concept": "Circuitos de cocina",
-       "connectedVA": 3000,
-       "factor": 0.5899,
-       "demandVA": 1769.56,
-       "article": "220.52(A) y 220.45"
-      },
-      {
-       "concept": "Circuitos de lavandería",
-       "connectedVA": 1500,
-       "factor": 0.5899,
-       "demandVA": 884.78,
-       "article": "220.52(B) y 220.45"
-      },
-      {
-       "concept": "Aire acondicionado",
-       "connectedVA": 1300,
-       "factor": 1,
-       "demandVA": 1300,
-       "article": "220.50(B)"
-      },
-      {
-       "concept": "Motores",
-       "connectedVA": 800,
-       "factor": 1,
-       "demandVA": 800,
-       "article": "220.50(A)"
-      },
-      {
-       "concept": "Recargo del motor más grande",
-       "connectedVA": 0,
-       "factor": 1,
-       "demandVA": 325,
-       "article": "430.24"
+  "gasHouse": {
+    "input": {
+      "dwelling": "house",
+      "service": "120/240",
+      "rooms": [
+        {
+          "name": "Sala",
+          "areaM2": 28,
+          "level": 1,
+          "distanceM": 12
+        },
+        {
+          "name": "Comedor",
+          "areaM2": 14,
+          "level": 1,
+          "distanceM": 12
+        },
+        {
+          "name": "Cocina",
+          "areaM2": 12,
+          "level": 1,
+          "distanceM": 12
+        },
+        {
+          "name": "Dormitorio principal",
+          "areaM2": 18,
+          "level": 1,
+          "distanceM": 12
+        },
+        {
+          "name": "Dormitorio 2",
+          "areaM2": 13,
+          "level": 1,
+          "distanceM": 12
+        },
+        {
+          "name": "Dormitorio 3",
+          "areaM2": 13,
+          "level": 1,
+          "distanceM": 12
+        },
+        {
+          "name": "Baño principal",
+          "areaM2": 5,
+          "level": 1,
+          "distanceM": 12
+        },
+        {
+          "name": "Baño común",
+          "areaM2": 4,
+          "level": 1,
+          "distanceM": 12
+        },
+        {
+          "name": "Lavandería",
+          "areaM2": 3,
+          "level": 1,
+          "distanceM": 12
+        },
+        {
+          "name": "Marquesina",
+          "areaM2": 18,
+          "level": 1,
+          "distanceM": 12
+        }
+      ],
+      "equipment": [
+        {
+          "name": "Aire",
+          "room": "Dormitorio principal",
+          "kind": "cooling",
+          "watts": 1300,
+          "powerFactor": 1,
+          "connection": "240"
+        },
+        {
+          "name": "Bomba",
+          "room": "Marquesina",
+          "kind": "motor",
+          "watts": 800,
+          "powerFactor": 1
+        }
+      ],
+      "feeder": {
+        "lengthM": 15
       }
-     ],
-     "connectedVA": 10230,
-     "demandVA": 7220.5,
-     "amps": 30.09
     },
-    "circuits": [
-     {
-      "id": "C01",
-      "name": "Iluminación 1",
-      "kind": "lighting",
-      "rooms": [
-       "Sala",
-       "Comedor"
-      ],
-      "loads": [
-       {
-        "name": "Iluminación",
-        "room": "Sala",
-        "va": 924
-       },
-       {
-        "name": "Iluminación",
-        "room": "Comedor",
-        "va": 462
-       }
-      ],
-      "phases": [
-       "A"
-      ],
-      "poles": 1,
-      "voltage": 120,
-      "va": 1386,
-      "amps": 11.55,
-      "designAmps": 11.55,
-      "breaker": 15,
-      "conductor": {
-       "size": "14",
-       "mm2": 2.08,
-       "material": "Cu",
-       "ampacity": 15
+    "calculation": {
+      "result": {
+        "basis": {
+          "edition": "NEC 2023",
+          "engine": "2",
+          "rules": {
+            "LIGHTING_VA_PER_M2": 33,
+            "SMALL_APPLIANCE_CIRCUITS": 2,
+            "SMALL_APPLIANCE_VA": 1500,
+            "LAUNDRY_VA": 1500,
+            "RECEPTACLE_VA": 180,
+            "LIGHTING_TIER_1_VA": 3000,
+            "LIGHTING_TIER_2_VA": 120000,
+            "LIGHTING_TIER_2_FACTOR": 0.35,
+            "LIGHTING_TIER_3_FACTOR": 0.25,
+            "FIXED_APPLIANCE_COUNT": 4,
+            "FIXED_APPLIANCE_FACTOR": 0.75,
+            "FIXED_APPLIANCE_MIN_W": 500,
+            "DRYER_MIN_VA": 5000,
+            "EV_MIN_VA": 7200,
+            "LARGEST_MOTOR_FACTOR": 1.25,
+            "CONTINUOUS_FACTOR": 1.25,
+            "SHARED_CIRCUIT_USE": 0.8,
+            "APPLIANCE_CIRCUIT_USE": 1,
+            "FIXED_WITH_LIGHTS_USE": 0.5,
+            "LIGHTING_CIRCUIT_SHARE": 0.5,
+            "BRANCH_DROP_PCT": 3,
+            "TOTAL_DROP_PCT": 5,
+            "HOUSE_MIN_SERVICE_A": 100,
+            "APARTMENT_MIN_SERVICE_A": 60
+          }
+        },
+        "rooms": [
+          {
+            "room": "Sala",
+            "kind": "sala",
+            "level": 1,
+            "areaM2": 28,
+            "habitable": true,
+            "lightingVA": 924,
+            "equipmentVA": 0,
+            "totalVA": 924
+          },
+          {
+            "room": "Comedor",
+            "kind": "comedor",
+            "level": 1,
+            "areaM2": 14,
+            "habitable": true,
+            "lightingVA": 462,
+            "equipmentVA": 0,
+            "totalVA": 462
+          },
+          {
+            "room": "Cocina",
+            "kind": "cocina",
+            "level": 1,
+            "areaM2": 12,
+            "habitable": true,
+            "lightingVA": 396,
+            "equipmentVA": 0,
+            "totalVA": 396
+          },
+          {
+            "room": "Dormitorio principal",
+            "kind": "dormitorio",
+            "level": 1,
+            "areaM2": 18,
+            "habitable": true,
+            "lightingVA": 594,
+            "equipmentVA": 1300,
+            "totalVA": 1894
+          },
+          {
+            "room": "Dormitorio 2",
+            "kind": "dormitorio",
+            "level": 1,
+            "areaM2": 13,
+            "habitable": true,
+            "lightingVA": 429,
+            "equipmentVA": 0,
+            "totalVA": 429
+          },
+          {
+            "room": "Dormitorio 3",
+            "kind": "dormitorio",
+            "level": 1,
+            "areaM2": 13,
+            "habitable": true,
+            "lightingVA": 429,
+            "equipmentVA": 0,
+            "totalVA": 429
+          },
+          {
+            "room": "Baño principal",
+            "kind": "bano",
+            "level": 1,
+            "areaM2": 5,
+            "habitable": true,
+            "lightingVA": 165,
+            "equipmentVA": 0,
+            "totalVA": 165
+          },
+          {
+            "room": "Baño común",
+            "kind": "bano",
+            "level": 1,
+            "areaM2": 4,
+            "habitable": true,
+            "lightingVA": 132,
+            "equipmentVA": 0,
+            "totalVA": 132
+          },
+          {
+            "room": "Lavandería",
+            "kind": "lavanderia",
+            "level": 1,
+            "areaM2": 3,
+            "habitable": true,
+            "lightingVA": 99,
+            "equipmentVA": 0,
+            "totalVA": 99
+          },
+          {
+            "room": "Marquesina",
+            "kind": "garaje",
+            "level": 1,
+            "areaM2": 18,
+            "habitable": false,
+            "lightingVA": 0,
+            "equipmentVA": 800,
+            "totalVA": 800
+          }
+        ],
+        "demand": {
+          "lines": [
+            {
+              "concept": "Iluminación y tomas generales",
+              "connectedVA": 3630,
+              "factor": 0.5899,
+              "demandVA": 2141.16,
+              "article": "220.41 y 220.45"
+            },
+            {
+              "concept": "Circuitos de cocina",
+              "connectedVA": 3000,
+              "factor": 0.5899,
+              "demandVA": 1769.56,
+              "article": "220.52(A) y 220.45"
+            },
+            {
+              "concept": "Circuitos de lavandería",
+              "connectedVA": 1500,
+              "factor": 0.5899,
+              "demandVA": 884.78,
+              "article": "220.52(B) y 220.45"
+            },
+            {
+              "concept": "Aire acondicionado",
+              "connectedVA": 1300,
+              "factor": 1,
+              "demandVA": 1300,
+              "article": "220.50(B)"
+            },
+            {
+              "concept": "Motores",
+              "connectedVA": 800,
+              "factor": 1,
+              "demandVA": 800,
+              "article": "220.50(A)"
+            },
+            {
+              "concept": "Recargo del motor más grande",
+              "connectedVA": 0,
+              "factor": 1,
+              "demandVA": 325,
+              "article": "430.24"
+            }
+          ],
+          "connectedVA": 10230,
+          "demandVA": 7220.5,
+          "amps": 30.46
+        },
+        "circuits": [
+          {
+            "id": "C01",
+            "name": "Iluminación 1",
+            "kind": "lighting",
+            "rooms": [
+              "Sala",
+              "Comedor",
+              "Cocina",
+              "Dormitorio principal",
+              "Dormitorio 2"
+            ],
+            "loads": [
+              {
+                "name": "Iluminación",
+                "room": "Sala",
+                "va": 462
+              },
+              {
+                "name": "Iluminación",
+                "room": "Comedor",
+                "va": 231
+              },
+              {
+                "name": "Iluminación",
+                "room": "Cocina",
+                "va": 198
+              },
+              {
+                "name": "Iluminación",
+                "room": "Dormitorio principal",
+                "va": 297
+              },
+              {
+                "name": "Iluminación",
+                "room": "Dormitorio 2",
+                "va": 214.5
+              }
+            ],
+            "phases": [
+              "B"
+            ],
+            "poles": 1,
+            "voltage": 120,
+            "va": 1402.5,
+            "amps": 11.69,
+            "designAmps": 11.69,
+            "breaker": 15,
+            "conductor": {
+              "size": "14",
+              "mm2": 2.08,
+              "material": "Cu",
+              "ampacity": 15
+            },
+            "ground": "14",
+            "lengthM": 12,
+            "dropPct": 2.41,
+            "gfci": null,
+            "afci": "210.12(B)"
+          },
+          {
+            "id": "C02",
+            "name": "Iluminación 2",
+            "kind": "lighting",
+            "rooms": [
+              "Dormitorio 3",
+              "Baño principal",
+              "Baño común",
+              "Lavandería",
+              "Marquesina"
+            ],
+            "loads": [
+              {
+                "name": "Iluminación",
+                "room": "Dormitorio 3",
+                "va": 214.5
+              },
+              {
+                "name": "Iluminación",
+                "room": "Baño principal",
+                "va": 82.5
+              },
+              {
+                "name": "Iluminación",
+                "room": "Baño común",
+                "va": 66
+              },
+              {
+                "name": "Iluminación",
+                "room": "Lavandería",
+                "va": 49.5
+              },
+              {
+                "name": "Iluminación",
+                "room": "Marquesina",
+                "va": 180
+              }
+            ],
+            "phases": [
+              "A"
+            ],
+            "poles": 1,
+            "voltage": 120,
+            "va": 592.5,
+            "amps": 4.94,
+            "designAmps": 4.94,
+            "breaker": 15,
+            "conductor": {
+              "size": "14",
+              "mm2": 2.08,
+              "material": "Cu",
+              "ampacity": 15
+            },
+            "ground": "14",
+            "lengthM": 12,
+            "dropPct": 1.02,
+            "gfci": null,
+            "afci": "210.12(B)"
+          },
+          {
+            "id": "C03",
+            "name": "Tomas",
+            "kind": "receptacles",
+            "rooms": [
+              "Sala",
+              "Dormitorio principal",
+              "Dormitorio 2",
+              "Dormitorio 3"
+            ],
+            "loads": [
+              {
+                "name": "Tomas",
+                "room": "Sala",
+                "va": 360
+              },
+              {
+                "name": "Tomas",
+                "room": "Dormitorio principal",
+                "va": 360
+              },
+              {
+                "name": "Tomas",
+                "room": "Dormitorio 2",
+                "va": 360
+              },
+              {
+                "name": "Tomas",
+                "room": "Dormitorio 3",
+                "va": 360
+              }
+            ],
+            "phases": [
+              "B"
+            ],
+            "poles": 1,
+            "voltage": 120,
+            "va": 1440,
+            "amps": 12,
+            "designAmps": 12,
+            "breaker": 20,
+            "conductor": {
+              "size": "12",
+              "mm2": 3.31,
+              "material": "Cu",
+              "ampacity": 20
+            },
+            "ground": "12",
+            "lengthM": 12,
+            "dropPct": 1.56,
+            "gfci": null,
+            "afci": "210.12(B)"
+          },
+          {
+            "id": "C04",
+            "name": "Cocina 1",
+            "kind": "kitchen",
+            "rooms": [
+              "Comedor"
+            ],
+            "loads": [
+              {
+                "name": "Tomas de cocina",
+                "room": "Comedor",
+                "va": 1500
+              }
+            ],
+            "phases": [
+              "A"
+            ],
+            "poles": 1,
+            "voltage": 120,
+            "va": 1500,
+            "amps": 12.5,
+            "designAmps": 12.5,
+            "breaker": 20,
+            "conductor": {
+              "size": "12",
+              "mm2": 3.31,
+              "material": "Cu",
+              "ampacity": 20
+            },
+            "ground": "12",
+            "lengthM": 12,
+            "dropPct": 1.63,
+            "gfci": "210.8(A)",
+            "afci": "210.12(B)"
+          },
+          {
+            "id": "C05",
+            "name": "Cocina 2",
+            "kind": "kitchen",
+            "rooms": [
+              "Comedor"
+            ],
+            "loads": [
+              {
+                "name": "Tomas de cocina",
+                "room": "Comedor",
+                "va": 1500
+              }
+            ],
+            "phases": [
+              "B"
+            ],
+            "poles": 1,
+            "voltage": 120,
+            "va": 1500,
+            "amps": 12.5,
+            "designAmps": 12.5,
+            "breaker": 20,
+            "conductor": {
+              "size": "12",
+              "mm2": 3.31,
+              "material": "Cu",
+              "ampacity": 20
+            },
+            "ground": "12",
+            "lengthM": 12,
+            "dropPct": 1.63,
+            "gfci": "210.8(A)",
+            "afci": "210.12(B)"
+          },
+          {
+            "id": "C06",
+            "name": "Lavandería",
+            "kind": "laundry",
+            "rooms": [
+              "Lavandería"
+            ],
+            "loads": [
+              {
+                "name": "Tomas de lavandería",
+                "room": "Lavandería",
+                "va": 1500
+              }
+            ],
+            "phases": [
+              "A"
+            ],
+            "poles": 1,
+            "voltage": 120,
+            "va": 1500,
+            "amps": 12.5,
+            "designAmps": 12.5,
+            "breaker": 20,
+            "conductor": {
+              "size": "12",
+              "mm2": 3.31,
+              "material": "Cu",
+              "ampacity": 20
+            },
+            "ground": "12",
+            "lengthM": 12,
+            "dropPct": 1.63,
+            "gfci": "210.8(A)",
+            "afci": "210.12(B)"
+          },
+          {
+            "id": "C07",
+            "name": "Baños",
+            "kind": "bathroom",
+            "rooms": [
+              "Baño principal",
+              "Baño común"
+            ],
+            "loads": [
+              {
+                "name": "Tomas",
+                "room": "Baño principal",
+                "va": 180
+              },
+              {
+                "name": "Tomas",
+                "room": "Baño común",
+                "va": 180
+              }
+            ],
+            "phases": [
+              "B"
+            ],
+            "poles": 1,
+            "voltage": 120,
+            "va": 360,
+            "amps": 3,
+            "designAmps": 3,
+            "breaker": 20,
+            "conductor": {
+              "size": "12",
+              "mm2": 3.31,
+              "material": "Cu",
+              "ampacity": 20
+            },
+            "ground": "12",
+            "lengthM": 12,
+            "dropPct": 0.39,
+            "gfci": "210.8(A)",
+            "afci": null
+          },
+          {
+            "id": "C08",
+            "name": "Garaje",
+            "kind": "garage",
+            "rooms": [
+              "Marquesina"
+            ],
+            "loads": [
+              {
+                "name": "Tomas",
+                "room": "Marquesina",
+                "va": 180
+              }
+            ],
+            "phases": [
+              "A"
+            ],
+            "poles": 1,
+            "voltage": 120,
+            "va": 180,
+            "amps": 1.5,
+            "designAmps": 1.5,
+            "breaker": 20,
+            "conductor": {
+              "size": "12",
+              "mm2": 3.31,
+              "material": "Cu",
+              "ampacity": 20
+            },
+            "ground": "12",
+            "lengthM": 12,
+            "dropPct": 0.2,
+            "gfci": "210.8(A)",
+            "afci": null
+          },
+          {
+            "id": "C09",
+            "name": "Aire (Dormitorio principal)",
+            "kind": "dedicated",
+            "rooms": [
+              "Dormitorio principal"
+            ],
+            "loads": [
+              {
+                "name": "Aire",
+                "room": "Dormitorio principal",
+                "va": 1300
+              }
+            ],
+            "phases": [
+              "A",
+              "B"
+            ],
+            "poles": 2,
+            "voltage": 240,
+            "va": 1300,
+            "amps": 5.42,
+            "designAmps": 6.77,
+            "breaker": 15,
+            "conductor": {
+              "size": "14",
+              "mm2": 2.08,
+              "material": "Cu",
+              "ampacity": 15
+            },
+            "ground": "14",
+            "lengthM": 12,
+            "dropPct": 0.56,
+            "gfci": null,
+            "afci": null
+          },
+          {
+            "id": "C10",
+            "name": "Bomba (Marquesina)",
+            "kind": "dedicated",
+            "rooms": [
+              "Marquesina"
+            ],
+            "loads": [
+              {
+                "name": "Bomba",
+                "room": "Marquesina",
+                "va": 800
+              }
+            ],
+            "phases": [
+              "A"
+            ],
+            "poles": 1,
+            "voltage": 120,
+            "va": 800,
+            "amps": 6.67,
+            "designAmps": 8.33,
+            "breaker": 20,
+            "conductor": {
+              "size": "12",
+              "mm2": 3.31,
+              "material": "Cu",
+              "ampacity": 20
+            },
+            "ground": "12",
+            "lengthM": 12,
+            "dropPct": 0.87,
+            "gfci": null,
+            "afci": null
+          }
+        ],
+        "balance": [
+          {
+            "phase": "A",
+            "va": 5222.5
+          },
+          {
+            "phase": "B",
+            "va": 5352.5
+          }
+        ],
+        "imbalancePct": 1.2,
+        "feeder": {
+          "mainBreaker": 100,
+          "poles": 2,
+          "conductor": {
+            "size": "4",
+            "mm2": 21.15,
+            "material": "Cu",
+            "ampacity": 85
+          },
+          "neutral": "4",
+          "ground": "8",
+          "lengthM": 15,
+          "dropPct": 0.38,
+          "totalDropPct": 2.79
+        },
+        "grounding": {
+          "electrodeConductor": "8",
+          "equipmentConductor": "8",
+          "rods": 2
+        },
+        "energyKWhMonth": null,
+        "issues": [
+          {
+            "severity": "info",
+            "code": "NEEDS_ENGINEER",
+            "message": "Resultado preliminar. Un ingeniero electricista debe revisarlo antes de construir."
+          }
+        ]
       },
-      "ground": "14",
-      "lengthM": 12,
-      "dropPct": 2.38,
-      "gfci": null,
-      "afci": "210.12(B)"
-     },
-     {
-      "id": "C02",
-      "name": "Iluminación 2",
-      "kind": "lighting",
-      "rooms": [
-       "Cocina",
-       "Dormitorio principal",
-       "Dormitorio 2"
-      ],
-      "loads": [
-       {
-        "name": "Iluminación",
-        "room": "Cocina",
-        "va": 396
-       },
-       {
-        "name": "Iluminación",
-        "room": "Dormitorio principal",
-        "va": 594
-       },
-       {
-        "name": "Iluminación",
-        "room": "Dormitorio 2",
-        "va": 429
-       }
-      ],
-      "phases": [
-       "B"
-      ],
-      "poles": 1,
-      "voltage": 120,
-      "va": 1419,
-      "amps": 11.83,
-      "designAmps": 11.83,
-      "breaker": 15,
-      "conductor": {
-       "size": "14",
-       "mm2": 2.08,
-       "material": "Cu",
-       "ampacity": 15
-      },
-      "ground": "14",
-      "lengthM": 12,
-      "dropPct": 2.44,
-      "gfci": null,
-      "afci": "210.12(B)"
-     },
-     {
-      "id": "C03",
-      "name": "Iluminación 3",
-      "kind": "lighting",
-      "rooms": [
-       "Dormitorio 3",
-       "Baño principal",
-       "Baño común",
-       "Lavandería",
-       "Marquesina"
-      ],
-      "loads": [
-       {
-        "name": "Iluminación",
-        "room": "Dormitorio 3",
-        "va": 429
-       },
-       {
-        "name": "Iluminación",
-        "room": "Baño principal",
-        "va": 165
-       },
-       {
-        "name": "Iluminación",
-        "room": "Baño común",
-        "va": 132
-       },
-       {
-        "name": "Iluminación",
-        "room": "Lavandería",
-        "va": 99
-       },
-       {
-        "name": "Iluminación",
-        "room": "Marquesina",
-        "va": 180
-       }
-      ],
-      "phases": [
-       "B"
-      ],
-      "poles": 1,
-      "voltage": 120,
-      "va": 1005,
-      "amps": 8.38,
-      "designAmps": 8.38,
-      "breaker": 15,
-      "conductor": {
-       "size": "14",
-       "mm2": 2.08,
-       "material": "Cu",
-       "ampacity": 15
-      },
-      "ground": "14",
-      "lengthM": 12,
-      "dropPct": 1.73,
-      "gfci": null,
-      "afci": "210.12(B)"
-     },
-     {
-      "id": "C04",
-      "name": "Tomas",
-      "kind": "receptacles",
-      "rooms": [
-       "Sala",
-       "Dormitorio principal",
-       "Dormitorio 2",
-       "Dormitorio 3"
-      ],
-      "loads": [
-       {
-        "name": "Tomas",
-        "room": "Sala",
-        "va": 360
-       },
-       {
-        "name": "Tomas",
-        "room": "Dormitorio principal",
-        "va": 360
-       },
-       {
-        "name": "Tomas",
-        "room": "Dormitorio 2",
-        "va": 360
-       },
-       {
-        "name": "Tomas",
-        "room": "Dormitorio 3",
-        "va": 360
-       }
-      ],
-      "phases": [
-       "B"
-      ],
-      "poles": 1,
-      "voltage": 120,
-      "va": 1440,
-      "amps": 12,
-      "designAmps": 12,
-      "breaker": 20,
-      "conductor": {
-       "size": "12",
-       "mm2": 3.31,
-       "material": "Cu",
-       "ampacity": 20
-      },
-      "ground": "12",
-      "lengthM": 12,
-      "dropPct": 1.56,
-      "gfci": null,
-      "afci": "210.12(B)"
-     },
-     {
-      "id": "C05",
-      "name": "Cocina 1",
-      "kind": "kitchen",
-      "rooms": [
-       "Comedor"
-      ],
-      "loads": [
-       {
-        "name": "Tomas de cocina",
-        "room": "Comedor",
-        "va": 1500
-       }
-      ],
-      "phases": [
-       "A"
-      ],
-      "poles": 1,
-      "voltage": 120,
-      "va": 1500,
-      "amps": 12.5,
-      "designAmps": 12.5,
-      "breaker": 20,
-      "conductor": {
-       "size": "12",
-       "mm2": 3.31,
-       "material": "Cu",
-       "ampacity": 20
-      },
-      "ground": "12",
-      "lengthM": 12,
-      "dropPct": 1.63,
-      "gfci": "210.8(A)",
-      "afci": "210.12(B)"
-     },
-     {
-      "id": "C06",
-      "name": "Cocina 2",
-      "kind": "kitchen",
-      "rooms": [
-       "Comedor"
-      ],
-      "loads": [
-       {
-        "name": "Tomas de cocina",
-        "room": "Comedor",
-        "va": 1500
-       }
-      ],
-      "phases": [
-       "B"
-      ],
-      "poles": 1,
-      "voltage": 120,
-      "va": 1500,
-      "amps": 12.5,
-      "designAmps": 12.5,
-      "breaker": 20,
-      "conductor": {
-       "size": "12",
-       "mm2": 3.31,
-       "material": "Cu",
-       "ampacity": 20
-      },
-      "ground": "12",
-      "lengthM": 12,
-      "dropPct": 1.63,
-      "gfci": "210.8(A)",
-      "afci": "210.12(B)"
-     },
-     {
-      "id": "C07",
-      "name": "Lavandería",
-      "kind": "laundry",
-      "rooms": [
-       "Lavandería"
-      ],
-      "loads": [
-       {
-        "name": "Tomas de lavandería",
-        "room": "Lavandería",
-        "va": 1500
-       }
-      ],
-      "phases": [
-       "A"
-      ],
-      "poles": 1,
-      "voltage": 120,
-      "va": 1500,
-      "amps": 12.5,
-      "designAmps": 12.5,
-      "breaker": 20,
-      "conductor": {
-       "size": "12",
-       "mm2": 3.31,
-       "material": "Cu",
-       "ampacity": 20
-      },
-      "ground": "12",
-      "lengthM": 12,
-      "dropPct": 1.63,
-      "gfci": "210.8(A)",
-      "afci": "210.12(B)"
-     },
-     {
-      "id": "C08",
-      "name": "Baños",
-      "kind": "bathroom",
-      "rooms": [
-       "Baño principal",
-       "Baño común"
-      ],
-      "loads": [
-       {
-        "name": "Tomas",
-        "room": "Baño principal",
-        "va": 180
-       },
-       {
-        "name": "Tomas",
-        "room": "Baño común",
-        "va": 180
-       }
-      ],
-      "phases": [
-       "A"
-      ],
-      "poles": 1,
-      "voltage": 120,
-      "va": 360,
-      "amps": 3,
-      "designAmps": 3,
-      "breaker": 20,
-      "conductor": {
-       "size": "12",
-       "mm2": 3.31,
-       "material": "Cu",
-       "ampacity": 20
-      },
-      "ground": "12",
-      "lengthM": 12,
-      "dropPct": 0.39,
-      "gfci": "210.8(A)",
-      "afci": null
-     },
-     {
-      "id": "C09",
-      "name": "Garaje",
-      "kind": "garage",
-      "rooms": [
-       "Marquesina"
-      ],
-      "loads": [
-       {
-        "name": "Tomas",
-        "room": "Marquesina",
-        "va": 180
-       }
-      ],
-      "phases": [
-       "B"
-      ],
-      "poles": 1,
-      "voltage": 120,
-      "va": 180,
-      "amps": 1.5,
-      "designAmps": 1.5,
-      "breaker": 20,
-      "conductor": {
-       "size": "12",
-       "mm2": 3.31,
-       "material": "Cu",
-       "ampacity": 20
-      },
-      "ground": "12",
-      "lengthM": 12,
-      "dropPct": 0.2,
-      "gfci": "210.8(A)",
-      "afci": null
-     },
-     {
-      "id": "C10",
-      "name": "Aire (Dormitorio principal)",
-      "kind": "dedicated",
-      "rooms": [
-       "Dormitorio principal"
-      ],
-      "loads": [
-       {
-        "name": "Aire",
-        "room": "Dormitorio principal",
-        "va": 1300
-       }
-      ],
-      "phases": [
-       "A",
-       "B"
-      ],
-      "poles": 2,
-      "voltage": 240,
-      "va": 1300,
-      "amps": 5.42,
-      "designAmps": 6.77,
-      "breaker": 15,
-      "conductor": {
-       "size": "14",
-       "mm2": 2.08,
-       "material": "Cu",
-       "ampacity": 15
-      },
-      "ground": "14",
-      "lengthM": 12,
-      "dropPct": 0.56,
-      "gfci": null,
-      "afci": null
-     },
-     {
-      "id": "C11",
-      "name": "Bomba (Marquesina)",
-      "kind": "dedicated",
-      "rooms": [
-       "Marquesina"
-      ],
-      "loads": [
-       {
-        "name": "Bomba",
-        "room": "Marquesina",
-        "va": 800
-       }
-      ],
-      "phases": [
-       "A"
-      ],
-      "poles": 1,
-      "voltage": 120,
-      "va": 800,
-      "amps": 6.67,
-      "designAmps": 8.33,
-      "breaker": 20,
-      "conductor": {
-       "size": "12",
-       "mm2": 3.31,
-       "material": "Cu",
-       "ampacity": 20
-      },
-      "ground": "12",
-      "lengthM": 12,
-      "dropPct": 0.87,
-      "gfci": null,
-      "afci": null
-     }
-    ],
-    "balance": [
-     {
-      "phase": "A",
-      "va": 6196
-     },
-     {
-      "phase": "B",
-      "va": 6194
-     }
-    ],
-    "imbalancePct": 0,
-    "feeder": {
-     "mainBreaker": 100,
-     "poles": 2,
-     "conductor": {
-      "size": "4",
-      "mm2": 21.15,
-      "material": "Cu",
-      "ampacity": 85
-     },
-     "neutral": "4",
-     "ground": "8",
-     "lengthM": 15,
-     "dropPct": 0.38,
-     "totalDropPct": 2.82
-    },
-    "grounding": {
-     "electrodeConductor": "8",
-     "equipmentConductor": "8",
-     "rods": 2
-    },
-    "energyKWhMonth": null,
-    "issues": [
-     {
-      "severity": "info",
-      "code": "NEEDS_ENGINEER",
-      "message": "Resultado preliminar. Un ingeniero electricista debe revisarlo antes de construir."
-     }
-    ]
-   },
-   "diagram": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1092 570\" width=\"1092\" height=\"570\" font-family=\"Arial, Helvetica, sans-serif\" role=\"img\" aria-label=\"Diagrama unifilar de Vivienda\"><rect width=\"100%\" height=\"100%\" fill=\"#ffffff\"/><text x=\"40\" y=\"28\" font-size=\"16\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >Vivienda</text><text x=\"40\" y=\"46\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Diagrama unifilar · Servicio 120/240 V · 2 fases + N + T · NEC 2023</text><text x=\"100\" y=\"70\" font-size=\"10\" font-weight=\"400\" text-anchor=\"middle\" fill=\"#1f2937\" >Acometida</text><line x1=\"100\" y1=\"76\" x2=\"100\" y2=\"92\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><circle cx=\"100\" cy=\"107\" r=\"15\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"100\" y=\"111\" font-size=\"9\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >kWh</text><line x1=\"100\" y1=\"122\" x2=\"100\" y2=\"146\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"96\" y1=\"142\" x2=\"104\" y2=\"150\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"96\" y1=\"150\" x2=\"104\" y2=\"142\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"100\" y1=\"170\" x2=\"90\" y2=\"150\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"114\" y=\"156\" font-size=\"12\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >Principal 100 A 2P</text><line x1=\"100\" y1=\"170\" x2=\"100\" y2=\"250\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"114\" y=\"190\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Alimentador 4 AWG Cu · N 4 · T 8 · 15 m</text><text x=\"114\" y=\"205\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Demanda 7,221 VA · 30.09 A · caída 0.38 %</text><line x1=\"100\" y1=\"222\" x2=\"55\" y2=\"222\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"55\" y1=\"222\" x2=\"55\" y2=\"232\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"45\" y1=\"232\" x2=\"65\" y2=\"232\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"49\" y1=\"236\" x2=\"61\" y2=\"236\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"53\" y1=\"240\" x2=\"57\" y2=\"240\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"114\" y=\"226\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Electrodo: 2 varillas, 8 AWG Cu</text><line x1=\"40\" y1=\"250\" x2=\"1052\" y2=\"250\" stroke=\"#1f2937\" stroke-width=\"4\"/><g data-circuit=\"C01\"><line x1=\"64\" y1=\"250\" x2=\"64\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"60\" y1=\"266\" x2=\"68\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"60\" y1=\"274\" x2=\"68\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"64\" y1=\"294\" x2=\"54\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"64\" y1=\"294\" x2=\"64\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"59\" y1=\"310\" x2=\"69\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"73\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >15 A</text><text x=\"73\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"73\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >14 AWG</text><text x=\"73\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 14</text><rect x=\"71\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"86\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"64\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"64\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C01</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(61 386) rotate(90)\">Iluminación 1</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(73 386) rotate(90)\">1,386 VA · 12 m</text></g><g data-circuit=\"C02\"><line x1=\"156\" y1=\"250\" x2=\"156\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"152\" y1=\"266\" x2=\"160\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"152\" y1=\"274\" x2=\"160\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"156\" y1=\"294\" x2=\"146\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"156\" y1=\"294\" x2=\"156\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"151\" y1=\"310\" x2=\"161\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"165\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >15 A</text><text x=\"165\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"165\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >14 AWG</text><text x=\"165\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 14</text><rect x=\"163\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"178\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"156\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"156\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C02</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(153 386) rotate(90)\">Iluminación 2</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(165 386) rotate(90)\">1,419 VA · 12 m</text></g><g data-circuit=\"C03\"><line x1=\"248\" y1=\"250\" x2=\"248\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"244\" y1=\"266\" x2=\"252\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"244\" y1=\"274\" x2=\"252\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"248\" y1=\"294\" x2=\"238\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"248\" y1=\"294\" x2=\"248\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"243\" y1=\"310\" x2=\"253\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"257\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >15 A</text><text x=\"257\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"257\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >14 AWG</text><text x=\"257\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 14</text><rect x=\"255\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"270\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"248\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"248\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C03</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(245 386) rotate(90)\">Iluminación 3</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(257 386) rotate(90)\">1,005 VA · 12 m</text></g><g data-circuit=\"C04\"><line x1=\"340\" y1=\"250\" x2=\"340\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"336\" y1=\"266\" x2=\"344\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"336\" y1=\"274\" x2=\"344\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"340\" y1=\"294\" x2=\"330\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"340\" y1=\"294\" x2=\"340\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"335\" y1=\"310\" x2=\"345\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"349\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"349\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"349\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"349\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"347\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"362\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"340\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"340\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C04</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(337 386) rotate(90)\">Tomas</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(349 386) rotate(90)\">1,440 VA · 12 m</text></g><g data-circuit=\"C05\"><line x1=\"432\" y1=\"250\" x2=\"432\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"428\" y1=\"266\" x2=\"436\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"428\" y1=\"274\" x2=\"436\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"432\" y1=\"294\" x2=\"422\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"432\" y1=\"294\" x2=\"432\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"427\" y1=\"310\" x2=\"437\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"441\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"441\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"441\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"441\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"439\" y=\"336\" width=\"58\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"468\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI AFCI</text><circle cx=\"432\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"432\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C05</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(429 386) rotate(90)\">Cocina 1</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(441 386) rotate(90)\">1,500 VA · 12 m</text></g><g data-circuit=\"C06\"><line x1=\"524\" y1=\"250\" x2=\"524\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"520\" y1=\"266\" x2=\"528\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"520\" y1=\"274\" x2=\"528\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"524\" y1=\"294\" x2=\"514\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"524\" y1=\"294\" x2=\"524\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"519\" y1=\"310\" x2=\"529\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"533\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"533\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"533\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"533\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"531\" y=\"336\" width=\"58\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"560\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI AFCI</text><circle cx=\"524\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"524\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C06</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(521 386) rotate(90)\">Cocina 2</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(533 386) rotate(90)\">1,500 VA · 12 m</text></g><g data-circuit=\"C07\"><line x1=\"616\" y1=\"250\" x2=\"616\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"612\" y1=\"266\" x2=\"620\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"612\" y1=\"274\" x2=\"620\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"616\" y1=\"294\" x2=\"606\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"616\" y1=\"294\" x2=\"616\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"611\" y1=\"310\" x2=\"621\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"625\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"625\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"625\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"625\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"623\" y=\"336\" width=\"58\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"652\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI AFCI</text><circle cx=\"616\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"616\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C07</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(613 386) rotate(90)\">Lavandería</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(625 386) rotate(90)\">1,500 VA · 12 m</text></g><g data-circuit=\"C08\"><line x1=\"708\" y1=\"250\" x2=\"708\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"704\" y1=\"266\" x2=\"712\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"704\" y1=\"274\" x2=\"712\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"708\" y1=\"294\" x2=\"698\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"708\" y1=\"294\" x2=\"708\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"703\" y1=\"310\" x2=\"713\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"717\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"717\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"717\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"717\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"715\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"730\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI</text><circle cx=\"708\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"708\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C08</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(705 386) rotate(90)\">Baños</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(717 386) rotate(90)\">360 VA · 12 m</text></g><g data-circuit=\"C09\"><line x1=\"800\" y1=\"250\" x2=\"800\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"796\" y1=\"266\" x2=\"804\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"796\" y1=\"274\" x2=\"804\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"800\" y1=\"294\" x2=\"790\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"800\" y1=\"294\" x2=\"800\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"795\" y1=\"310\" x2=\"805\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"809\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"809\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"809\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"809\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"807\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"822\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI</text><circle cx=\"800\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"800\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C09</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(797 386) rotate(90)\">Garaje</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(809 386) rotate(90)\">180 VA · 12 m</text></g><g data-circuit=\"C10\"><line x1=\"892\" y1=\"250\" x2=\"892\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"888\" y1=\"266\" x2=\"896\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"888\" y1=\"274\" x2=\"896\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"892\" y1=\"294\" x2=\"882\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"892\" y1=\"294\" x2=\"892\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"887\" y1=\"310\" x2=\"897\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><line x1=\"887\" y1=\"315\" x2=\"897\" y2=\"310\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"901\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >15 A</text><text x=\"901\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >2P AB</text><text x=\"901\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >14 AWG</text><text x=\"901\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 14</text><circle cx=\"892\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"892\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C10</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(889 386) rotate(90)\">Aire (Dormitorio principa…</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(901 386) rotate(90)\">1,300 VA · 12 m</text></g><g data-circuit=\"C11\"><line x1=\"984\" y1=\"250\" x2=\"984\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"980\" y1=\"266\" x2=\"988\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"980\" y1=\"274\" x2=\"988\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"984\" y1=\"294\" x2=\"974\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"984\" y1=\"294\" x2=\"984\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"979\" y1=\"310\" x2=\"989\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"993\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"993\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"993\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"993\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><circle cx=\"984\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"984\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C11</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(981 386) rotate(90)\">Bomba (Marquesina)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(993 386) rotate(90)\">800 VA · 12 m</text></g></svg>"
-  }
- },
- "electricHouse": {
-  "input": {
-   "dwelling": "house",
-   "service": "120/240",
-   "rooms": [
-    {
-     "name": "Sala",
-     "areaM2": 40,
-     "level": 1,
-     "distanceM": 12
-    },
-    {
-     "name": "Comedor",
-     "areaM2": 20,
-     "level": 1,
-     "distanceM": 12
-    },
-    {
-     "name": "Cocina",
-     "areaM2": 20,
-     "level": 1,
-     "distanceM": 12
-    },
-    {
-     "name": "Dormitorio principal",
-     "areaM2": 25,
-     "level": 1,
-     "distanceM": 12
-    },
-    {
-     "name": "Dormitorio 2",
-     "areaM2": 16,
-     "level": 1,
-     "distanceM": 12
-    },
-    {
-     "name": "Dormitorio 3",
-     "areaM2": 14,
-     "level": 1,
-     "distanceM": 12
-    },
-    {
-     "name": "Baño principal",
-     "areaM2": 8,
-     "level": 1,
-     "distanceM": 12
-    },
-    {
-     "name": "Baño 2",
-     "areaM2": 5,
-     "level": 1,
-     "distanceM": 12
-    },
-    {
-     "name": "Lavandería",
-     "areaM2": 2,
-     "level": 1,
-     "distanceM": 12
+      "diagram": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1000 570\" width=\"1000\" height=\"570\" font-family=\"Arial, Helvetica, sans-serif\" role=\"img\" aria-label=\"Diagrama unifilar de Vivienda\"><rect width=\"100%\" height=\"100%\" fill=\"#ffffff\"/><text x=\"40\" y=\"28\" font-size=\"16\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >Vivienda</text><text x=\"40\" y=\"46\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Diagrama unifilar · Servicio 120/240 V · 2 fases + N + T · NEC 2023</text><text x=\"100\" y=\"70\" font-size=\"10\" font-weight=\"400\" text-anchor=\"middle\" fill=\"#1f2937\" >Acometida</text><line x1=\"100\" y1=\"76\" x2=\"100\" y2=\"92\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><circle cx=\"100\" cy=\"107\" r=\"15\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"100\" y=\"111\" font-size=\"9\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >kWh</text><line x1=\"100\" y1=\"122\" x2=\"100\" y2=\"146\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"96\" y1=\"142\" x2=\"104\" y2=\"150\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"96\" y1=\"150\" x2=\"104\" y2=\"142\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"100\" y1=\"170\" x2=\"90\" y2=\"150\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"114\" y=\"156\" font-size=\"12\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >Principal 100 A 2P</text><line x1=\"100\" y1=\"170\" x2=\"100\" y2=\"250\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"114\" y=\"190\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Alimentador 4 AWG Cu · N 4 · T 8 · 15 m</text><text x=\"114\" y=\"205\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Demanda 7,221 VA · 30.46 A · caída 0.38 %</text><line x1=\"100\" y1=\"222\" x2=\"55\" y2=\"222\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"55\" y1=\"222\" x2=\"55\" y2=\"232\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"45\" y1=\"232\" x2=\"65\" y2=\"232\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"49\" y1=\"236\" x2=\"61\" y2=\"236\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"53\" y1=\"240\" x2=\"57\" y2=\"240\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"114\" y=\"226\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Electrodo: 2 varillas, 8 AWG Cu</text><line x1=\"40\" y1=\"250\" x2=\"960\" y2=\"250\" stroke=\"#1f2937\" stroke-width=\"4\"/><g data-circuit=\"C01\"><line x1=\"64\" y1=\"250\" x2=\"64\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"60\" y1=\"266\" x2=\"68\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"60\" y1=\"274\" x2=\"68\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"64\" y1=\"294\" x2=\"54\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"64\" y1=\"294\" x2=\"64\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"59\" y1=\"310\" x2=\"69\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"73\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >15 A</text><text x=\"73\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"73\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >14 AWG</text><text x=\"73\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 14</text><rect x=\"71\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"86\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"64\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"64\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C01</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(61 386) rotate(90)\">Iluminación 1</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(73 386) rotate(90)\">1,403 VA · 12 m</text></g><g data-circuit=\"C02\"><line x1=\"156\" y1=\"250\" x2=\"156\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"152\" y1=\"266\" x2=\"160\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"152\" y1=\"274\" x2=\"160\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"156\" y1=\"294\" x2=\"146\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"156\" y1=\"294\" x2=\"156\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"151\" y1=\"310\" x2=\"161\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"165\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >15 A</text><text x=\"165\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"165\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >14 AWG</text><text x=\"165\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 14</text><rect x=\"163\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"178\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"156\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"156\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C02</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(153 386) rotate(90)\">Iluminación 2</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(165 386) rotate(90)\">593 VA · 12 m</text></g><g data-circuit=\"C03\"><line x1=\"248\" y1=\"250\" x2=\"248\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"244\" y1=\"266\" x2=\"252\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"244\" y1=\"274\" x2=\"252\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"248\" y1=\"294\" x2=\"238\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"248\" y1=\"294\" x2=\"248\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"243\" y1=\"310\" x2=\"253\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"257\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"257\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"257\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"257\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"255\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"270\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"248\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"248\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C03</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(245 386) rotate(90)\">Tomas</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(257 386) rotate(90)\">1,440 VA · 12 m</text></g><g data-circuit=\"C04\"><line x1=\"340\" y1=\"250\" x2=\"340\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"336\" y1=\"266\" x2=\"344\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"336\" y1=\"274\" x2=\"344\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"340\" y1=\"294\" x2=\"330\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"340\" y1=\"294\" x2=\"340\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"335\" y1=\"310\" x2=\"345\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"349\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"349\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"349\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"349\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"347\" y=\"336\" width=\"58\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"376\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI AFCI</text><circle cx=\"340\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"340\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C04</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(337 386) rotate(90)\">Cocina 1</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(349 386) rotate(90)\">1,500 VA · 12 m</text></g><g data-circuit=\"C05\"><line x1=\"432\" y1=\"250\" x2=\"432\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"428\" y1=\"266\" x2=\"436\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"428\" y1=\"274\" x2=\"436\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"432\" y1=\"294\" x2=\"422\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"432\" y1=\"294\" x2=\"432\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"427\" y1=\"310\" x2=\"437\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"441\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"441\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"441\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"441\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"439\" y=\"336\" width=\"58\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"468\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI AFCI</text><circle cx=\"432\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"432\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C05</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(429 386) rotate(90)\">Cocina 2</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(441 386) rotate(90)\">1,500 VA · 12 m</text></g><g data-circuit=\"C06\"><line x1=\"524\" y1=\"250\" x2=\"524\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"520\" y1=\"266\" x2=\"528\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"520\" y1=\"274\" x2=\"528\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"524\" y1=\"294\" x2=\"514\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"524\" y1=\"294\" x2=\"524\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"519\" y1=\"310\" x2=\"529\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"533\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"533\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"533\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"533\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"531\" y=\"336\" width=\"58\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"560\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI AFCI</text><circle cx=\"524\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"524\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C06</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(521 386) rotate(90)\">Lavandería</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(533 386) rotate(90)\">1,500 VA · 12 m</text></g><g data-circuit=\"C07\"><line x1=\"616\" y1=\"250\" x2=\"616\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"612\" y1=\"266\" x2=\"620\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"612\" y1=\"274\" x2=\"620\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"616\" y1=\"294\" x2=\"606\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"616\" y1=\"294\" x2=\"616\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"611\" y1=\"310\" x2=\"621\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"625\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"625\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"625\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"625\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"623\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"638\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI</text><circle cx=\"616\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"616\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C07</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(613 386) rotate(90)\">Baños</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(625 386) rotate(90)\">360 VA · 12 m</text></g><g data-circuit=\"C08\"><line x1=\"708\" y1=\"250\" x2=\"708\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"704\" y1=\"266\" x2=\"712\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"704\" y1=\"274\" x2=\"712\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"708\" y1=\"294\" x2=\"698\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"708\" y1=\"294\" x2=\"708\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"703\" y1=\"310\" x2=\"713\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"717\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"717\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"717\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"717\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"715\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"730\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI</text><circle cx=\"708\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"708\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C08</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(705 386) rotate(90)\">Garaje</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(717 386) rotate(90)\">180 VA · 12 m</text></g><g data-circuit=\"C09\"><line x1=\"800\" y1=\"250\" x2=\"800\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"796\" y1=\"266\" x2=\"804\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"796\" y1=\"274\" x2=\"804\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"800\" y1=\"294\" x2=\"790\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"800\" y1=\"294\" x2=\"800\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"795\" y1=\"310\" x2=\"805\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><line x1=\"795\" y1=\"315\" x2=\"805\" y2=\"310\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"809\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >15 A</text><text x=\"809\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >2P AB</text><text x=\"809\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >14 AWG</text><text x=\"809\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 14</text><circle cx=\"800\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"800\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C09</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(797 386) rotate(90)\">Aire (Dormitorio principa…</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(809 386) rotate(90)\">1,300 VA · 12 m</text></g><g data-circuit=\"C10\"><line x1=\"892\" y1=\"250\" x2=\"892\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"888\" y1=\"266\" x2=\"896\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"888\" y1=\"274\" x2=\"896\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"892\" y1=\"294\" x2=\"882\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"892\" y1=\"294\" x2=\"892\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"887\" y1=\"310\" x2=\"897\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"901\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"901\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"901\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"901\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><circle cx=\"892\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"892\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C10</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(889 386) rotate(90)\">Bomba (Marquesina)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(901 386) rotate(90)\">800 VA · 12 m</text></g></svg>"
     }
-   ],
-   "equipment": [
-    {
-     "name": "Estufa",
-     "room": "Cocina",
-     "kind": "cooking",
-     "watts": 12000,
-     "connection": "240"
-    },
-    {
-     "name": "Secadora",
-     "room": "Lavandería",
-     "kind": "dryer",
-     "watts": 5500,
-     "connection": "240"
-    },
-    {
-     "name": "Calentador",
-     "room": "Lavandería",
-     "kind": "water_heater",
-     "watts": 4500,
-     "connection": "240"
-    },
-    {
-     "name": "Lavaplatos",
-     "room": "Cocina",
-     "kind": "fixed",
-     "watts": 1200,
-     "powerFactor": 1
-    },
-    {
-     "name": "Triturador",
-     "room": "Cocina",
-     "kind": "fixed",
-     "watts": 900,
-     "powerFactor": 1
-    },
-    {
-     "name": "Microondas empotrado",
-     "room": "Cocina",
-     "kind": "fixed",
-     "watts": 1500,
-     "powerFactor": 1
-    },
-    {
-     "name": "Aire central",
-     "room": "Sala",
-     "kind": "cooling",
-     "quantity": 2,
-     "watts": 3500,
-     "powerFactor": 1,
-     "connection": "240"
-    }
-   ],
-   "feeder": {
-    "lengthM": 15
-   }
   },
-  "calculation": {
-   "result": {
-    "basis": {
-     "edition": "NEC 2023",
-     "engine": "1",
-     "rules": {
-      "LIGHTING_VA_PER_M2": 33,
-      "SMALL_APPLIANCE_CIRCUITS": 2,
-      "SMALL_APPLIANCE_VA": 1500,
-      "LAUNDRY_VA": 1500,
-      "RECEPTACLE_VA": 180,
-      "LIGHTING_TIER_1_VA": 3000,
-      "LIGHTING_TIER_2_VA": 120000,
-      "LIGHTING_TIER_2_FACTOR": 0.35,
-      "LIGHTING_TIER_3_FACTOR": 0.25,
-      "FIXED_APPLIANCE_COUNT": 4,
-      "FIXED_APPLIANCE_FACTOR": 0.75,
-      "FIXED_APPLIANCE_MIN_W": 500,
-      "DRYER_MIN_VA": 5000,
-      "EV_MIN_VA": 7200,
-      "LARGEST_MOTOR_FACTOR": 1.25,
-      "CONTINUOUS_FACTOR": 1.25,
-      "SHARED_CIRCUIT_USE": 0.8,
-      "BRANCH_DROP_PCT": 3,
-      "TOTAL_DROP_PCT": 5,
-      "HOUSE_MIN_SERVICE_A": 100,
-      "APARTMENT_MIN_SERVICE_A": 60
-     }
-    },
-    "rooms": [
-     {
-      "room": "Sala",
-      "kind": "sala",
-      "level": 1,
-      "areaM2": 40,
-      "habitable": true,
-      "lightingVA": 1320,
-      "equipmentVA": 7000,
-      "totalVA": 8320
-     },
-     {
-      "room": "Comedor",
-      "kind": "comedor",
-      "level": 1,
-      "areaM2": 20,
-      "habitable": true,
-      "lightingVA": 660,
-      "equipmentVA": 0,
-      "totalVA": 660
-     },
-     {
-      "room": "Cocina",
-      "kind": "cocina",
-      "level": 1,
-      "areaM2": 20,
-      "habitable": true,
-      "lightingVA": 660,
-      "equipmentVA": 15600,
-      "totalVA": 16260
-     },
-     {
-      "room": "Dormitorio principal",
-      "kind": "dormitorio",
-      "level": 1,
-      "areaM2": 25,
-      "habitable": true,
-      "lightingVA": 825,
-      "equipmentVA": 0,
-      "totalVA": 825
-     },
-     {
-      "room": "Dormitorio 2",
-      "kind": "dormitorio",
-      "level": 1,
-      "areaM2": 16,
-      "habitable": true,
-      "lightingVA": 528,
-      "equipmentVA": 0,
-      "totalVA": 528
-     },
-     {
-      "room": "Dormitorio 3",
-      "kind": "dormitorio",
-      "level": 1,
-      "areaM2": 14,
-      "habitable": true,
-      "lightingVA": 462,
-      "equipmentVA": 0,
-      "totalVA": 462
-     },
-     {
-      "room": "Baño principal",
-      "kind": "bano",
-      "level": 1,
-      "areaM2": 8,
-      "habitable": true,
-      "lightingVA": 264,
-      "equipmentVA": 0,
-      "totalVA": 264
-     },
-     {
-      "room": "Baño 2",
-      "kind": "bano",
-      "level": 1,
-      "areaM2": 5,
-      "habitable": true,
-      "lightingVA": 165,
-      "equipmentVA": 0,
-      "totalVA": 165
-     },
-     {
-      "room": "Lavandería",
-      "kind": "lavanderia",
-      "level": 1,
-      "areaM2": 2,
-      "habitable": true,
-      "lightingVA": 66,
-      "equipmentVA": 10000,
-      "totalVA": 10066
-     }
-    ],
-    "demand": {
-     "lines": [
-      {
-       "concept": "Iluminación y tomas generales",
-       "connectedVA": 4950,
-       "factor": 0.5563,
-       "demandVA": 2753.93,
-       "article": "220.41 y 220.45"
-      },
-      {
-       "concept": "Circuitos de cocina",
-       "connectedVA": 3000,
-       "factor": 0.5563,
-       "demandVA": 1669.05,
-       "article": "220.52(A) y 220.45"
-      },
-      {
-       "concept": "Circuitos de lavandería",
-       "connectedVA": 1500,
-       "factor": 0.5563,
-       "demandVA": 834.52,
-       "article": "220.52(B) y 220.45"
-      },
-      {
-       "concept": "Equipos fijos (4)",
-       "connectedVA": 8100,
-       "factor": 0.75,
-       "demandVA": 6075,
-       "article": "220.53"
-      },
-      {
-       "concept": "Cocina eléctrica",
-       "connectedVA": 12000,
-       "factor": 0.6667,
-       "demandVA": 8000,
-       "article": "220.55"
-      },
-      {
-       "concept": "Secadora eléctrica",
-       "connectedVA": 5500,
-       "factor": 1,
-       "demandVA": 5500,
-       "article": "220.54"
-      },
-      {
-       "concept": "Aire acondicionado",
-       "connectedVA": 7000,
-       "factor": 1,
-       "demandVA": 7000,
-       "article": "220.50(B)"
-      },
-      {
-       "concept": "Recargo del motor más grande",
-       "connectedVA": 0,
-       "factor": 1,
-       "demandVA": 875,
-       "article": "430.24"
+  "electricHouse": {
+    "input": {
+      "dwelling": "house",
+      "service": "120/240",
+      "rooms": [
+        {
+          "name": "Sala",
+          "areaM2": 40,
+          "level": 1,
+          "distanceM": 12
+        },
+        {
+          "name": "Comedor",
+          "areaM2": 20,
+          "level": 1,
+          "distanceM": 12
+        },
+        {
+          "name": "Cocina",
+          "areaM2": 20,
+          "level": 1,
+          "distanceM": 12
+        },
+        {
+          "name": "Dormitorio principal",
+          "areaM2": 25,
+          "level": 1,
+          "distanceM": 12
+        },
+        {
+          "name": "Dormitorio 2",
+          "areaM2": 16,
+          "level": 1,
+          "distanceM": 12
+        },
+        {
+          "name": "Dormitorio 3",
+          "areaM2": 14,
+          "level": 1,
+          "distanceM": 12
+        },
+        {
+          "name": "Baño principal",
+          "areaM2": 8,
+          "level": 1,
+          "distanceM": 12
+        },
+        {
+          "name": "Baño 2",
+          "areaM2": 5,
+          "level": 1,
+          "distanceM": 12
+        },
+        {
+          "name": "Lavandería",
+          "areaM2": 2,
+          "level": 1,
+          "distanceM": 12
+        }
+      ],
+      "equipment": [
+        {
+          "name": "Estufa",
+          "room": "Cocina",
+          "kind": "cooking",
+          "watts": 12000,
+          "connection": "240"
+        },
+        {
+          "name": "Secadora",
+          "room": "Lavandería",
+          "kind": "dryer",
+          "watts": 5500,
+          "connection": "240"
+        },
+        {
+          "name": "Calentador",
+          "room": "Lavandería",
+          "kind": "water_heater",
+          "watts": 4500,
+          "connection": "240"
+        },
+        {
+          "name": "Lavaplatos",
+          "room": "Cocina",
+          "kind": "fixed",
+          "watts": 1200,
+          "powerFactor": 1
+        },
+        {
+          "name": "Triturador",
+          "room": "Cocina",
+          "kind": "fixed",
+          "watts": 900,
+          "powerFactor": 1
+        },
+        {
+          "name": "Microondas empotrado",
+          "room": "Cocina",
+          "kind": "fixed",
+          "watts": 1500,
+          "powerFactor": 1
+        },
+        {
+          "name": "Aire central",
+          "room": "Sala",
+          "kind": "cooling",
+          "quantity": 2,
+          "watts": 3500,
+          "powerFactor": 1,
+          "connection": "240"
+        }
+      ],
+      "feeder": {
+        "lengthM": 15
       }
-     ],
-     "connectedVA": 42050,
-     "demandVA": 32707.5,
-     "amps": 137.59
     },
-    "circuits": [
-     {
-      "id": "C01",
-      "name": "Iluminación 1",
-      "kind": "lighting",
-      "rooms": [
-       "Sala"
-      ],
-      "loads": [
-       {
-        "name": "Iluminación",
-        "room": "Sala",
-        "va": 1320
-       }
-      ],
-      "phases": [
-       "B"
-      ],
-      "poles": 1,
-      "voltage": 120,
-      "va": 1320,
-      "amps": 11,
-      "designAmps": 11,
-      "breaker": 15,
-      "conductor": {
-       "size": "14",
-       "mm2": 2.08,
-       "material": "Cu",
-       "ampacity": 15
+    "calculation": {
+      "result": {
+        "basis": {
+          "edition": "NEC 2023",
+          "engine": "2",
+          "rules": {
+            "LIGHTING_VA_PER_M2": 33,
+            "SMALL_APPLIANCE_CIRCUITS": 2,
+            "SMALL_APPLIANCE_VA": 1500,
+            "LAUNDRY_VA": 1500,
+            "RECEPTACLE_VA": 180,
+            "LIGHTING_TIER_1_VA": 3000,
+            "LIGHTING_TIER_2_VA": 120000,
+            "LIGHTING_TIER_2_FACTOR": 0.35,
+            "LIGHTING_TIER_3_FACTOR": 0.25,
+            "FIXED_APPLIANCE_COUNT": 4,
+            "FIXED_APPLIANCE_FACTOR": 0.75,
+            "FIXED_APPLIANCE_MIN_W": 500,
+            "DRYER_MIN_VA": 5000,
+            "EV_MIN_VA": 7200,
+            "LARGEST_MOTOR_FACTOR": 1.25,
+            "CONTINUOUS_FACTOR": 1.25,
+            "SHARED_CIRCUIT_USE": 0.8,
+            "APPLIANCE_CIRCUIT_USE": 1,
+            "FIXED_WITH_LIGHTS_USE": 0.5,
+            "LIGHTING_CIRCUIT_SHARE": 0.5,
+            "BRANCH_DROP_PCT": 3,
+            "TOTAL_DROP_PCT": 5,
+            "HOUSE_MIN_SERVICE_A": 100,
+            "APARTMENT_MIN_SERVICE_A": 60
+          }
+        },
+        "rooms": [
+          {
+            "room": "Sala",
+            "kind": "sala",
+            "level": 1,
+            "areaM2": 40,
+            "habitable": true,
+            "lightingVA": 1320,
+            "equipmentVA": 7000,
+            "totalVA": 8320
+          },
+          {
+            "room": "Comedor",
+            "kind": "comedor",
+            "level": 1,
+            "areaM2": 20,
+            "habitable": true,
+            "lightingVA": 660,
+            "equipmentVA": 0,
+            "totalVA": 660
+          },
+          {
+            "room": "Cocina",
+            "kind": "cocina",
+            "level": 1,
+            "areaM2": 20,
+            "habitable": true,
+            "lightingVA": 660,
+            "equipmentVA": 15600,
+            "totalVA": 16260
+          },
+          {
+            "room": "Dormitorio principal",
+            "kind": "dormitorio",
+            "level": 1,
+            "areaM2": 25,
+            "habitable": true,
+            "lightingVA": 825,
+            "equipmentVA": 0,
+            "totalVA": 825
+          },
+          {
+            "room": "Dormitorio 2",
+            "kind": "dormitorio",
+            "level": 1,
+            "areaM2": 16,
+            "habitable": true,
+            "lightingVA": 528,
+            "equipmentVA": 0,
+            "totalVA": 528
+          },
+          {
+            "room": "Dormitorio 3",
+            "kind": "dormitorio",
+            "level": 1,
+            "areaM2": 14,
+            "habitable": true,
+            "lightingVA": 462,
+            "equipmentVA": 0,
+            "totalVA": 462
+          },
+          {
+            "room": "Baño principal",
+            "kind": "bano",
+            "level": 1,
+            "areaM2": 8,
+            "habitable": true,
+            "lightingVA": 264,
+            "equipmentVA": 0,
+            "totalVA": 264
+          },
+          {
+            "room": "Baño 2",
+            "kind": "bano",
+            "level": 1,
+            "areaM2": 5,
+            "habitable": true,
+            "lightingVA": 165,
+            "equipmentVA": 0,
+            "totalVA": 165
+          },
+          {
+            "room": "Lavandería",
+            "kind": "lavanderia",
+            "level": 1,
+            "areaM2": 2,
+            "habitable": true,
+            "lightingVA": 66,
+            "equipmentVA": 10000,
+            "totalVA": 10066
+          }
+        ],
+        "demand": {
+          "lines": [
+            {
+              "concept": "Iluminación y tomas generales",
+              "connectedVA": 4950,
+              "factor": 0.5563,
+              "demandVA": 2753.93,
+              "article": "220.41 y 220.45"
+            },
+            {
+              "concept": "Circuitos de cocina",
+              "connectedVA": 3000,
+              "factor": 0.5563,
+              "demandVA": 1669.05,
+              "article": "220.52(A) y 220.45"
+            },
+            {
+              "concept": "Circuitos de lavandería",
+              "connectedVA": 1500,
+              "factor": 0.5563,
+              "demandVA": 834.52,
+              "article": "220.52(B) y 220.45"
+            },
+            {
+              "concept": "Equipos fijos (4)",
+              "connectedVA": 8100,
+              "factor": 0.75,
+              "demandVA": 6075,
+              "article": "220.53"
+            },
+            {
+              "concept": "Cocina eléctrica",
+              "connectedVA": 12000,
+              "factor": 0.6667,
+              "demandVA": 8000,
+              "article": "220.55"
+            },
+            {
+              "concept": "Secadora eléctrica",
+              "connectedVA": 5500,
+              "factor": 1,
+              "demandVA": 5500,
+              "article": "220.54"
+            },
+            {
+              "concept": "Aire acondicionado",
+              "connectedVA": 7000,
+              "factor": 1,
+              "demandVA": 7000,
+              "article": "220.50(B)"
+            },
+            {
+              "concept": "Recargo del motor más grande",
+              "connectedVA": 0,
+              "factor": 1,
+              "demandVA": 875,
+              "article": "430.24"
+            }
+          ],
+          "connectedVA": 42050,
+          "demandVA": 32707.5,
+          "amps": 136.66
+        },
+        "circuits": [
+          {
+            "id": "C01",
+            "name": "Iluminación 1",
+            "kind": "lighting",
+            "rooms": [
+              "Sala",
+              "Comedor",
+              "Cocina"
+            ],
+            "loads": [
+              {
+                "name": "Iluminación",
+                "room": "Sala",
+                "va": 660
+              },
+              {
+                "name": "Iluminación",
+                "room": "Comedor",
+                "va": 330
+              },
+              {
+                "name": "Iluminación",
+                "room": "Cocina",
+                "va": 330
+              }
+            ],
+            "phases": [
+              "B"
+            ],
+            "poles": 1,
+            "voltage": 120,
+            "va": 1320,
+            "amps": 11,
+            "designAmps": 11,
+            "breaker": 15,
+            "conductor": {
+              "size": "14",
+              "mm2": 2.08,
+              "material": "Cu",
+              "ampacity": 15
+            },
+            "ground": "14",
+            "lengthM": 12,
+            "dropPct": 2.27,
+            "gfci": null,
+            "afci": "210.12(B)"
+          },
+          {
+            "id": "C02",
+            "name": "Iluminación 2",
+            "kind": "lighting",
+            "rooms": [
+              "Dormitorio principal",
+              "Dormitorio 2",
+              "Dormitorio 3",
+              "Baño principal",
+              "Baño 2",
+              "Lavandería"
+            ],
+            "loads": [
+              {
+                "name": "Iluminación",
+                "room": "Dormitorio principal",
+                "va": 412.5
+              },
+              {
+                "name": "Iluminación",
+                "room": "Dormitorio 2",
+                "va": 264
+              },
+              {
+                "name": "Iluminación",
+                "room": "Dormitorio 3",
+                "va": 231
+              },
+              {
+                "name": "Iluminación",
+                "room": "Baño principal",
+                "va": 132
+              },
+              {
+                "name": "Iluminación",
+                "room": "Baño 2",
+                "va": 82.5
+              },
+              {
+                "name": "Iluminación",
+                "room": "Lavandería",
+                "va": 33
+              }
+            ],
+            "phases": [
+              "A"
+            ],
+            "poles": 1,
+            "voltage": 120,
+            "va": 1155,
+            "amps": 9.63,
+            "designAmps": 9.63,
+            "breaker": 15,
+            "conductor": {
+              "size": "14",
+              "mm2": 2.08,
+              "material": "Cu",
+              "ampacity": 15
+            },
+            "ground": "14",
+            "lengthM": 12,
+            "dropPct": 1.98,
+            "gfci": null,
+            "afci": "210.12(B)"
+          },
+          {
+            "id": "C03",
+            "name": "Tomas 1",
+            "kind": "receptacles",
+            "rooms": [
+              "Sala",
+              "Dormitorio principal",
+              "Dormitorio 2",
+              "Dormitorio 3"
+            ],
+            "loads": [
+              {
+                "name": "Tomas",
+                "room": "Sala",
+                "va": 360
+              },
+              {
+                "name": "Tomas",
+                "room": "Dormitorio principal",
+                "va": 360
+              },
+              {
+                "name": "Tomas",
+                "room": "Dormitorio 2",
+                "va": 360
+              },
+              {
+                "name": "Tomas",
+                "room": "Dormitorio 3",
+                "va": 360
+              }
+            ],
+            "phases": [
+              "A"
+            ],
+            "poles": 1,
+            "voltage": 120,
+            "va": 1440,
+            "amps": 12,
+            "designAmps": 12,
+            "breaker": 20,
+            "conductor": {
+              "size": "12",
+              "mm2": 3.31,
+              "material": "Cu",
+              "ampacity": 20
+            },
+            "ground": "12",
+            "lengthM": 12,
+            "dropPct": 1.56,
+            "gfci": null,
+            "afci": "210.12(B)"
+          },
+          {
+            "id": "C04",
+            "name": "Tomas 2",
+            "kind": "receptacles",
+            "rooms": [
+              "Sala"
+            ],
+            "loads": [
+              {
+                "name": "Tomas",
+                "room": "Sala",
+                "va": 360
+              }
+            ],
+            "phases": [
+              "A"
+            ],
+            "poles": 1,
+            "voltage": 120,
+            "va": 360,
+            "amps": 3,
+            "designAmps": 3,
+            "breaker": 20,
+            "conductor": {
+              "size": "12",
+              "mm2": 3.31,
+              "material": "Cu",
+              "ampacity": 20
+            },
+            "ground": "12",
+            "lengthM": 12,
+            "dropPct": 0.39,
+            "gfci": null,
+            "afci": "210.12(B)"
+          },
+          {
+            "id": "C05",
+            "name": "Cocina 1",
+            "kind": "kitchen",
+            "rooms": [
+              "Comedor"
+            ],
+            "loads": [
+              {
+                "name": "Tomas de cocina",
+                "room": "Comedor",
+                "va": 1500
+              }
+            ],
+            "phases": [
+              "A"
+            ],
+            "poles": 1,
+            "voltage": 120,
+            "va": 1500,
+            "amps": 12.5,
+            "designAmps": 12.5,
+            "breaker": 20,
+            "conductor": {
+              "size": "12",
+              "mm2": 3.31,
+              "material": "Cu",
+              "ampacity": 20
+            },
+            "ground": "12",
+            "lengthM": 12,
+            "dropPct": 1.63,
+            "gfci": "210.8(A)",
+            "afci": "210.12(B)"
+          },
+          {
+            "id": "C06",
+            "name": "Cocina 2",
+            "kind": "kitchen",
+            "rooms": [
+              "Comedor"
+            ],
+            "loads": [
+              {
+                "name": "Tomas de cocina",
+                "room": "Comedor",
+                "va": 1500
+              }
+            ],
+            "phases": [
+              "B"
+            ],
+            "poles": 1,
+            "voltage": 120,
+            "va": 1500,
+            "amps": 12.5,
+            "designAmps": 12.5,
+            "breaker": 20,
+            "conductor": {
+              "size": "12",
+              "mm2": 3.31,
+              "material": "Cu",
+              "ampacity": 20
+            },
+            "ground": "12",
+            "lengthM": 12,
+            "dropPct": 1.63,
+            "gfci": "210.8(A)",
+            "afci": "210.12(B)"
+          },
+          {
+            "id": "C07",
+            "name": "Lavandería",
+            "kind": "laundry",
+            "rooms": [
+              "Lavandería"
+            ],
+            "loads": [
+              {
+                "name": "Tomas de lavandería",
+                "room": "Lavandería",
+                "va": 1500
+              }
+            ],
+            "phases": [
+              "A"
+            ],
+            "poles": 1,
+            "voltage": 120,
+            "va": 1500,
+            "amps": 12.5,
+            "designAmps": 12.5,
+            "breaker": 20,
+            "conductor": {
+              "size": "12",
+              "mm2": 3.31,
+              "material": "Cu",
+              "ampacity": 20
+            },
+            "ground": "12",
+            "lengthM": 12,
+            "dropPct": 1.63,
+            "gfci": "210.8(A)",
+            "afci": "210.12(B)"
+          },
+          {
+            "id": "C08",
+            "name": "Baños",
+            "kind": "bathroom",
+            "rooms": [
+              "Baño principal",
+              "Baño 2"
+            ],
+            "loads": [
+              {
+                "name": "Tomas",
+                "room": "Baño principal",
+                "va": 180
+              },
+              {
+                "name": "Tomas",
+                "room": "Baño 2",
+                "va": 180
+              }
+            ],
+            "phases": [
+              "A"
+            ],
+            "poles": 1,
+            "voltage": 120,
+            "va": 360,
+            "amps": 3,
+            "designAmps": 3,
+            "breaker": 20,
+            "conductor": {
+              "size": "12",
+              "mm2": 3.31,
+              "material": "Cu",
+              "ampacity": 20
+            },
+            "ground": "12",
+            "lengthM": 12,
+            "dropPct": 0.39,
+            "gfci": "210.8(A)",
+            "afci": null
+          },
+          {
+            "id": "C09",
+            "name": "Estufa (Cocina)",
+            "kind": "dedicated",
+            "rooms": [
+              "Cocina"
+            ],
+            "loads": [
+              {
+                "name": "Estufa",
+                "room": "Cocina",
+                "va": 8000
+              }
+            ],
+            "phases": [
+              "A",
+              "B"
+            ],
+            "poles": 2,
+            "voltage": 240,
+            "va": 8000,
+            "amps": 33.33,
+            "designAmps": 33.33,
+            "breaker": 40,
+            "conductor": {
+              "size": "8",
+              "mm2": 8.37,
+              "material": "Cu",
+              "ampacity": 40
+            },
+            "ground": "10",
+            "lengthM": 12,
+            "dropPct": 0.85,
+            "gfci": null,
+            "afci": null
+          },
+          {
+            "id": "C10",
+            "name": "Secadora (Lavandería)",
+            "kind": "dedicated",
+            "rooms": [
+              "Lavandería"
+            ],
+            "loads": [
+              {
+                "name": "Secadora",
+                "room": "Lavandería",
+                "va": 5500
+              }
+            ],
+            "phases": [
+              "A",
+              "B"
+            ],
+            "poles": 2,
+            "voltage": 240,
+            "va": 5500,
+            "amps": 22.92,
+            "designAmps": 22.92,
+            "breaker": 30,
+            "conductor": {
+              "size": "10",
+              "mm2": 5.26,
+              "material": "Cu",
+              "ampacity": 30
+            },
+            "ground": "10",
+            "lengthM": 12,
+            "dropPct": 0.93,
+            "gfci": null,
+            "afci": null
+          },
+          {
+            "id": "C11",
+            "name": "Calentador (Lavandería)",
+            "kind": "dedicated",
+            "rooms": [
+              "Lavandería"
+            ],
+            "loads": [
+              {
+                "name": "Calentador",
+                "room": "Lavandería",
+                "va": 4500
+              }
+            ],
+            "phases": [
+              "A",
+              "B"
+            ],
+            "poles": 2,
+            "voltage": 240,
+            "va": 4500,
+            "amps": 18.75,
+            "designAmps": 23.44,
+            "breaker": 25,
+            "conductor": {
+              "size": "10",
+              "mm2": 5.26,
+              "material": "Cu",
+              "ampacity": 30
+            },
+            "ground": "10",
+            "lengthM": 12,
+            "dropPct": 0.76,
+            "gfci": null,
+            "afci": null
+          },
+          {
+            "id": "C12",
+            "name": "Lavaplatos (Cocina)",
+            "kind": "dedicated",
+            "rooms": [
+              "Cocina"
+            ],
+            "loads": [
+              {
+                "name": "Lavaplatos",
+                "room": "Cocina",
+                "va": 1200
+              }
+            ],
+            "phases": [
+              "B"
+            ],
+            "poles": 1,
+            "voltage": 120,
+            "va": 1200,
+            "amps": 10,
+            "designAmps": 10,
+            "breaker": 20,
+            "conductor": {
+              "size": "12",
+              "mm2": 3.31,
+              "material": "Cu",
+              "ampacity": 20
+            },
+            "ground": "12",
+            "lengthM": 12,
+            "dropPct": 1.3,
+            "gfci": null,
+            "afci": "210.12(B)"
+          },
+          {
+            "id": "C13",
+            "name": "Triturador (Cocina)",
+            "kind": "dedicated",
+            "rooms": [
+              "Cocina"
+            ],
+            "loads": [
+              {
+                "name": "Triturador",
+                "room": "Cocina",
+                "va": 900
+              }
+            ],
+            "phases": [
+              "B"
+            ],
+            "poles": 1,
+            "voltage": 120,
+            "va": 900,
+            "amps": 7.5,
+            "designAmps": 7.5,
+            "breaker": 20,
+            "conductor": {
+              "size": "12",
+              "mm2": 3.31,
+              "material": "Cu",
+              "ampacity": 20
+            },
+            "ground": "12",
+            "lengthM": 12,
+            "dropPct": 0.98,
+            "gfci": null,
+            "afci": "210.12(B)"
+          },
+          {
+            "id": "C14",
+            "name": "Microondas empotrado (Cocina)",
+            "kind": "dedicated",
+            "rooms": [
+              "Cocina"
+            ],
+            "loads": [
+              {
+                "name": "Microondas empotrado",
+                "room": "Cocina",
+                "va": 1500
+              }
+            ],
+            "phases": [
+              "B"
+            ],
+            "poles": 1,
+            "voltage": 120,
+            "va": 1500,
+            "amps": 12.5,
+            "designAmps": 12.5,
+            "breaker": 20,
+            "conductor": {
+              "size": "12",
+              "mm2": 3.31,
+              "material": "Cu",
+              "ampacity": 20
+            },
+            "ground": "12",
+            "lengthM": 12,
+            "dropPct": 1.63,
+            "gfci": null,
+            "afci": "210.12(B)"
+          },
+          {
+            "id": "C15",
+            "name": "Aire central 1 (Sala)",
+            "kind": "dedicated",
+            "rooms": [
+              "Sala"
+            ],
+            "loads": [
+              {
+                "name": "Aire central 1",
+                "room": "Sala",
+                "va": 3500
+              }
+            ],
+            "phases": [
+              "A",
+              "B"
+            ],
+            "poles": 2,
+            "voltage": 240,
+            "va": 3500,
+            "amps": 14.58,
+            "designAmps": 18.23,
+            "breaker": 20,
+            "conductor": {
+              "size": "12",
+              "mm2": 3.31,
+              "material": "Cu",
+              "ampacity": 20
+            },
+            "ground": "12",
+            "lengthM": 12,
+            "dropPct": 0.95,
+            "gfci": null,
+            "afci": null
+          },
+          {
+            "id": "C16",
+            "name": "Aire central 2 (Sala)",
+            "kind": "dedicated",
+            "rooms": [
+              "Sala"
+            ],
+            "loads": [
+              {
+                "name": "Aire central 2",
+                "room": "Sala",
+                "va": 3500
+              }
+            ],
+            "phases": [
+              "A",
+              "B"
+            ],
+            "poles": 2,
+            "voltage": 240,
+            "va": 3500,
+            "amps": 14.58,
+            "designAmps": 18.23,
+            "breaker": 20,
+            "conductor": {
+              "size": "12",
+              "mm2": 3.31,
+              "material": "Cu",
+              "ampacity": 20
+            },
+            "ground": "12",
+            "lengthM": 12,
+            "dropPct": 0.95,
+            "gfci": null,
+            "afci": null
+          }
+        ],
+        "balance": [
+          {
+            "phase": "A",
+            "va": 18815
+          },
+          {
+            "phase": "B",
+            "va": 18920
+          }
+        ],
+        "imbalancePct": 0.3,
+        "feeder": {
+          "mainBreaker": 150,
+          "poles": 2,
+          "conductor": {
+            "size": "1",
+            "mm2": 42.41,
+            "material": "Cu",
+            "ampacity": 130
+          },
+          "neutral": "1",
+          "ground": "6",
+          "lengthM": 15,
+          "dropPct": 0.86,
+          "totalDropPct": 3.13
+        },
+        "grounding": {
+          "electrodeConductor": "6",
+          "equipmentConductor": "6",
+          "rods": 2
+        },
+        "energyKWhMonth": null,
+        "issues": [
+          {
+            "severity": "info",
+            "code": "NEEDS_ENGINEER",
+            "message": "Resultado preliminar. Un ingeniero electricista debe revisarlo antes de construir."
+          }
+        ]
       },
-      "ground": "14",
-      "lengthM": 12,
-      "dropPct": 2.27,
-      "gfci": null,
-      "afci": "210.12(B)"
-     },
-     {
-      "id": "C02",
-      "name": "Iluminación 2",
-      "kind": "lighting",
-      "rooms": [
-       "Comedor",
-       "Cocina"
-      ],
-      "loads": [
-       {
-        "name": "Iluminación",
-        "room": "Comedor",
-        "va": 660
-       },
-       {
-        "name": "Iluminación",
-        "room": "Cocina",
-        "va": 660
-       }
-      ],
-      "phases": [
-       "A"
-      ],
-      "poles": 1,
-      "voltage": 120,
-      "va": 1320,
-      "amps": 11,
-      "designAmps": 11,
-      "breaker": 15,
-      "conductor": {
-       "size": "14",
-       "mm2": 2.08,
-       "material": "Cu",
-       "ampacity": 15
-      },
-      "ground": "14",
-      "lengthM": 12,
-      "dropPct": 2.27,
-      "gfci": null,
-      "afci": "210.12(B)"
-     },
-     {
-      "id": "C03",
-      "name": "Iluminación 3",
-      "kind": "lighting",
-      "rooms": [
-       "Dormitorio principal",
-       "Dormitorio 2"
-      ],
-      "loads": [
-       {
-        "name": "Iluminación",
-        "room": "Dormitorio principal",
-        "va": 825
-       },
-       {
-        "name": "Iluminación",
-        "room": "Dormitorio 2",
-        "va": 528
-       }
-      ],
-      "phases": [
-       "B"
-      ],
-      "poles": 1,
-      "voltage": 120,
-      "va": 1353,
-      "amps": 11.28,
-      "designAmps": 11.28,
-      "breaker": 15,
-      "conductor": {
-       "size": "14",
-       "mm2": 2.08,
-       "material": "Cu",
-       "ampacity": 15
-      },
-      "ground": "14",
-      "lengthM": 12,
-      "dropPct": 2.32,
-      "gfci": null,
-      "afci": "210.12(B)"
-     },
-     {
-      "id": "C04",
-      "name": "Iluminación 4",
-      "kind": "lighting",
-      "rooms": [
-       "Dormitorio 3",
-       "Baño principal",
-       "Baño 2",
-       "Lavandería"
-      ],
-      "loads": [
-       {
-        "name": "Iluminación",
-        "room": "Dormitorio 3",
-        "va": 462
-       },
-       {
-        "name": "Iluminación",
-        "room": "Baño principal",
-        "va": 264
-       },
-       {
-        "name": "Iluminación",
-        "room": "Baño 2",
-        "va": 165
-       },
-       {
-        "name": "Iluminación",
-        "room": "Lavandería",
-        "va": 66
-       }
-      ],
-      "phases": [
-       "A"
-      ],
-      "poles": 1,
-      "voltage": 120,
-      "va": 957,
-      "amps": 7.98,
-      "designAmps": 7.98,
-      "breaker": 15,
-      "conductor": {
-       "size": "14",
-       "mm2": 2.08,
-       "material": "Cu",
-       "ampacity": 15
-      },
-      "ground": "14",
-      "lengthM": 12,
-      "dropPct": 1.64,
-      "gfci": null,
-      "afci": "210.12(B)"
-     },
-     {
-      "id": "C05",
-      "name": "Tomas",
-      "kind": "receptacles",
-      "rooms": [
-       "Sala",
-       "Dormitorio principal",
-       "Dormitorio 2",
-       "Dormitorio 3"
-      ],
-      "loads": [
-       {
-        "name": "Tomas",
-        "room": "Sala",
-        "va": 360
-       },
-       {
-        "name": "Tomas",
-        "room": "Dormitorio principal",
-        "va": 360
-       },
-       {
-        "name": "Tomas",
-        "room": "Dormitorio 2",
-        "va": 360
-       },
-       {
-        "name": "Tomas",
-        "room": "Dormitorio 3",
-        "va": 360
-       }
-      ],
-      "phases": [
-       "A"
-      ],
-      "poles": 1,
-      "voltage": 120,
-      "va": 1440,
-      "amps": 12,
-      "designAmps": 12,
-      "breaker": 20,
-      "conductor": {
-       "size": "12",
-       "mm2": 3.31,
-       "material": "Cu",
-       "ampacity": 20
-      },
-      "ground": "12",
-      "lengthM": 12,
-      "dropPct": 1.56,
-      "gfci": null,
-      "afci": "210.12(B)"
-     },
-     {
-      "id": "C06",
-      "name": "Cocina 1",
-      "kind": "kitchen",
-      "rooms": [
-       "Comedor"
-      ],
-      "loads": [
-       {
-        "name": "Tomas de cocina",
-        "room": "Comedor",
-        "va": 1500
-       }
-      ],
-      "phases": [
-       "A"
-      ],
-      "poles": 1,
-      "voltage": 120,
-      "va": 1500,
-      "amps": 12.5,
-      "designAmps": 12.5,
-      "breaker": 20,
-      "conductor": {
-       "size": "12",
-       "mm2": 3.31,
-       "material": "Cu",
-       "ampacity": 20
-      },
-      "ground": "12",
-      "lengthM": 12,
-      "dropPct": 1.63,
-      "gfci": "210.8(A)",
-      "afci": "210.12(B)"
-     },
-     {
-      "id": "C07",
-      "name": "Cocina 2",
-      "kind": "kitchen",
-      "rooms": [
-       "Comedor"
-      ],
-      "loads": [
-       {
-        "name": "Tomas de cocina",
-        "room": "Comedor",
-        "va": 1500
-       }
-      ],
-      "phases": [
-       "B"
-      ],
-      "poles": 1,
-      "voltage": 120,
-      "va": 1500,
-      "amps": 12.5,
-      "designAmps": 12.5,
-      "breaker": 20,
-      "conductor": {
-       "size": "12",
-       "mm2": 3.31,
-       "material": "Cu",
-       "ampacity": 20
-      },
-      "ground": "12",
-      "lengthM": 12,
-      "dropPct": 1.63,
-      "gfci": "210.8(A)",
-      "afci": "210.12(B)"
-     },
-     {
-      "id": "C08",
-      "name": "Lavandería",
-      "kind": "laundry",
-      "rooms": [
-       "Lavandería"
-      ],
-      "loads": [
-       {
-        "name": "Tomas de lavandería",
-        "room": "Lavandería",
-        "va": 1500
-       }
-      ],
-      "phases": [
-       "A"
-      ],
-      "poles": 1,
-      "voltage": 120,
-      "va": 1500,
-      "amps": 12.5,
-      "designAmps": 12.5,
-      "breaker": 20,
-      "conductor": {
-       "size": "12",
-       "mm2": 3.31,
-       "material": "Cu",
-       "ampacity": 20
-      },
-      "ground": "12",
-      "lengthM": 12,
-      "dropPct": 1.63,
-      "gfci": "210.8(A)",
-      "afci": "210.12(B)"
-     },
-     {
-      "id": "C09",
-      "name": "Baños",
-      "kind": "bathroom",
-      "rooms": [
-       "Baño principal",
-       "Baño 2"
-      ],
-      "loads": [
-       {
-        "name": "Tomas",
-        "room": "Baño principal",
-        "va": 180
-       },
-       {
-        "name": "Tomas",
-        "room": "Baño 2",
-        "va": 180
-       }
-      ],
-      "phases": [
-       "B"
-      ],
-      "poles": 1,
-      "voltage": 120,
-      "va": 360,
-      "amps": 3,
-      "designAmps": 3,
-      "breaker": 20,
-      "conductor": {
-       "size": "12",
-       "mm2": 3.31,
-       "material": "Cu",
-       "ampacity": 20
-      },
-      "ground": "12",
-      "lengthM": 12,
-      "dropPct": 0.39,
-      "gfci": "210.8(A)",
-      "afci": null
-     },
-     {
-      "id": "C10",
-      "name": "Estufa (Cocina)",
-      "kind": "dedicated",
-      "rooms": [
-       "Cocina"
-      ],
-      "loads": [
-       {
-        "name": "Estufa",
-        "room": "Cocina",
-        "va": 8000
-       }
-      ],
-      "phases": [
-       "A",
-       "B"
-      ],
-      "poles": 2,
-      "voltage": 240,
-      "va": 8000,
-      "amps": 33.33,
-      "designAmps": 33.33,
-      "breaker": 40,
-      "conductor": {
-       "size": "8",
-       "mm2": 8.37,
-       "material": "Cu",
-       "ampacity": 40
-      },
-      "ground": "10",
-      "lengthM": 12,
-      "dropPct": 0.85,
-      "gfci": null,
-      "afci": null
-     },
-     {
-      "id": "C11",
-      "name": "Secadora (Lavandería)",
-      "kind": "dedicated",
-      "rooms": [
-       "Lavandería"
-      ],
-      "loads": [
-       {
-        "name": "Secadora",
-        "room": "Lavandería",
-        "va": 5500
-       }
-      ],
-      "phases": [
-       "A",
-       "B"
-      ],
-      "poles": 2,
-      "voltage": 240,
-      "va": 5500,
-      "amps": 22.92,
-      "designAmps": 22.92,
-      "breaker": 30,
-      "conductor": {
-       "size": "10",
-       "mm2": 5.26,
-       "material": "Cu",
-       "ampacity": 30
-      },
-      "ground": "10",
-      "lengthM": 12,
-      "dropPct": 0.93,
-      "gfci": null,
-      "afci": null
-     },
-     {
-      "id": "C12",
-      "name": "Calentador (Lavandería)",
-      "kind": "dedicated",
-      "rooms": [
-       "Lavandería"
-      ],
-      "loads": [
-       {
-        "name": "Calentador",
-        "room": "Lavandería",
-        "va": 4500
-       }
-      ],
-      "phases": [
-       "A",
-       "B"
-      ],
-      "poles": 2,
-      "voltage": 240,
-      "va": 4500,
-      "amps": 18.75,
-      "designAmps": 23.44,
-      "breaker": 25,
-      "conductor": {
-       "size": "10",
-       "mm2": 5.26,
-       "material": "Cu",
-       "ampacity": 30
-      },
-      "ground": "10",
-      "lengthM": 12,
-      "dropPct": 0.76,
-      "gfci": null,
-      "afci": null
-     },
-     {
-      "id": "C13",
-      "name": "Lavaplatos (Cocina)",
-      "kind": "dedicated",
-      "rooms": [
-       "Cocina"
-      ],
-      "loads": [
-       {
-        "name": "Lavaplatos",
-        "room": "Cocina",
-        "va": 1200
-       }
-      ],
-      "phases": [
-       "B"
-      ],
-      "poles": 1,
-      "voltage": 120,
-      "va": 1200,
-      "amps": 10,
-      "designAmps": 10,
-      "breaker": 20,
-      "conductor": {
-       "size": "12",
-       "mm2": 3.31,
-       "material": "Cu",
-       "ampacity": 20
-      },
-      "ground": "12",
-      "lengthM": 12,
-      "dropPct": 1.3,
-      "gfci": null,
-      "afci": "210.12(B)"
-     },
-     {
-      "id": "C14",
-      "name": "Triturador (Cocina)",
-      "kind": "dedicated",
-      "rooms": [
-       "Cocina"
-      ],
-      "loads": [
-       {
-        "name": "Triturador",
-        "room": "Cocina",
-        "va": 900
-       }
-      ],
-      "phases": [
-       "A"
-      ],
-      "poles": 1,
-      "voltage": 120,
-      "va": 900,
-      "amps": 7.5,
-      "designAmps": 7.5,
-      "breaker": 20,
-      "conductor": {
-       "size": "12",
-       "mm2": 3.31,
-       "material": "Cu",
-       "ampacity": 20
-      },
-      "ground": "12",
-      "lengthM": 12,
-      "dropPct": 0.98,
-      "gfci": null,
-      "afci": "210.12(B)"
-     },
-     {
-      "id": "C15",
-      "name": "Microondas empotrado (Cocina)",
-      "kind": "dedicated",
-      "rooms": [
-       "Cocina"
-      ],
-      "loads": [
-       {
-        "name": "Microondas empotrado",
-        "room": "Cocina",
-        "va": 1500
-       }
-      ],
-      "phases": [
-       "B"
-      ],
-      "poles": 1,
-      "voltage": 120,
-      "va": 1500,
-      "amps": 12.5,
-      "designAmps": 12.5,
-      "breaker": 20,
-      "conductor": {
-       "size": "12",
-       "mm2": 3.31,
-       "material": "Cu",
-       "ampacity": 20
-      },
-      "ground": "12",
-      "lengthM": 12,
-      "dropPct": 1.63,
-      "gfci": null,
-      "afci": "210.12(B)"
-     },
-     {
-      "id": "C16",
-      "name": "Aire central 1 (Sala)",
-      "kind": "dedicated",
-      "rooms": [
-       "Sala"
-      ],
-      "loads": [
-       {
-        "name": "Aire central 1",
-        "room": "Sala",
-        "va": 3500
-       }
-      ],
-      "phases": [
-       "A",
-       "B"
-      ],
-      "poles": 2,
-      "voltage": 240,
-      "va": 3500,
-      "amps": 14.58,
-      "designAmps": 18.23,
-      "breaker": 20,
-      "conductor": {
-       "size": "12",
-       "mm2": 3.31,
-       "material": "Cu",
-       "ampacity": 20
-      },
-      "ground": "12",
-      "lengthM": 12,
-      "dropPct": 0.95,
-      "gfci": null,
-      "afci": null
-     },
-     {
-      "id": "C17",
-      "name": "Aire central 2 (Sala)",
-      "kind": "dedicated",
-      "rooms": [
-       "Sala"
-      ],
-      "loads": [
-       {
-        "name": "Aire central 2",
-        "room": "Sala",
-        "va": 3500
-       }
-      ],
-      "phases": [
-       "A",
-       "B"
-      ],
-      "poles": 2,
-      "voltage": 240,
-      "va": 3500,
-      "amps": 14.58,
-      "designAmps": 18.23,
-      "breaker": 20,
-      "conductor": {
-       "size": "12",
-       "mm2": 3.31,
-       "material": "Cu",
-       "ampacity": 20
-      },
-      "ground": "12",
-      "lengthM": 12,
-      "dropPct": 0.95,
-      "gfci": null,
-      "afci": null
-     }
-    ],
-    "balance": [
-     {
-      "phase": "A",
-      "va": 20117
-     },
-     {
-      "phase": "B",
-      "va": 19733
-     }
-    ],
-    "imbalancePct": 1,
-    "feeder": {
-     "mainBreaker": 150,
-     "poles": 2,
-     "conductor": {
-      "size": "1",
-      "mm2": 42.41,
-      "material": "Cu",
-      "ampacity": 130
-     },
-     "neutral": "1",
-     "ground": "6",
-     "lengthM": 15,
-     "dropPct": 0.87,
-     "totalDropPct": 3.19
-    },
-    "grounding": {
-     "electrodeConductor": "6",
-     "equipmentConductor": "6",
-     "rods": 2
-    },
-    "energyKWhMonth": null,
-    "issues": [
-     {
-      "severity": "info",
-      "code": "NEEDS_ENGINEER",
-      "message": "Resultado preliminar. Un ingeniero electricista debe revisarlo antes de construir."
-     }
-    ]
-   },
-   "diagram": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1184 870\" width=\"1184\" height=\"870\" font-family=\"Arial, Helvetica, sans-serif\" role=\"img\" aria-label=\"Diagrama unifilar de Vivienda\"><rect width=\"100%\" height=\"100%\" fill=\"#ffffff\"/><text x=\"40\" y=\"28\" font-size=\"16\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >Vivienda</text><text x=\"40\" y=\"46\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Diagrama unifilar · Servicio 120/240 V · 2 fases + N + T · NEC 2023</text><text x=\"100\" y=\"70\" font-size=\"10\" font-weight=\"400\" text-anchor=\"middle\" fill=\"#1f2937\" >Acometida</text><line x1=\"100\" y1=\"76\" x2=\"100\" y2=\"92\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><circle cx=\"100\" cy=\"107\" r=\"15\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"100\" y=\"111\" font-size=\"9\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >kWh</text><line x1=\"100\" y1=\"122\" x2=\"100\" y2=\"146\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"96\" y1=\"142\" x2=\"104\" y2=\"150\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"96\" y1=\"150\" x2=\"104\" y2=\"142\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"100\" y1=\"170\" x2=\"90\" y2=\"150\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"114\" y=\"156\" font-size=\"12\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >Principal 150 A 2P</text><line x1=\"100\" y1=\"170\" x2=\"100\" y2=\"250\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"114\" y=\"190\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Alimentador 1 AWG Cu · N 1 · T 6 · 15 m</text><text x=\"114\" y=\"205\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Demanda 32,708 VA · 137.59 A · caída 0.87 %</text><line x1=\"100\" y1=\"222\" x2=\"55\" y2=\"222\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"55\" y1=\"222\" x2=\"55\" y2=\"232\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"45\" y1=\"232\" x2=\"65\" y2=\"232\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"49\" y1=\"236\" x2=\"61\" y2=\"236\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"53\" y1=\"240\" x2=\"57\" y2=\"240\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"114\" y=\"226\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Electrodo: 2 varillas, 6 AWG Cu</text><line x1=\"40\" y1=\"250\" x2=\"1144\" y2=\"250\" stroke=\"#1f2937\" stroke-width=\"4\"/><g data-circuit=\"C01\"><line x1=\"64\" y1=\"250\" x2=\"64\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"60\" y1=\"266\" x2=\"68\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"60\" y1=\"274\" x2=\"68\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"64\" y1=\"294\" x2=\"54\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"64\" y1=\"294\" x2=\"64\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"59\" y1=\"310\" x2=\"69\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"73\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >15 A</text><text x=\"73\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"73\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >14 AWG</text><text x=\"73\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 14</text><rect x=\"71\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"86\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"64\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"64\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C01</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(61 386) rotate(90)\">Iluminación 1</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(73 386) rotate(90)\">1,320 VA · 12 m</text></g><g data-circuit=\"C02\"><line x1=\"156\" y1=\"250\" x2=\"156\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"152\" y1=\"266\" x2=\"160\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"152\" y1=\"274\" x2=\"160\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"156\" y1=\"294\" x2=\"146\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"156\" y1=\"294\" x2=\"156\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"151\" y1=\"310\" x2=\"161\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"165\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >15 A</text><text x=\"165\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"165\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >14 AWG</text><text x=\"165\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 14</text><rect x=\"163\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"178\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"156\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"156\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C02</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(153 386) rotate(90)\">Iluminación 2</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(165 386) rotate(90)\">1,320 VA · 12 m</text></g><g data-circuit=\"C03\"><line x1=\"248\" y1=\"250\" x2=\"248\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"244\" y1=\"266\" x2=\"252\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"244\" y1=\"274\" x2=\"252\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"248\" y1=\"294\" x2=\"238\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"248\" y1=\"294\" x2=\"248\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"243\" y1=\"310\" x2=\"253\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"257\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >15 A</text><text x=\"257\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"257\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >14 AWG</text><text x=\"257\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 14</text><rect x=\"255\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"270\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"248\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"248\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C03</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(245 386) rotate(90)\">Iluminación 3</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(257 386) rotate(90)\">1,353 VA · 12 m</text></g><g data-circuit=\"C04\"><line x1=\"340\" y1=\"250\" x2=\"340\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"336\" y1=\"266\" x2=\"344\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"336\" y1=\"274\" x2=\"344\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"340\" y1=\"294\" x2=\"330\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"340\" y1=\"294\" x2=\"340\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"335\" y1=\"310\" x2=\"345\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"349\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >15 A</text><text x=\"349\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"349\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >14 AWG</text><text x=\"349\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 14</text><rect x=\"347\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"362\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"340\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"340\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C04</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(337 386) rotate(90)\">Iluminación 4</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(349 386) rotate(90)\">957 VA · 12 m</text></g><g data-circuit=\"C05\"><line x1=\"432\" y1=\"250\" x2=\"432\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"428\" y1=\"266\" x2=\"436\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"428\" y1=\"274\" x2=\"436\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"432\" y1=\"294\" x2=\"422\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"432\" y1=\"294\" x2=\"432\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"427\" y1=\"310\" x2=\"437\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"441\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"441\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"441\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"441\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"439\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"454\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"432\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"432\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C05</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(429 386) rotate(90)\">Tomas</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(441 386) rotate(90)\">1,440 VA · 12 m</text></g><g data-circuit=\"C06\"><line x1=\"524\" y1=\"250\" x2=\"524\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"520\" y1=\"266\" x2=\"528\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"520\" y1=\"274\" x2=\"528\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"524\" y1=\"294\" x2=\"514\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"524\" y1=\"294\" x2=\"524\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"519\" y1=\"310\" x2=\"529\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"533\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"533\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"533\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"533\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"531\" y=\"336\" width=\"58\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"560\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI AFCI</text><circle cx=\"524\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"524\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C06</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(521 386) rotate(90)\">Cocina 1</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(533 386) rotate(90)\">1,500 VA · 12 m</text></g><g data-circuit=\"C07\"><line x1=\"616\" y1=\"250\" x2=\"616\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"612\" y1=\"266\" x2=\"620\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"612\" y1=\"274\" x2=\"620\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"616\" y1=\"294\" x2=\"606\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"616\" y1=\"294\" x2=\"616\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"611\" y1=\"310\" x2=\"621\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"625\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"625\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"625\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"625\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"623\" y=\"336\" width=\"58\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"652\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI AFCI</text><circle cx=\"616\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"616\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C07</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(613 386) rotate(90)\">Cocina 2</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(625 386) rotate(90)\">1,500 VA · 12 m</text></g><g data-circuit=\"C08\"><line x1=\"708\" y1=\"250\" x2=\"708\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"704\" y1=\"266\" x2=\"712\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"704\" y1=\"274\" x2=\"712\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"708\" y1=\"294\" x2=\"698\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"708\" y1=\"294\" x2=\"708\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"703\" y1=\"310\" x2=\"713\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"717\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"717\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"717\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"717\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"715\" y=\"336\" width=\"58\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"744\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI AFCI</text><circle cx=\"708\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"708\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C08</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(705 386) rotate(90)\">Lavandería</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(717 386) rotate(90)\">1,500 VA · 12 m</text></g><g data-circuit=\"C09\"><line x1=\"800\" y1=\"250\" x2=\"800\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"796\" y1=\"266\" x2=\"804\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"796\" y1=\"274\" x2=\"804\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"800\" y1=\"294\" x2=\"790\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"800\" y1=\"294\" x2=\"800\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"795\" y1=\"310\" x2=\"805\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"809\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"809\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"809\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"809\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"807\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"822\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI</text><circle cx=\"800\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"800\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C09</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(797 386) rotate(90)\">Baños</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(809 386) rotate(90)\">360 VA · 12 m</text></g><g data-circuit=\"C10\"><line x1=\"892\" y1=\"250\" x2=\"892\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"888\" y1=\"266\" x2=\"896\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"888\" y1=\"274\" x2=\"896\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"892\" y1=\"294\" x2=\"882\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"892\" y1=\"294\" x2=\"892\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"887\" y1=\"310\" x2=\"897\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><line x1=\"887\" y1=\"315\" x2=\"897\" y2=\"310\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"901\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >40 A</text><text x=\"901\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >2P AB</text><text x=\"901\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >8 AWG</text><text x=\"901\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 10</text><circle cx=\"892\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"892\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C10</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(889 386) rotate(90)\">Estufa (Cocina)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(901 386) rotate(90)\">8,000 VA · 12 m</text></g><g data-circuit=\"C11\"><line x1=\"984\" y1=\"250\" x2=\"984\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"980\" y1=\"266\" x2=\"988\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"980\" y1=\"274\" x2=\"988\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"984\" y1=\"294\" x2=\"974\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"984\" y1=\"294\" x2=\"984\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"979\" y1=\"310\" x2=\"989\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><line x1=\"979\" y1=\"315\" x2=\"989\" y2=\"310\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"993\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >30 A</text><text x=\"993\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >2P AB</text><text x=\"993\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >10 AWG</text><text x=\"993\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 10</text><circle cx=\"984\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"984\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C11</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(981 386) rotate(90)\">Secadora (Lavandería)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(993 386) rotate(90)\">5,500 VA · 12 m</text></g><g data-circuit=\"C12\"><line x1=\"1076\" y1=\"250\" x2=\"1076\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"1072\" y1=\"266\" x2=\"1080\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"1072\" y1=\"274\" x2=\"1080\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"1076\" y1=\"294\" x2=\"1066\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"1076\" y1=\"294\" x2=\"1076\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"1071\" y1=\"310\" x2=\"1081\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><line x1=\"1071\" y1=\"315\" x2=\"1081\" y2=\"310\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"1085\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >25 A</text><text x=\"1085\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >2P AB</text><text x=\"1085\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >10 AWG</text><text x=\"1085\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 10</text><circle cx=\"1076\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"1076\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C12</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(1073 386) rotate(90)\">Calentador (Lavandería)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(1085 386) rotate(90)\">4,500 VA · 12 m</text></g><line x1=\"40\" y1=\"550\" x2=\"1144\" y2=\"550\" stroke=\"#1f2937\" stroke-width=\"4\"/><line x1=\"40\" y1=\"250\" x2=\"40\" y2=\"550\" stroke=\"#1f2937\" stroke-width=\"4\"/><g data-circuit=\"C13\"><line x1=\"64\" y1=\"550\" x2=\"64\" y2=\"570\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"60\" y1=\"566\" x2=\"68\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"60\" y1=\"574\" x2=\"68\" y2=\"566\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"64\" y1=\"594\" x2=\"54\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"64\" y1=\"594\" x2=\"64\" y2=\"654\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"59\" y1=\"610\" x2=\"69\" y2=\"605\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"73\" y=\"580\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"73\" y=\"593\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"73\" y=\"618\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"73\" y=\"630\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"71\" y=\"636\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"86\" y=\"646\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"64\" cy=\"658\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"64\" y=\"676\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C13</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(61 686) rotate(90)\">Lavaplatos (Cocina)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(73 686) rotate(90)\">1,200 VA · 12 m</text></g><g data-circuit=\"C14\"><line x1=\"156\" y1=\"550\" x2=\"156\" y2=\"570\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"152\" y1=\"566\" x2=\"160\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"152\" y1=\"574\" x2=\"160\" y2=\"566\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"156\" y1=\"594\" x2=\"146\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"156\" y1=\"594\" x2=\"156\" y2=\"654\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"151\" y1=\"610\" x2=\"161\" y2=\"605\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"165\" y=\"580\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"165\" y=\"593\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"165\" y=\"618\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"165\" y=\"630\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"163\" y=\"636\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"178\" y=\"646\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"156\" cy=\"658\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"156\" y=\"676\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C14</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(153 686) rotate(90)\">Triturador (Cocina)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(165 686) rotate(90)\">900 VA · 12 m</text></g><g data-circuit=\"C15\"><line x1=\"248\" y1=\"550\" x2=\"248\" y2=\"570\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"244\" y1=\"566\" x2=\"252\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"244\" y1=\"574\" x2=\"252\" y2=\"566\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"248\" y1=\"594\" x2=\"238\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"248\" y1=\"594\" x2=\"248\" y2=\"654\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"243\" y1=\"610\" x2=\"253\" y2=\"605\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"257\" y=\"580\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"257\" y=\"593\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"257\" y=\"618\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"257\" y=\"630\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"255\" y=\"636\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"270\" y=\"646\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"248\" cy=\"658\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"248\" y=\"676\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C15</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(245 686) rotate(90)\">Microondas empotrado (Coc…</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(257 686) rotate(90)\">1,500 VA · 12 m</text></g><g data-circuit=\"C16\"><line x1=\"340\" y1=\"550\" x2=\"340\" y2=\"570\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"336\" y1=\"566\" x2=\"344\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"336\" y1=\"574\" x2=\"344\" y2=\"566\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"340\" y1=\"594\" x2=\"330\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"340\" y1=\"594\" x2=\"340\" y2=\"654\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"335\" y1=\"610\" x2=\"345\" y2=\"605\" stroke=\"#1f2937\" stroke-width=\"1\"/><line x1=\"335\" y1=\"615\" x2=\"345\" y2=\"610\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"349\" y=\"580\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"349\" y=\"593\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >2P AB</text><text x=\"349\" y=\"618\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"349\" y=\"630\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><circle cx=\"340\" cy=\"658\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"340\" y=\"676\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C16</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(337 686) rotate(90)\">Aire central 1 (Sala)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(349 686) rotate(90)\">3,500 VA · 12 m</text></g><g data-circuit=\"C17\"><line x1=\"432\" y1=\"550\" x2=\"432\" y2=\"570\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"428\" y1=\"566\" x2=\"436\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"428\" y1=\"574\" x2=\"436\" y2=\"566\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"432\" y1=\"594\" x2=\"422\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"432\" y1=\"594\" x2=\"432\" y2=\"654\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"427\" y1=\"610\" x2=\"437\" y2=\"605\" stroke=\"#1f2937\" stroke-width=\"1\"/><line x1=\"427\" y1=\"615\" x2=\"437\" y2=\"610\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"441\" y=\"580\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"441\" y=\"593\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >2P AB</text><text x=\"441\" y=\"618\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"441\" y=\"630\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><circle cx=\"432\" cy=\"658\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"432\" y=\"676\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C17</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(429 686) rotate(90)\">Aire central 2 (Sala)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(441 686) rotate(90)\">3,500 VA · 12 m</text></g></svg>"
+      "diagram": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1184 870\" width=\"1184\" height=\"870\" font-family=\"Arial, Helvetica, sans-serif\" role=\"img\" aria-label=\"Diagrama unifilar de Vivienda\"><rect width=\"100%\" height=\"100%\" fill=\"#ffffff\"/><text x=\"40\" y=\"28\" font-size=\"16\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >Vivienda</text><text x=\"40\" y=\"46\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Diagrama unifilar · Servicio 120/240 V · 2 fases + N + T · NEC 2023</text><text x=\"100\" y=\"70\" font-size=\"10\" font-weight=\"400\" text-anchor=\"middle\" fill=\"#1f2937\" >Acometida</text><line x1=\"100\" y1=\"76\" x2=\"100\" y2=\"92\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><circle cx=\"100\" cy=\"107\" r=\"15\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"100\" y=\"111\" font-size=\"9\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >kWh</text><line x1=\"100\" y1=\"122\" x2=\"100\" y2=\"146\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"96\" y1=\"142\" x2=\"104\" y2=\"150\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"96\" y1=\"150\" x2=\"104\" y2=\"142\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"100\" y1=\"170\" x2=\"90\" y2=\"150\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"114\" y=\"156\" font-size=\"12\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >Principal 150 A 2P</text><line x1=\"100\" y1=\"170\" x2=\"100\" y2=\"250\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"114\" y=\"190\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Alimentador 1 AWG Cu · N 1 · T 6 · 15 m</text><text x=\"114\" y=\"205\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Demanda 32,708 VA · 136.66 A · caída 0.86 %</text><line x1=\"100\" y1=\"222\" x2=\"55\" y2=\"222\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"55\" y1=\"222\" x2=\"55\" y2=\"232\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"45\" y1=\"232\" x2=\"65\" y2=\"232\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"49\" y1=\"236\" x2=\"61\" y2=\"236\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"53\" y1=\"240\" x2=\"57\" y2=\"240\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"114\" y=\"226\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Electrodo: 2 varillas, 6 AWG Cu</text><line x1=\"40\" y1=\"250\" x2=\"1144\" y2=\"250\" stroke=\"#1f2937\" stroke-width=\"4\"/><g data-circuit=\"C01\"><line x1=\"64\" y1=\"250\" x2=\"64\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"60\" y1=\"266\" x2=\"68\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"60\" y1=\"274\" x2=\"68\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"64\" y1=\"294\" x2=\"54\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"64\" y1=\"294\" x2=\"64\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"59\" y1=\"310\" x2=\"69\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"73\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >15 A</text><text x=\"73\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"73\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >14 AWG</text><text x=\"73\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 14</text><rect x=\"71\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"86\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"64\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"64\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C01</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(61 386) rotate(90)\">Iluminación 1</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(73 386) rotate(90)\">1,320 VA · 12 m</text></g><g data-circuit=\"C02\"><line x1=\"156\" y1=\"250\" x2=\"156\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"152\" y1=\"266\" x2=\"160\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"152\" y1=\"274\" x2=\"160\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"156\" y1=\"294\" x2=\"146\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"156\" y1=\"294\" x2=\"156\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"151\" y1=\"310\" x2=\"161\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"165\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >15 A</text><text x=\"165\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"165\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >14 AWG</text><text x=\"165\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 14</text><rect x=\"163\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"178\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"156\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"156\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C02</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(153 386) rotate(90)\">Iluminación 2</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(165 386) rotate(90)\">1,155 VA · 12 m</text></g><g data-circuit=\"C03\"><line x1=\"248\" y1=\"250\" x2=\"248\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"244\" y1=\"266\" x2=\"252\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"244\" y1=\"274\" x2=\"252\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"248\" y1=\"294\" x2=\"238\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"248\" y1=\"294\" x2=\"248\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"243\" y1=\"310\" x2=\"253\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"257\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"257\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"257\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"257\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"255\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"270\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"248\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"248\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C03</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(245 386) rotate(90)\">Tomas 1</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(257 386) rotate(90)\">1,440 VA · 12 m</text></g><g data-circuit=\"C04\"><line x1=\"340\" y1=\"250\" x2=\"340\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"336\" y1=\"266\" x2=\"344\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"336\" y1=\"274\" x2=\"344\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"340\" y1=\"294\" x2=\"330\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"340\" y1=\"294\" x2=\"340\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"335\" y1=\"310\" x2=\"345\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"349\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"349\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"349\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"349\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"347\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"362\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"340\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"340\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C04</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(337 386) rotate(90)\">Tomas 2</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(349 386) rotate(90)\">360 VA · 12 m</text></g><g data-circuit=\"C05\"><line x1=\"432\" y1=\"250\" x2=\"432\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"428\" y1=\"266\" x2=\"436\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"428\" y1=\"274\" x2=\"436\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"432\" y1=\"294\" x2=\"422\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"432\" y1=\"294\" x2=\"432\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"427\" y1=\"310\" x2=\"437\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"441\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"441\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"441\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"441\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"439\" y=\"336\" width=\"58\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"468\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI AFCI</text><circle cx=\"432\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"432\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C05</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(429 386) rotate(90)\">Cocina 1</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(441 386) rotate(90)\">1,500 VA · 12 m</text></g><g data-circuit=\"C06\"><line x1=\"524\" y1=\"250\" x2=\"524\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"520\" y1=\"266\" x2=\"528\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"520\" y1=\"274\" x2=\"528\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"524\" y1=\"294\" x2=\"514\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"524\" y1=\"294\" x2=\"524\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"519\" y1=\"310\" x2=\"529\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"533\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"533\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"533\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"533\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"531\" y=\"336\" width=\"58\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"560\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI AFCI</text><circle cx=\"524\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"524\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C06</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(521 386) rotate(90)\">Cocina 2</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(533 386) rotate(90)\">1,500 VA · 12 m</text></g><g data-circuit=\"C07\"><line x1=\"616\" y1=\"250\" x2=\"616\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"612\" y1=\"266\" x2=\"620\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"612\" y1=\"274\" x2=\"620\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"616\" y1=\"294\" x2=\"606\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"616\" y1=\"294\" x2=\"616\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"611\" y1=\"310\" x2=\"621\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"625\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"625\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"625\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"625\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"623\" y=\"336\" width=\"58\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"652\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI AFCI</text><circle cx=\"616\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"616\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C07</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(613 386) rotate(90)\">Lavandería</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(625 386) rotate(90)\">1,500 VA · 12 m</text></g><g data-circuit=\"C08\"><line x1=\"708\" y1=\"250\" x2=\"708\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"704\" y1=\"266\" x2=\"712\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"704\" y1=\"274\" x2=\"712\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"708\" y1=\"294\" x2=\"698\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"708\" y1=\"294\" x2=\"708\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"703\" y1=\"310\" x2=\"713\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"717\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"717\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"717\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"717\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"715\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"730\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI</text><circle cx=\"708\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"708\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C08</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(705 386) rotate(90)\">Baños</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(717 386) rotate(90)\">360 VA · 12 m</text></g><g data-circuit=\"C09\"><line x1=\"800\" y1=\"250\" x2=\"800\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"796\" y1=\"266\" x2=\"804\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"796\" y1=\"274\" x2=\"804\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"800\" y1=\"294\" x2=\"790\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"800\" y1=\"294\" x2=\"800\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"795\" y1=\"310\" x2=\"805\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><line x1=\"795\" y1=\"315\" x2=\"805\" y2=\"310\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"809\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >40 A</text><text x=\"809\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >2P AB</text><text x=\"809\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >8 AWG</text><text x=\"809\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 10</text><circle cx=\"800\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"800\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C09</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(797 386) rotate(90)\">Estufa (Cocina)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(809 386) rotate(90)\">8,000 VA · 12 m</text></g><g data-circuit=\"C10\"><line x1=\"892\" y1=\"250\" x2=\"892\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"888\" y1=\"266\" x2=\"896\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"888\" y1=\"274\" x2=\"896\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"892\" y1=\"294\" x2=\"882\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"892\" y1=\"294\" x2=\"892\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"887\" y1=\"310\" x2=\"897\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><line x1=\"887\" y1=\"315\" x2=\"897\" y2=\"310\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"901\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >30 A</text><text x=\"901\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >2P AB</text><text x=\"901\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >10 AWG</text><text x=\"901\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 10</text><circle cx=\"892\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"892\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C10</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(889 386) rotate(90)\">Secadora (Lavandería)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(901 386) rotate(90)\">5,500 VA · 12 m</text></g><g data-circuit=\"C11\"><line x1=\"984\" y1=\"250\" x2=\"984\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"980\" y1=\"266\" x2=\"988\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"980\" y1=\"274\" x2=\"988\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"984\" y1=\"294\" x2=\"974\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"984\" y1=\"294\" x2=\"984\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"979\" y1=\"310\" x2=\"989\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><line x1=\"979\" y1=\"315\" x2=\"989\" y2=\"310\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"993\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >25 A</text><text x=\"993\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >2P AB</text><text x=\"993\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >10 AWG</text><text x=\"993\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 10</text><circle cx=\"984\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"984\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C11</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(981 386) rotate(90)\">Calentador (Lavandería)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(993 386) rotate(90)\">4,500 VA · 12 m</text></g><g data-circuit=\"C12\"><line x1=\"1076\" y1=\"250\" x2=\"1076\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"1072\" y1=\"266\" x2=\"1080\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"1072\" y1=\"274\" x2=\"1080\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"1076\" y1=\"294\" x2=\"1066\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"1076\" y1=\"294\" x2=\"1076\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"1071\" y1=\"310\" x2=\"1081\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"1085\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"1085\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"1085\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"1085\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"1083\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"1098\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"1076\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"1076\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C12</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(1073 386) rotate(90)\">Lavaplatos (Cocina)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(1085 386) rotate(90)\">1,200 VA · 12 m</text></g><line x1=\"40\" y1=\"550\" x2=\"1144\" y2=\"550\" stroke=\"#1f2937\" stroke-width=\"4\"/><line x1=\"40\" y1=\"250\" x2=\"40\" y2=\"550\" stroke=\"#1f2937\" stroke-width=\"4\"/><g data-circuit=\"C13\"><line x1=\"64\" y1=\"550\" x2=\"64\" y2=\"570\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"60\" y1=\"566\" x2=\"68\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"60\" y1=\"574\" x2=\"68\" y2=\"566\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"64\" y1=\"594\" x2=\"54\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"64\" y1=\"594\" x2=\"64\" y2=\"654\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"59\" y1=\"610\" x2=\"69\" y2=\"605\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"73\" y=\"580\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"73\" y=\"593\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"73\" y=\"618\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"73\" y=\"630\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"71\" y=\"636\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"86\" y=\"646\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"64\" cy=\"658\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"64\" y=\"676\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C13</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(61 686) rotate(90)\">Triturador (Cocina)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(73 686) rotate(90)\">900 VA · 12 m</text></g><g data-circuit=\"C14\"><line x1=\"156\" y1=\"550\" x2=\"156\" y2=\"570\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"152\" y1=\"566\" x2=\"160\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"152\" y1=\"574\" x2=\"160\" y2=\"566\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"156\" y1=\"594\" x2=\"146\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"156\" y1=\"594\" x2=\"156\" y2=\"654\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"151\" y1=\"610\" x2=\"161\" y2=\"605\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"165\" y=\"580\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"165\" y=\"593\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"165\" y=\"618\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"165\" y=\"630\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"163\" y=\"636\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"178\" y=\"646\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"156\" cy=\"658\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"156\" y=\"676\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C14</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(153 686) rotate(90)\">Microondas empotrado (Coc…</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(165 686) rotate(90)\">1,500 VA · 12 m</text></g><g data-circuit=\"C15\"><line x1=\"248\" y1=\"550\" x2=\"248\" y2=\"570\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"244\" y1=\"566\" x2=\"252\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"244\" y1=\"574\" x2=\"252\" y2=\"566\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"248\" y1=\"594\" x2=\"238\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"248\" y1=\"594\" x2=\"248\" y2=\"654\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"243\" y1=\"610\" x2=\"253\" y2=\"605\" stroke=\"#1f2937\" stroke-width=\"1\"/><line x1=\"243\" y1=\"615\" x2=\"253\" y2=\"610\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"257\" y=\"580\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"257\" y=\"593\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >2P AB</text><text x=\"257\" y=\"618\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"257\" y=\"630\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><circle cx=\"248\" cy=\"658\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"248\" y=\"676\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C15</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(245 686) rotate(90)\">Aire central 1 (Sala)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(257 686) rotate(90)\">3,500 VA · 12 m</text></g><g data-circuit=\"C16\"><line x1=\"340\" y1=\"550\" x2=\"340\" y2=\"570\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"336\" y1=\"566\" x2=\"344\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"336\" y1=\"574\" x2=\"344\" y2=\"566\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"340\" y1=\"594\" x2=\"330\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"340\" y1=\"594\" x2=\"340\" y2=\"654\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"335\" y1=\"610\" x2=\"345\" y2=\"605\" stroke=\"#1f2937\" stroke-width=\"1\"/><line x1=\"335\" y1=\"615\" x2=\"345\" y2=\"610\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"349\" y=\"580\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"349\" y=\"593\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >2P AB</text><text x=\"349\" y=\"618\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"349\" y=\"630\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><circle cx=\"340\" cy=\"658\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"340\" y=\"676\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C16</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(337 686) rotate(90)\">Aire central 2 (Sala)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(349 686) rotate(90)\">3,500 VA · 12 m</text></g></svg>"
+    }
   }
- }
 }

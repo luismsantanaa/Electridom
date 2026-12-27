@@ -1,3 +1,4 @@
+import { plain } from './rooms';
 import type { Connection, EquipmentInput, EquipmentKind, Room } from './types';
 
 /** One unit of the equipment the user listed. */
@@ -19,8 +20,12 @@ const RESISTIVE: readonly EquipmentKind[] = [
   'heating',
 ];
 
-export const defaultPowerFactor = (kind: EquipmentKind) =>
-  RESISTIVE.includes(kind) ? 1 : 0.9;
+/** Plugged in, but they only heat. */
+const HEATS =
+  /secador.? de pelo|plancha|tostador|cafetera|freidora|olla|hervidor|tetera|ducha/;
+
+export const defaultPowerFactor = (kind: EquipmentKind, name = '') =>
+  RESISTIVE.includes(kind) || HEATS.test(plain(name)) ? 1 : 0.9;
 
 /** Heaters and vehicle chargers count as continuous whatever the user says. */
 const ALWAYS_CONTINUOUS: readonly EquipmentKind[] = [
@@ -43,7 +48,9 @@ export function expandUnits(
       room,
       kind: item.kind,
       watts: item.watts,
-      va: item.watts / (item.powerFactor ?? defaultPowerFactor(item.kind)),
+      va:
+        item.watts /
+        (item.powerFactor ?? defaultPowerFactor(item.kind, item.name)),
       connection: item.connection ?? '120',
       continuous: item.continuous || ALWAYS_CONTINUOUS.includes(item.kind),
       circuit: item.circuit?.trim() || undefined,

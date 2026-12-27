@@ -49,6 +49,11 @@ const RECEPTACLE_BREAKER = 20;
 
 const sum = (pieces: Piece[]) => pieces.reduce((t, p) => t + p.va, 0);
 
+const listedLights = (room: Room, units: Unit[]) =>
+  units
+    .filter((u) => u.kind === 'lighting' && u.room === room)
+    .reduce((total, u) => total + u.va, 0);
+
 /** Lighting of each room: by area, or the listed fixtures when they add up to more. */
 export function lightingByRoom(
   rooms: Room[],
@@ -57,9 +62,7 @@ export function lightingByRoom(
 ): Map<string, number> {
   return new Map(
     rooms.map((room) => {
-      const listed = units
-        .filter((u) => u.kind === 'lighting' && u.room === room)
-        .reduce((total, u) => total + u.va, 0);
+      const listed = listedLights(room, units);
       const minimum = isHabitable(room.kind)
         ? room.areaM2 * rules.LIGHTING_VA_PER_M2
         : 0;
@@ -67,6 +70,12 @@ export function lightingByRoom(
     }),
   );
 }
+
+/** How full a circuit may be when several things share it. */
+export const sharedUse = (kind: CircuitKind, rules: RuleValues) =>
+  kind === 'kitchen' || kind === 'bathroom'
+    ? rules.APPLIANCE_CIRCUIT_USE
+    : rules.SHARED_CIRCUIT_USE;
 
 /** Fills one circuit after another, in order, so each one covers nearby rooms. */
 function fillInOrder(pieces: Piece[], capacity: number): Piece[][] {
@@ -79,8 +88,19 @@ function fillInOrder(pieces: Piece[], capacity: number): Piece[][] {
   return bins;
 }
 
-/** Spreads the load over the fewest circuits that hold it, and at least `minimum`. */
-function spread(pieces: Piece[], capacity: number, minimum: number): Piece[][] {
+/**
+ * Spreads the load over the fewest circuits that hold it, and at least `minimum`.
+ * What is over `largest` stays alone.
+ */
+function spread(
+  pieces: Piece[],
+  capacity: number,
+  minimum: number,
+  largest = capacity,
+): Piece[][] {
+  const fits = (bin: Piece[]) =>
+    bin.length <= 1 ||
+    (sum(bin) <= capacity + 0.01 && bin.every((p) => p.va <= largest + 0.01));
   const sorted = [...pieces].sort((a, b) => b.va - a.va);
   for (let count = Math.max(minimum, 1); ; count++) {
     const bins: Piece[][] = Array.from({ length: count }, () => []);
@@ -88,10 +108,23 @@ function spread(pieces: Piece[], capacity: number, minimum: number): Piece[][] {
       bins.reduce((a, b) => (sum(b) < sum(a) ? b : a)).push(piece);
     }
     // A single appliance over the capacity cannot be split
-    if (bins.every((bin) => bin.length <= 1 || sum(bin) <= capacity + 0.01)) {
-      return bins;
-    }
+    if (bins.every(fits)) return bins;
   }
+}
+
+/** Nearby rooms together, unless mixing them saves a circuit. */
+function fewest(pieces: Piece[], capacity: number): Piece[][] {
+  const nearby = fillInOrder(pieces, capacity);
+  if (nearby.length <= Math.ceil(sum(pieces) / capacity - 0.001)) return nearby;
+  const mixed = spread(pieces, capacity, 1);
+  if (mixed.length >= nearby.length) return nearby;
+  const place = (bin: Piece[]) =>
+    Math.min(...bin.map((p) => pieces.indexOf(p)));
+  return mixed
+    .map((bin) =>
+      [...bin].sort((a, b) => pieces.indexOf(a) - pieces.indexOf(b)),
+    )
+    .sort((a, b) => place(a) - place(b));
 }
 
 /** A big room takes more than one lighting circuit. */
@@ -121,9 +154,8 @@ function draftCircuits(
   { rules }: CircuitContext,
 ): Draft[] {
   const drafts: Draft[] = [];
-  const lighting = lightingByRoom(rooms, units, rules);
-  const capacity = (breaker: number) =>
-    breaker * 120 * rules.SHARED_CIRCUIT_USE;
+  const capacity = (breaker: number, kind: CircuitKind = 'receptacles') =>
+    breaker * 120 * sharedUse(kind, rules);
   const levels = levelsOf(rooms);
   /** The floor only matters when there is more than one. */
   const floor = (level: number) => (levels.length > 1 ? level : undefined);
@@ -166,58 +198,98 @@ function draftCircuits(
   }
   const automatic = units.filter((u) => !u.circuit && u.kind !== 'lighting');
 
+  const isKitchen = (room: Room) => ['cocina', 'comedor'].includes(room.kind);
+  const ofKind = (kind: Unit['kind']) =>
+    automatic.filter((u) => u.kind === kind && u.connection === '120');
+  const isSmall = (u: Unit) =>
+    u.kind === 'fixed' &&
+    u.connection === '120' &&
+    u.watts < rules.FIXED_APPLIANCE_MIN_W;
+  /** Rooms whose outlets are on the general circuits. */
+  const hasGeneralOutlets = (room: Room) =>
+    !isKitchen(room) && !['bano', 'lavanderia', 'garaje'].includes(room.kind);
+
+  // The load by area covers the lights and the general outlets of the floor
+  const shareOf = (level: number) =>
+    rooms.some((r) => r.level === level && hasGeneralOutlets(r))
+      ? rules.LIGHTING_CIRCUIT_SHARE
+      : 1;
+  const areaLoad = (room: Room) =>
+    isHabitable(room.kind) ? room.areaM2 * rules.LIGHTING_VA_PER_M2 : 0;
+
+  // Small fastened equipment goes with the lights, if it takes little of them
+  const withLights = new Set<Unit>();
   for (const level of levels) {
+    const small = automatic.filter(
+      (u) =>
+        isSmall(u) &&
+        u.room.level === level &&
+        !NO_AFCI_ROOMS.includes(u.room.kind),
+    );
+    const design = small
+      .map(pieceOf)
+      .reduce((total, p) => total + p.va * p.factor, 0);
+    if (design <= LIGHTING_BREAKER * 120 * rules.FIXED_WITH_LIGHTS_USE) {
+      small.forEach((u) => withLights.add(u));
+    }
+  }
+
+  for (const level of levels) {
+    const share = shareOf(level);
     const pieces = rooms
       .filter((room) => room.level === level)
       .flatMap((room) => {
-        const va = lighting.get(room.name)!;
-        return slice(
-          va > 0
-            ? { name: 'Iluminación', room, va, factor: 1 }
-            : allowance(room, 1, 'Iluminación'),
-          capacity(LIGHTING_BREAKER),
-        );
+        const va = Math.max(listedLights(room, units), areaLoad(room) * share);
+        return [
+          ...slice(
+            va > 0
+              ? { name: 'Iluminación', room, va, factor: 1 }
+              : allowance(room, 1, 'Iluminación'),
+            capacity(LIGHTING_BREAKER),
+          ),
+          ...[...withLights].filter((u) => u.room === room).map(pieceOf),
+        ];
       });
     add(
       'Iluminación',
       'lighting',
-      fillInOrder(pieces, capacity(LIGHTING_BREAKER)),
+      fewest(pieces, capacity(LIGHTING_BREAKER)),
       LIGHTING_BREAKER,
       { level: floor(level) },
     );
   }
 
-  const isKitchen = (room: Room) => ['cocina', 'comedor'].includes(room.kind);
-  const ofKind = (kind: Unit['kind']) =>
-    automatic.filter((u) => u.kind === kind && u.connection === '120');
   const portable = ofKind('receptacle');
   const outletsIn = (test: (room: Room) => boolean) =>
     portable.filter((u) => test(u.room)).map(pieceOf);
 
   for (const level of levels) {
-    const pieces = rooms
-      .filter(
-        (room) =>
-          room.level === level &&
-          !isKitchen(room) &&
-          !['bano', 'lavanderia', 'garaje'].includes(room.kind),
-      )
-      .flatMap((room) => {
-        const listed = outletsIn((r) => r === room);
-        const outlets =
-          ['pasillo', 'escalera', 'closet'].includes(room.kind) ||
-          !isHabitable(room.kind)
-            ? 1
-            : 2;
-        return listed.length ? listed : [allowance(room, outlets)];
-      });
-    add(
-      'Tomas',
-      'receptacles',
-      fillInOrder(pieces, capacity(RECEPTACLE_BREAKER)),
-      RECEPTACLE_BREAKER,
-      { level: floor(level) },
+    const served = rooms.filter(
+      (room) => room.level === level && hasGeneralOutlets(room),
     );
+    const pieces = served.flatMap((room) => {
+      const listed = outletsIn((r) => r === room);
+      const outlets =
+        ['pasillo', 'escalera', 'closet'].includes(room.kind) ||
+        !isHabitable(room.kind)
+          ? 1
+          : 2;
+      return listed.length ? listed : [allowance(room, outlets)];
+    });
+    const bins = fewest(pieces, capacity(RECEPTACLE_BREAKER));
+    if (served.length) {
+      // Enough circuits for their part of the load by area, whatever was listed
+      const load = rooms
+        .filter((r) => r.level === level)
+        .reduce((total, r) => total + areaLoad(r), 0);
+      const part = load * (1 - shareOf(level));
+      const needed = Math.ceil(part / (RECEPTACLE_BREAKER * 120) - 0.001);
+      const largest = served.reduce((a, b) => (b.areaM2 > a.areaM2 ? b : a));
+      while (bins.length < needed) bins.push([allowance(largest, 2)]);
+    }
+    add('Tomas', 'receptacles', bins, RECEPTACLE_BREAKER, {
+      level: floor(level),
+    });
   }
 
   const kitchen = [...ofKind('kitchen').map(pieceOf), ...outletsIn(isKitchen)];
@@ -225,8 +297,9 @@ function draftCircuits(
   if (kitchen.length || kitchenRooms.length) {
     const bins = spread(
       kitchen,
-      capacity(RECEPTACLE_BREAKER),
+      capacity(RECEPTACLE_BREAKER, 'kitchen'),
       rules.SMALL_APPLIANCE_CIRCUITS,
+      capacity(RECEPTACLE_BREAKER),
     ).map((bin) =>
       bin.length
         ? bin
@@ -282,19 +355,20 @@ function draftCircuits(
       add(
         name,
         circuitKind,
-        spread(pieces, capacity(RECEPTACLE_BREAKER), 1),
+        spread(
+          pieces,
+          capacity(RECEPTACLE_BREAKER, circuitKind),
+          1,
+          capacity(RECEPTACLE_BREAKER),
+        ),
         RECEPTACLE_BREAKER,
       );
     }
   }
 
-  const isSmall = (u: Unit) =>
-    u.kind === 'fixed' &&
-    u.connection === '120' &&
-    u.watts < rules.FIXED_APPLIANCE_MIN_W;
   for (const level of levels) {
     const pieces = automatic
-      .filter((u) => isSmall(u) && u.room.level === level)
+      .filter((u) => isSmall(u) && !withLights.has(u) && u.room.level === level)
       .map(pieceOf);
     if (pieces.length) {
       add(
@@ -475,7 +549,7 @@ export function buildCircuits(
     const designAmps = ampsOf(designVa, draft.connection, service);
     const needed =
       draft.pieces.length > 1
-        ? Math.max(designAmps, amps / rules.SHARED_CIRCUIT_USE)
+        ? Math.max(designAmps, amps / sharedUse(draft.kind, rules))
         : designAmps;
     return { draft, va, amps, designAmps, needed };
   });
