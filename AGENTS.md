@@ -13,7 +13,7 @@
 
 ```
 CalculadoraElectricaRD/
-├── backend/                    # NestJS 10 + TypeScript + PostgreSQL
+├── backend/                    # NestJS 11 + TypeScript + PostgreSQL
 ├── frontend/                   # React 19 + Vite + TypeScript
 ├── plan-service/               # Python 3.12 + FastAPI
 ├── shared/                     # Código compartido (types, utils, configs)
@@ -32,7 +32,6 @@ CalculadoraElectricaRD/
 cd backend
 npm install
 npm run migration:run    # Ejecutar migraciones PostgreSQL
-npm run seed            # Cargar datos iniciales
 npm run start:dev       # Servidor desarrollo (puerto 3000)
 npm run test:unit       # Tests unitarios
 npm run test:e2e        # Tests E2E (requiere DB)
@@ -120,77 +119,31 @@ MINIO_ACCESS_KEY=electridom
 MINIO_SECRET_KEY=electridom123
 ```
 
-## Estado Actual del Proyecto (Septiembre 2026)
+## Estado Actual del Proyecto (Diciembre 2026)
 
-### Migración V2 Completada ✅
+El detalle, las cifras y los pendientes están en `ESTADO_PROYECTO.md`. Lo que hay que saber antes de cambiar código:
 
-- ✅ **Fase 0**: Infraestructura completada (plan-service, Docker Compose, CI/CD)
-- ✅ **Fase 1**: Migración MariaDB → PostgreSQL completada
-- ✅ **Fase 2**: Plan Service endpoints funcionales
-- ✅ **Fase 3**: Pipeline DXF completo (parser, polígonos, clasificador)
-- ✅ **Fase 4**: Pipeline PDF completo (vectorial, raster, OCR, mixed)
-- ✅ **Fase 5**: Frontend React 19 + Vite + TypeScript (auth, calculadora, proyectos)
-- ✅ **Fase 6**: Visualización Interactiva (Fabric.js visor 2D, D3.js gráficas, editor)
-- ✅ **Fase 7**: AI/ML fallback (OpenAI Vision), documentación
-- ✅ **Sprint 21**: Exportación avanzada unifilar (PDF/JSON + balance de fases)
-
-### Formatos de Imagen Soportados
-
-| Formato | Extensión | Estado |
-|---------|-----------|--------|
-| PDF | `.pdf` | ✅ Vectorial, raster, mixto |
-| DXF | `.dxf` | ✅ ezdxf + Shapely |
-| DWG | `.dwg` | ✅ Redirigido a PDF |
-| PNG | `.png` | ✅ OpenCV raster |
-| JPG/JPEG | `.jpg`, `.jpeg` | ✅ OpenCV raster |
-| WEBP | `.webp` | ✅ OpenCV raster |
-| TIFF | `.tiff` | ✅ OpenCV raster |
-
-### Deuda Técnica Conocida
-
-**✅ TODA LA DEUDA TÉCNICA RESUELTA** (Septiembre 2026)
-
-- ✅ Backend build funcional (18 TypeScript errors fixed)
-- ✅ Migraciones PostgreSQL ejecutadas (17 migraciones, 30 tablas)
-- ✅ Seeds cargados (222 registros en 10 tablas)
-- ✅ E2E tests infraestructura lista (puerto DB corregido, LlmGateway graceful)
-- ✅ mypy type checking limpio (43 archivos Python, 0 errores)
-- ✅ YOLOv8 detector scaffold (listo para modelo entrenado)
-- ✅ Code review completado y fixes aplicados
+- **Un solo motor de cálculo**: `backend/src/modules/dwelling/engine/`. Los valores del NEC 2023 están únicamente en `nec-2023.ts`, cada uno con su artículo. Si cambia el resultado de una misma entrada, sube `ENGINE_VERSION`.
+- **Debe servir para cualquier vivienda**, no solo para la de ejemplo.
+- **Las versiones guardadas no se recalculan.** Las del motor anterior no tienen `input` ni `result`.
+- **Base de datos**: solo migraciones (`backend/src/database/migrations`), que se aplican al iniciar el backend. No hay seeds que cargar.
+- **Precios de materiales**: solo los publicados, con fecha y fuente. Si no hay precio, se muestra «Sin precio»; nunca se inventa.
+- **El repositorio es público**: no guardar planos ni datos de viviendas reales (`escenarios/` está ignorado).
 
 **Pendiente:**
-- Subir cobertura backend a 60% (módulos auth, calculations controllers)
+- Validación de un ingeniero electricista
 - Pruebas de usabilidad con usuarios reales (no-code)
-- Entrenar modelo YOLOv8 con dataset etiquetado (ver plan-service/docs/yolov8_setup.md)
+- El límite de intentos de inicio de sesión no actúa (`@Throttle` usa segundos y la librería espera milisegundos)
+- [OPCIONAL/FUTURO] Entrenar modelo YOLOv8 con dataset etiquetado (solo si se procesan muchas imágenes escaneadas de baja calidad)
 
-### Estado de Base de Datos (Actualizado Septiembre 2026)
+### Formatos de plano
 
-**30 tablas creadas** | **222 filas de seed data**:
-
-| Tabla | Registros | Descripción |
-|-------|-----------|-------------|
-| tipos_instalaciones | 4 | Tipos de instalación eléctrica |
-| tipos_ambientes | 3 | Sala, Comedor, Cocina |
-| tipos_artefactos | 124 | Artefactos eléctricos (remapeados a 3 ambientes válidos) |
-| norm_const | 6 | Parámetros normativos |
-| demand_factor | 5 | Factores de demanda |
-| ampacity | 5 | Ampacidades de conductores |
-| breaker_curve | 5 | Curvas de breakers |
-| resistivity | 34 | Resistividades (Cu y Al) |
-| grounding_rules | 28 | Reglas de puesta a tierra |
-| ia_config | 8 | Configuración de IA |
-
-**Comandos útiles:**
-```bash
-# Ejecutar migraciones
-npm run migration:run
-
-# Cargar seeds (script standalone)
-npx ts-node src/database/run-seeds-fresh.ts
-
-# Verificar estado de DB
-docker exec electridom-postgres psql -U electridom -d electridom -c "SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename;"
-```
+| Formato | Lectura |
+|---------|---------|
+| PDF | Vectorial, raster o mixto |
+| DXF | ezdxf + Shapely |
+| DWG | Se debe convertir antes |
+| PNG, JPG, JPEG, WEBP, TIFF | OpenCV, con lectura de cotas por IA opcional |
 
 ## Testing Strategy
 
@@ -204,7 +157,7 @@ npm run test:unit
 npm run setup:test-db-complete
 npm run test:e2e
 
-# Coverage (threshold: 45%)
+# Coverage (mínimos en jest.config.js)
 npm run test:unit:coverage
 ```
 
@@ -244,7 +197,7 @@ npm run test:coverage
 - Usar DTOs con class-validator para validación
 - Services para lógica de negocio, Controllers para HTTP
 - TypeORM entities con decoradores
-- JWT RS256 para autenticación
+- JWT firmado con `JWT_SECRET`; toda ruta exige sesión salvo las marcadas con `@Public()`
 
 ### Frontend (React)
 
@@ -266,10 +219,13 @@ npm run test:coverage
 
 El pipeline corre en GitHub Actions para branches `main` y `develop`:
 
-1. **Backend Test**: Lint + Unit tests + Coverage (Node.js 18.x, 20.x)
-2. **Frontend Test**: Lint + Build (Node.js 20.x, 22.x)
-3. **Plan Service Test**: Lint + Tests + Docker build (Python 3.12)
-4. **Build & Deploy**: Solo en `main` (actualmente parcial)
+1. **Backend Test**: Lint, unitarias con cobertura, E2E y build (Node.js 22.x, 24.x)
+2. **Frontend Test**: Lint, tests y build (Node.js 22.x, 24.x)
+3. **Plan Service Test**: Lint, tipos, tests e imagen Docker (Python 3.12)
+4. **Whole Application**: levanta producción, la recorre en un navegador y prueba el respaldo
+5. **Security Check**: dependencias con fallos conocidos
+
+La publicación de imágenes (`publish.yml`) es manual.
 
 ## Flujo Git: ramas, merge y limpieza
 

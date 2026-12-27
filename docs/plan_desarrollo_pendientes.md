@@ -222,7 +222,7 @@ El detalle está en `plan_mejoras_lectura_fotos_3d.md`, fase 5.
 - [x] Prueba completa del flujo en el navegador dentro del CI.
 - [x] Subir la cobertura del backend al 60 %.
 - [ ] Prueba con al menos tres técnicos y viviendas distintas de las usadas al desarrollar. **Falta:** necesita personas.
-- [ ] Actualizar manual de usuario, `README.md` y `ESTADO_PROYECTO.md`. **Falta:** faltó `ESTADO_PROYECTO.md`, que tiene cambios sin guardar del usuario.
+- [x] Actualizar manual de usuario, `README.md` y `ESTADO_PROYECTO.md`.
 
 **Termina cuando:** tres técnicos completan una vivienda propia sin ayuda y se corrige lo que los detuvo.
 

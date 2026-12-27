@@ -146,3 +146,11 @@ frontend/e2e/screenshots/
 
 # Secrets of a real server
 infrastructure/docker/production.env
+
+# Output of tools run from the root
+/node_modules/
+/test-results/
+.playwright-mcp/
+
+# Plans and reports of real dwellings: this repository is public
+/escenarios/
