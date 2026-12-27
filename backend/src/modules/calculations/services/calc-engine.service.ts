@@ -13,7 +13,7 @@ import {
   TotalesDto,
 } from '../dtos/calc-rooms-response.dto';
 
-const CATEGORIA_ILUMINACION = 'lighting_general';
+export const CATEGORIA_ILUMINACION = 'lighting_general';
 const CATEGORIA_POR_DEFECTO = 'electrodomesticos';
 
 /** Tipo de consumo → categoría de la tabla de factores de demanda. */
@@ -46,10 +46,12 @@ export class CalcEngineService {
   ) {}
 
   /**
-   * Calcular loads por environment
+   * Calcular loads por environment. `lightingVaPerM2` reemplaza el parámetro
+   * normativo cuando hay una rule configurada.
    */
   async calcByRoom(
     request: CalcRoomsRequestDto,
+    lightingVaPerM2?: number,
   ): Promise<CalcRoomsResponseDto> {
     const startTime = Date.now();
 
@@ -70,8 +72,10 @@ export class CalcEngineService {
       );
 
       // Calcular loads por environment
-      const resultadosAmbientes =
-        await this.calculateAmbienteCargas(ambientesCarga);
+      const resultadosAmbientes = await this.calculateAmbienteCargas(
+        ambientesCarga,
+        lightingVaPerM2,
+      );
 
       // Calcular totales
       const totales = this.calculateTotales(resultadosAmbientes, system);
@@ -151,9 +155,11 @@ export class CalcEngineService {
    */
   private async calculateAmbienteCargas(
     environments: AmbienteCarga[],
+    lightingOverride?: number,
   ): Promise<AmbienteCarga[]> {
     const lightingVaPerM2 =
-      await this.normParamService.getParamAsNumber('lighting_va_per_m2');
+      lightingOverride ??
+      (await this.normParamService.getParamAsNumber('lighting_va_per_m2'));
 
     for (const environment of environments) {
       // Calcular load base de iluminación

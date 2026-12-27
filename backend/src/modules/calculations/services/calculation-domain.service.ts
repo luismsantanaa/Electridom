@@ -2,12 +2,10 @@
 import { RuleProviderService } from '../../rules/rule-provider.service';
 import { PreviewRequestDto } from '../dtos/preview.request.dto';
 import { PreviewResponseDto } from '../dtos/preview.response.dto';
-
-interface AmbienteData {
-  name: string;
-  areaM2: number;
-  consumptions: Array<{ name: string; watts: number; factorUso?: number }>;
-}
+import { CalcRoomsRequestDto } from '../dtos/calc-rooms-request.dto';
+import { CalcRoomsResponseDto } from '../dtos/calc-rooms-response.dto';
+import { CalcEngineService, CATEGORIA_ILUMINACION } from './calc-engine.service';
+import { DemandService } from './demand.service';
 
 interface AmbienteNormalizado {
   /** Nombre tal como lo escribió el usuario. */
@@ -36,9 +34,19 @@ interface RuleSetOptions {
   effectiveDate?: string;
 }
 
+const redondear = (value: number) => Math.round(value * 100) / 100;
+
+/**
+ * Cálculo de los projects. Usa los mismos servicios que la Calculadora, para que
+ * ambos den el mismo total; una rule configurada reemplaza al parámetro normativo.
+ */
 @Injectable()
 export class CalculationDomainService {
-  constructor(private readonly ruleProvider: RuleProviderService) {}
+  constructor(
+    private readonly ruleProvider: RuleProviderService,
+    private readonly calcEngineService: CalcEngineService,
+    private readonly demandService: DemandService,
+  ) {}
 
   async calcularPreview(
     request: PreviewRequestDto,
@@ -53,25 +61,21 @@ export class CalculationDomainService {
     const ambientesNormalizados = this.normalizarAmbientes(request.surfaces);
     this.validarConsumos(request.consumptions, ambientesNormalizados);
 
-    // Agrupar datos por environment
-    const datosPorAmbiente = this.agruparDatosPorAmbiente(
-      ambientesNormalizados,
-      request.consumptions,
-    );
-
     // Calcular loads por environment
-    const cargasPorAmbiente = await this.calcularCargasPorAmbiente(
-      datosPorAmbiente,
-      warnings,
-      ruleSetOptions,
+    const rooms = await this.calcEngineService.calcByRoom(
+      this.aSolicitudDeCalculadora(request, ambientesNormalizados),
+      await this.ruleProvider.findNumber('LUZ_VA_POR_M2', ruleSetOptions),
     );
+    const cargasPorAmbiente = this.mapearCargas(rooms);
 
     // Calcular totales
-    const totales = await this.calcularTotales(
-      cargasPorAmbiente,
-      warnings,
-      ruleSetOptions,
-    );
+    const totales = {
+      totalConectadaVA: rooms.totales.carga_total_va,
+      demandaEstimadaVA: await this.calcularDemandaEstimada(
+        rooms,
+        ruleSetOptions,
+      ),
+    };
 
     // Generar propuesta de circuits
     const propuestaCircuitos = await this.generarPropuestaCircuitos(
@@ -125,133 +129,86 @@ export class CalculationDomainService {
     }
   }
 
-  private agruparDatosPorAmbiente(
+  private aSolicitudDeCalculadora(
+    request: PreviewRequestDto,
     environments: Map<string, AmbienteNormalizado>,
-    consumptions: any[],
-  ): AmbienteData[] {
-    const datosPorAmbiente: AmbienteData[] = [];
-
-    for (const [nombreAmbiente, { name, areaM2 }] of environments) {
-      const consumosDelAmbiente = consumptions.filter(
-        (consumption) =>
-          consumption.environment.trim().toLowerCase() === nombreAmbiente,
-      );
-
-      datosPorAmbiente.push({
-        name,
-        areaM2,
-        consumptions: consumosDelAmbiente.map((c) => ({
-          name: c.name,
-          watts: c.watts,
-          factorUso: c.factorUso ?? 1,
-        })),
-      });
-    }
-
-    return datosPorAmbiente;
-  }
-
-  // Métodos de cálculo de loads
-  private async calcularCargasPorAmbiente(
-    datosPorAmbiente: AmbienteData[],
-    warnings: string[],
-    ruleSetOptions: RuleSetOptions,
-  ): Promise<CargaCalculada[]> {
-    const cargasPorAmbiente: CargaCalculada[] = [];
-
-    for (const datos of datosPorAmbiente) {
-      const iluminacionVA = await this.calcularIluminacion(
-        datos.areaM2,
-        warnings,
-        ruleSetOptions,
-      );
-
-      const tomasVA = this.calcularTomas(datos.consumptions);
-
-      const cargasFijasVA = 0; // Por ahora no implementado
-
-      cargasPorAmbiente.push({
-        environment: datos.name,
-        iluminacionVA,
-        tomasVA,
-        cargasFijasVA,
-        totalVA: iluminacionVA + tomasVA + cargasFijasVA,
-      });
-    }
-
-    return cargasPorAmbiente;
-  }
-
-  private async calcularIluminacion(
-    areaM2: number,
-    warnings: string[],
-    ruleSetOptions: RuleSetOptions,
-  ): Promise<number> {
-    const luzVAPorM2 = await this.ruleProvider.getNumber('LUZ_VA_POR_M2', {
-      fallback: 100,
-      warnings,
-      ...ruleSetOptions,
-    });
-
-    return areaM2 * luzVAPorM2;
-  }
-
-  private calcularTomas(
-    consumptions: Array<{ watts: number; factorUso?: number }>,
-  ): number {
-    return consumptions.reduce(
-      (total, consumption) => total + consumption.watts * (consumption.factorUso ?? 1),
-      0,
-    );
-  }
-
-  // Métodos de cálculo de totales
-  private async calcularTotales(
-    cargasPorAmbiente: CargaCalculada[],
-    warnings: string[],
-    ruleSetOptions: RuleSetOptions,
-  ): Promise<{ totalConectadaVA: number; demandaEstimadaVA: number }> {
-    const totalConectadaVA = cargasPorAmbiente.reduce(
-      (total, load) => total + load.totalVA,
-      0,
-    );
-
-    const demandaEstimadaVA = await this.calcularDemandaEstimada(
-      cargasPorAmbiente,
-      warnings,
-      ruleSetOptions,
-    );
-
+  ): CalcRoomsRequestDto {
     return {
-      totalConectadaVA,
-      demandaEstimadaVA,
+      system: {
+        voltage: request.opciones?.tensionV ?? 120,
+        phases: 1,
+        frequency: 60,
+      },
+      surfaces: [...environments.values()].map(({ name, areaM2 }) => ({
+        name,
+        area_m2: areaM2,
+      })),
+      consumptions: request.consumptions.map((c) => ({
+        name: c.name,
+        environment: environments.get(c.environment.trim().toLowerCase())!.name,
+        power_w: c.watts * (c.factorUso ?? 1),
+        type: c.type,
+        fp: c.fp,
+      })),
     };
   }
 
+  private mapearCargas(rooms: CalcRoomsResponseDto): CargaCalculada[] {
+    return rooms.environments.map((room) => {
+      const iluminacionVA =
+        room.cargas_por_categoria.find(
+          (c) => c.category === CATEGORIA_ILUMINACION,
+        )?.carga_va ?? 0;
+
+      return {
+        environment: room.name,
+        iluminacionVA: redondear(iluminacionVA),
+        tomasVA: redondear(room.carga_va - iluminacionVA),
+        cargasFijasVA: 0, // Por ahora no implementado
+        totalVA: redondear(room.carga_va),
+      };
+    });
+  }
+
   private async calcularDemandaEstimada(
-    cargasPorAmbiente: CargaCalculada[],
-    warnings: string[],
+    rooms: CalcRoomsResponseDto,
     ruleSetOptions: RuleSetOptions,
   ): Promise<number> {
-    const factorDemandaLuz = await this.ruleProvider.getNumber(
-      'FACTOR_DEMANDA_LUZ',
-      { fallback: 1, warnings, ...ruleSetOptions },
-    );
-
-    const factorDemandaToma = await this.ruleProvider.getNumber(
-      'FACTOR_DEMANDA_TOMA',
-      { fallback: 1, warnings, ...ruleSetOptions },
-    );
-
-    let demandaEstimada = 0;
-
-    for (const load of cargasPorAmbiente) {
-      demandaEstimada +=
-        load.iluminacionVA * factorDemandaLuz +
-        load.tomasVA * factorDemandaToma;
+    const porCategoria = new Map<string, number>();
+    for (const { category, carga_va } of rooms.environments.flatMap(
+      (room) => room.cargas_por_categoria,
+    )) {
+      porCategoria.set(category, (porCategoria.get(category) ?? 0) + carga_va);
     }
 
-    return demandaEstimada;
+    const { cargas_diversificadas } = await this.demandService.apply({
+      cargas_por_categoria: [...porCategoria].map(([category, carga_va]) => ({
+        category,
+        carga_va: redondear(carga_va),
+      })),
+      totales: rooms.totales,
+    });
+    const factorLuz = await this.ruleProvider.findNumber(
+      'FACTOR_DEMANDA_LUZ',
+      ruleSetOptions,
+    );
+    const factorToma = await this.ruleProvider.findNumber(
+      'FACTOR_DEMANDA_TOMA',
+      ruleSetOptions,
+    );
+
+    return redondear(
+      cargas_diversificadas.reduce((total, load) => {
+        const factor =
+          load.category === CATEGORIA_ILUMINACION ? factorLuz : factorToma;
+        return (
+          total +
+          (factor === undefined
+            ? load.carga_diversificada_va
+            : load.carga_original_va * factor)
+        );
+      }, 0),
+    );
   }
 
   // Métodos de generación de circuits

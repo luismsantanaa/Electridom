@@ -9,9 +9,19 @@
   Max,
   ValidateNested,
   IsBoolean,
+  IsIn,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty } from '@nestjs/swagger';
+
+/** Los mismos tipos que usa la Calculadora. */
+export const TIPOS_DE_CONSUMO = [
+  'iluminacion',
+  'toma_general',
+  'electrodomestico',
+  'climatizacion',
+  'especial',
+];
 
 export class SurfaceDto {
   @ApiProperty({
@@ -70,6 +80,28 @@ export class ConsumptionDto {
   @Min(0)
   @Max(1)
   factorUso?: number;
+
+  @ApiProperty({
+    description: 'type de load; define su factor de demanda',
+    enum: TIPOS_DE_CONSUMO,
+    default: 'electrodomestico',
+    required: false,
+  })
+  @IsOptional()
+  @IsIn(TIPOS_DE_CONSUMO)
+  type?: string;
+
+  @ApiProperty({
+    description: 'Factor de potencia (0.9 si no se indica)',
+    minimum: 0.1,
+    maximum: 1,
+    required: false,
+  })
+  @IsOptional()
+  @IsNumber()
+  @Min(0.1)
+  @Max(1)
+  fp?: number;
 }
 
 export class OpcionesDto {

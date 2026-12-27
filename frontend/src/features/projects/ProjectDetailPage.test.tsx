@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -113,6 +113,20 @@ describe('ProjectDetailPage', () => {
 
     expect(await screen.findAllByText(/LUZ_VA_POR_M2/)).toHaveLength(1);
     expect(screen.queryByText(/TODO/)).not.toBeInTheDocument();
+  });
+
+  it('marks only the versions saved with the old formula', async () => {
+    const current = version(2, 3770);
+    current.output.warnings = [];
+    mockExport.mockResolvedValue(project([version(1, 3000), current]));
+
+    renderPage('/projects/p1?version=1');
+    expect(await screen.findByText(/fórmula anterior/)).toBeInTheDocument();
+    cleanup();
+
+    renderPage();
+    expect(await screen.findByText('3,770 VA')).toBeInTheDocument();
+    expect(screen.queryByText(/fórmula anterior/)).not.toBeInTheDocument();
   });
 
   it('says so when the project has no calculations', async () => {

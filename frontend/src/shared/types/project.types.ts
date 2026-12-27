@@ -1,3 +1,5 @@
+import type { Consumption } from './calc.types';
+
 export interface ProjectSurface {
   environment: string;
   areaM2: number;
@@ -8,6 +10,10 @@ export interface ProjectConsumption {
   environment: string;
   watts: number;
   factorUso?: number;
+  /** Sets the demand factor; a household appliance when missing. */
+  type?: Consumption['type'];
+  /** Power factor; 0.9 when missing. */
+  fp?: number;
 }
 
 export interface ProjectOptions {

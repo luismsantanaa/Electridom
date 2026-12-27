@@ -20,6 +20,9 @@ import { useProjectExport } from './useProjects';
 
 const DEFAULT_RULE_WARNING = /^rule (\S+) usa value por defecto \((.+?)\)/;
 
+/** Only versions saved before projects shared the calculator's formulas carry it. */
+const OLD_LIGHTING_WARNING = /^rule LUZ_VA_POR_M2 usa value por defecto/;
+
 const whole = (value: number) => value.toLocaleString('es-DO', { maximumFractionDigits: 0 });
 const area = (value: number) =>
   value.toLocaleString('es-DO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -106,6 +109,7 @@ function VersionResults({ version }: { version: ProjectVersionDetail }) {
   const areas = new Map(surfaces.map((s) => [s.environment, Number(s.areaM2)]));
   const totalArea = sum(surfaces.map((s) => s.areaM2));
   const totalWatts = sum(consumptions.map((c) => c.watts));
+  const usesOldFormula = (version.output.warnings ?? []).some((w) => OLD_LIGHTING_WARNING.test(w));
   const warnings = readableWarnings(version.output.warnings ?? []);
 
   return (
@@ -127,6 +131,15 @@ function VersionResults({ version }: { version: ProjectVersionDetail }) {
         <Stat label="Carga conectada" value={`${whole(totales.totalConectadaVA)} VA`} />
         <Stat label="Demanda estimada" value={`${whole(totales.demandaEstimadaVA)} VA`} />
       </div>
+
+      {usesOldFormula && (
+        <Alert>
+          <AlertDescription>
+            Esta versión se guardó con la fórmula anterior, que cuenta más iluminación. Su total no
+            coincide con el de la Calculadora.
+          </AlertDescription>
+        </Alert>
+      )}
 
       {warnings.length > 0 && (
         <Alert>
@@ -191,8 +204,7 @@ function VersionResults({ version }: { version: ProjectVersionDetail }) {
 
       <p className="text-sm text-muted-foreground">
         El proyecto guarda cargas y demanda. Los circuitos, el alimentador y la puesta a tierra se
-        calculan en la Calculadora, que estima la iluminación con otra regla, así que sus totales
-        pueden ser distintos.
+        calculan en la Calculadora.
       </p>
     </div>
   );
