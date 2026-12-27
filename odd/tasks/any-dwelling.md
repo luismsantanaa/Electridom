@@ -17,13 +17,13 @@ Runners: backend `npx jest`, E2E on a throwaway PostgreSQL, frontend `npx vitest
 
 All routes inline unless noted.
 
-- [ ] T1 (S6, phase 1) Secure base: migrations, session on every route, owners, dead modules removed
-- [ ] T2 (S3, S4, S5, S6, phases 0 and 2) Rule table, reference dwellings, engine
-- [ ] T3 (S6, phase 3) Save, reopen and compare complete runs
-- [ ] T4 (S6, phase 4) Protections, validation, one-line diagram, rules screen
-- [ ] T5 (S6, phase 5) Plans and complete 3D
-- [ ] T6 (S6, phase 6) AI proposal compared with the engine
-- [ ] T7 (S6, phase 7) Production setup, monitoring, browser test, manual
+- [x] T1 (S6, phase 1) Secure base: migrations, session on every route, owners, dead modules removed. Commits 900fcd2, e6ed536
+- [x] T2 (S3, S4, S5, S6, phases 0 and 2) Rule table, reference dwellings, engine. Commits e6ed536
+- [x] T3 (S6, phase 3) Save, reopen and compare complete runs. Commits e6ed536, 5fddd4e
+- [x] T4 (S6, phase 4) Protections, validation, one-line diagram, rules screen. Commits e6ed536, 5fddd4e
+- [x] T5 (S6, phase 5) Plans and complete 3D. Commits 980ce73, 8cd8f0f
+- [x] T6 (S6, phase 6) AI proposal compared with the engine. Commits 33d3a90
+- [x] T7 (S6, phase 7) Production setup, monitoring, browser test, manual. Commits 3cf53ae, 14e187c
 
 ## Log
 
@@ -32,3 +32,8 @@ All routes inline unless noted.
 - Decision: a run is stored as one JSON document in its project version. The numeric `circuit`/`protection` tables and the services built on them never held data and are removed; protections, one-line diagram and AI are rebuilt on the stored run.
 - Decision: no paid AI calls during development; recorded answers only.
 - Backup of both databases taken before any change, outside the repository.
+- 2026-12-27 Evidence: backend 527 unit (65 % statements) and 64 E2E, frontend 96, plan-service 356; browser flow passed on the production images; backup deleted-and-restored on a throwaway stack.
+- 2026-12-27 Real databases migrated after a new backup and a rehearsal on a copy: 2 users, 2 projects, 4 versions, 2 plans and 43 spaces before and after.
+- Not run: the new CI jobs and `publish.yml` (nothing pushed), and any call to a real AI.
+- Pending, needs people or a server: engineer validation, tests with technicians, precision on other dwellings, staging server.
+- Risk: items 1, 2, 3 and 5 (migrations, access, public API, CI). No independent verifier ran.

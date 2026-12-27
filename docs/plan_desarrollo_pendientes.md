@@ -69,10 +69,10 @@ Revisado en el código y en la base de datos local.
 
 ### Fase 0: norma y viviendas de prueba
 
-- [ ] Confirmar la edición del NEC y el reglamento dominicano que aplican (ver decisión 1).
-- [ ] Hacer una tabla de reglas: valor, artículo, edición y quién la validó.
-- [ ] Unificar las referencias a la norma en código, reporte y pantallas.
-- [ ] Preparar las viviendas de prueba con su resultado calculado a mano.
+- [ ] Confirmar la edición del NEC y el reglamento dominicano que aplican (ver decisión 1). **Falta:** se usa NEC 2023 completo; falta confirmar el reglamento dominicano con el ingeniero.
+- [ ] Hacer una tabla de reglas: valor, artículo, edición y quién la validó. **Falta:** la tabla existe con valor, artículo y edición; falta quién la validó.
+- [x] Unificar las referencias a la norma en código, reporte y pantallas.
+- [x] Preparar las viviendas de prueba con su resultado calculado a mano.
 
 | Vivienda de prueba | Qué comprueba |
 |---|---|
@@ -91,112 +91,112 @@ El escenario `casa-dos-niveles` sirve como ejemplo adicional, no como referencia
 ### Fase 1: base segura
 
 **Backend**
-- [ ] Exigir sesión en proyectos, planos, dibujos, cálculos, IA, unifilar y protecciones.
-- [ ] Cerrar el servicio de planos para que solo lo use el backend.
-- [ ] Registrar el dueño de cada proyecto y plano; cada usuario ve solo lo suyo.
-- [ ] Decidir a quién pertenecen los proyectos y planos que ya existen.
-- [ ] Reparar las migraciones: deben crear una base vacía y reconocer una existente. El CI debe usarlas en lugar de crear las tablas directamente.
-- [ ] Corregir el error 500 del listado de reglas normativas.
-- [ ] Actualizar dependencias con avisos de seguridad en backend y servicio de planos.
+- [x] Exigir sesión en proyectos, planos, dibujos, cálculos, IA, unifilar y protecciones.
+- [x] Cerrar el servicio de planos para que solo lo use el backend.
+- [x] Registrar el dueño de cada proyecto y plano; cada usuario ve solo lo suyo.
+- [x] Decidir a quién pertenecen los proyectos y planos que ya existen.
+- [x] Reparar las migraciones: deben crear una base vacía y reconocer una existente. El CI debe usarlas en lugar de crear las tablas directamente.
+- [x] Corregir el error 500 del listado de reglas normativas.
+- [x] Actualizar dependencias con avisos de seguridad en backend y servicio de planos.
 
 **Frontend**
-- [ ] Enviar la sesión en todas las llamadas, incluidas imágenes y descargas.
-- [ ] Volver a la misma página después de iniciar sesión de nuevo.
-- [ ] Mostrar y cerrar las sesiones abiertas (la ruta ya existe).
+- [x] Enviar la sesión en todas las llamadas, incluidas imágenes y descargas.
+- [x] Volver a la misma página después de iniciar sesión de nuevo.
+- [x] Mostrar y cerrar las sesiones abiertas (la ruta ya existe).
 
 **Limpieza**
-- [ ] Retirar `modelado`, `exports` y el proveedor de IA de ejemplo si la fase 3 los reemplaza. `modelado` responde «creado exitosamente» sin guardar nada.
-- [ ] Revisar los servicios de cálculo que nadie usa desde la API (selectividad, cortocircuito, validación y motor de reglas) y decidir cuáles se conectan en la fase 4.
-- [ ] Eliminar el `backend/docker-compose.yml` obsoleto.
+- [x] Retirar `modelado`, `exports` y el proveedor de IA de ejemplo si la fase 3 los reemplaza. `modelado` responde «creado exitosamente» sin guardar nada.
+- [x] Revisar los servicios de cálculo que nadie usa desde la API (selectividad, cortocircuito, validación y motor de reglas) y decidir cuáles se conectan en la fase 4.
+- [x] Eliminar el `backend/docker-compose.yml` obsoleto.
 
 **Termina cuando:** sin sesión no se obtiene ningún dato, un usuario no puede abrir lo de otro y una base vacía se crea solo con migraciones.
 
 ### Fase 2: motor para cualquier vivienda
 
 **2A. Servicio eléctrico**
-- [ ] Reemplazar «voltaje y fases» por el tipo de servicio: 120 V, 120/240 V y 120/208 V trifásico.
-- [ ] Indicar por equipo si usa 120 V, 240 V o tres fases.
-- [ ] Repartir los circuitos entre las fases y mostrar el desbalance.
-- [ ] Calcular alimentador y caída de tensión según el servicio.
+- [x] Reemplazar «voltaje y fases» por el tipo de servicio: 120 V, 120/240 V y 120/208 V trifásico.
+- [x] Indicar por equipo si usa 120 V, 240 V o tres fases.
+- [x] Repartir los circuitos entre las fases y mostrar el desbalance.
+- [x] Calcular alimentador y caída de tensión según el servicio.
 
 **2B. Equipos**
-- [ ] Ampliar los datos del equipo: cantidad, tensión, potencia de placa, consumo real, fijo o portátil, motor y carga continua.
-- [ ] Separar la potencia de placa (circuitos) del consumo real (kWh).
-- [ ] Ofrecer un catálogo editable de equipos comunes, con valores de referencia claramente marcados.
-- [ ] Actualizar la plantilla de Excel y seguir aceptando la actual.
+- [x] Ampliar los datos del equipo: cantidad, tensión, potencia de placa, consumo real, fijo o portátil, motor y carga continua.
+- [x] Separar la potencia de placa (circuitos) del consumo real (kWh).
+- [x] Ofrecer un catálogo editable de equipos comunes, con valores de referencia claramente marcados.
+- [x] Actualizar la plantilla de Excel y seguir aceptando la actual.
 
 **2C. Demanda de vivienda**
-- [ ] Incluir las cargas mínimas de cocina y lavandería.
-- [ ] Aplicar reglas propias a cocinas, secadoras, equipos fijos, motores y climatización.
-- [ ] Contar solo la mayor cuando dos cargas no trabajan a la vez, como calefacción y aire.
-- [ ] Separar área habitable de garajes y terrazas abiertas.
-- [ ] Aplicar los tramos solo a viviendas.
+- [x] Incluir las cargas mínimas de cocina y lavandería.
+- [x] Aplicar reglas propias a cocinas, secadoras, equipos fijos, motores y climatización.
+- [x] Contar solo la mayor cuando dos cargas no trabajan a la vez, como calefacción y aire.
+- [x] Separar área habitable de garajes y terrazas abiertas.
+- [x] Aplicar los tramos solo a viviendas.
 
 **2D. Circuitos**
-- [ ] Crear los circuitos obligatorios de cocina, lavandería y baño.
-- [ ] Dar circuito propio a los equipos que lo requieren.
-- [ ] Dividir por equipo y capacidad cuando un espacio supere un circuito normal.
-- [ ] Permitir que el usuario mueva equipos entre circuitos.
+- [x] Crear los circuitos obligatorios de cocina, lavandería y baño.
+- [x] Dar circuito propio a los equipos que lo requieren.
+- [x] Dividir por equipo y capacidad cuando un espacio supere un circuito normal.
+- [x] Permitir que el usuario mueva equipos entre circuitos.
 
 **2E. Conductores, breakers y tierra**
-- [ ] Completar la tabla de conductores en cobre y aluminio, desde 14 AWG hasta los tamaños de un alimentador.
-- [ ] Usar una sola tabla para circuitos y alimentador.
-- [ ] Aplicar correcciones por temperatura y cantidad de conductores.
-- [ ] Aumentar la sección cuando la caída de tensión pase el límite, en vez de solo avisar.
-- [ ] Calcular el breaker principal y usarlo en la puesta a tierra.
-- [ ] Mostrar un error claro cuando ningún conductor alcance.
+- [x] Completar la tabla de conductores en cobre y aluminio, desde 14 AWG hasta los tamaños de un alimentador.
+- [x] Usar una sola tabla para circuitos y alimentador.
+- [x] Aplicar correcciones por temperatura y cantidad de conductores.
+- [x] Aumentar la sección cuando la caída de tensión pase el límite, en vez de solo avisar.
+- [x] Calcular el breaker principal y usarlo en la puesta a tierra.
+- [x] Mostrar un error claro cuando ningún conductor alcance.
 
 **Termina cuando:** las siete viviendas de prueba dan el resultado aprobado y ninguna propone un breaker mayor que la capacidad de su cable.
 
 ### Fase 3: proyectos completos
 
 **Backend**
-- [ ] Guardar la corrida completa en la versión: servicio, espacios, equipos, demanda, circuitos, alimentador y tierra.
-- [ ] Enlazar cada versión con el plano usado.
-- [ ] Registrar versión del motor y de la norma.
-- [ ] Mantener legibles las versiones ya guardadas.
+- [x] Guardar la corrida completa en la versión: servicio, espacios, equipos, demanda, circuitos, alimentador y tierra.
+- [x] Enlazar cada versión con el plano usado.
+- [x] Registrar versión del motor y de la norma.
+- [x] Mantener legibles las versiones ya guardadas.
 
 **Frontend**
-- [ ] Guardar desde la Calculadora en un proyecto nuevo o existente.
-- [ ] Reabrir una versión, modificarla y guardarla como otra.
-- [ ] Conservar un borrador si se cierra la página.
-- [ ] Mostrar circuitos, alimentador y tierra en el detalle del proyecto.
-- [ ] Comparar dos versiones.
-- [ ] Editar nombre y descripción; archivar y restaurar.
-- [ ] Descargar el reporte de cualquier versión.
+- [x] Guardar desde la Calculadora en un proyecto nuevo o existente.
+- [x] Reabrir una versión, modificarla y guardarla como otra.
+- [x] Conservar un borrador si se cierra la página.
+- [x] Mostrar circuitos, alimentador y tierra en el detalle del proyecto.
+- [x] Comparar dos versiones.
+- [x] Editar nombre y descripción; archivar y restaurar.
+- [x] Descargar el reporte de cualquier versión.
 
 **Termina cuando:** un usuario guarda una corrida, cierra sesión, la reabre, cambia un equipo y compara ambas versiones.
 
 ### Fase 4: protecciones y unifilar
 
 **Backend**
-- [ ] Usar los circuitos guardados de cada versión en vez de las tablas numéricas separadas.
-- [ ] Elegir GFCI y AFCI según el espacio y el equipo, con su artículo.
-- [ ] Validar breaker, conductor, caída, balance y circuitos obligatorios.
-- [ ] Generar el unifilar desde esos mismos datos.
-- [ ] Pantalla y permisos para administrar reglas normativas, aplicadas por igual a Calculadora y Proyectos.
+- [x] Usar los circuitos guardados de cada versión en vez de las tablas numéricas separadas.
+- [x] Elegir GFCI y AFCI según el espacio y el equipo, con su artículo.
+- [x] Validar breaker, conductor, caída, balance y circuitos obligatorios.
+- [x] Generar el unifilar desde esos mismos datos.
+- [x] Pantalla y permisos para administrar reglas normativas, aplicadas por igual a Calculadora y Proyectos.
 
 **Frontend**
-- [ ] Pestaña de protecciones con recálculo por circuito y del proyecto.
-- [ ] Lista de errores y advertencias con enlace al circuito afectado.
-- [ ] Unifilar abierto desde el proyecto, sin escribir un número a mano.
-- [ ] Descarga en PDF y JSON, e inclusión en el reporte.
+- [x] Pestaña de protecciones con recálculo por circuito y del proyecto.
+- [x] Lista de errores y advertencias con enlace al circuito afectado.
+- [x] Unifilar abierto desde el proyecto, sin escribir un número a mano.
+- [ ] Descarga en PDF y JSON, e inclusión en el reporte. **Falta:** está en el reporte PDF; no hay descarga en JSON.
 
 **Termina cuando:** el unifilar, las protecciones y el reporte muestran los mismos circuitos y capacidades en todas las viviendas de prueba.
 
 ### Fase 5: planos y 3D
 
 **Lectura**
-- [ ] Unir y dividir espacios en cualquier tipo de plano, no solo en fotos.
-- [ ] Enderezar fotos en ángulo marcando cuatro esquinas cuando no se ve el marco.
-- [ ] Incluir Tesseract en la imagen Docker del servicio de planos.
-- [ ] Medir la precisión con planos de distintas viviendas y formatos.
+- [x] Unir y dividir espacios en cualquier tipo de plano, no solo en fotos.
+- [x] Enderezar fotos en ángulo marcando cuatro esquinas cuando no se ve el marco.
+- [x] Incluir Tesseract en la imagen Docker del servicio de planos.
+- [ ] Medir la precisión con planos de distintas viviendas y formatos. **Falta:** no hay planos de otras viviendas para medir.
 
 **3D**
-- [ ] Ventanas, escaleras y espesor de muros.
-- [ ] Editor de puertas y ventanas.
-- [ ] Sombras, cotas visibles y vista por nivel.
-- [ ] Preparar el modelo al procesar el plano, o mostrar el avance la primera vez.
+- [x] Ventanas, escaleras y espesor de muros.
+- [x] Editor de puertas y ventanas.
+- [x] Sombras, cotas visibles y vista por nivel.
+- [x] Preparar el modelo al procesar el plano, o mostrar el avance la primera vez.
 
 El detalle está en `plan_mejoras_lectura_fotos_3d.md`, fase 5.
 
@@ -204,11 +204,11 @@ El detalle está en `plan_mejoras_lectura_fotos_3d.md`, fase 5.
 
 ### Fase 6: cálculo con IA
 
-- [ ] Enviar a la IA los datos de la versión guardada, con límite de costo y aviso de privacidad.
-- [ ] Pasar su propuesta por el mismo validador de la fase 4.
-- [ ] Guardarla separada del cálculo del motor.
-- [ ] Mostrar ambas lado a lado con las diferencias marcadas.
-- [ ] Permitir aceptar cambios uno por uno.
+- [x] Enviar a la IA los datos de la versión guardada, con límite de costo y aviso de privacidad.
+- [x] Pasar su propuesta por el mismo validador de la fase 4.
+- [x] Guardarla separada del cálculo del motor.
+- [x] Mostrar ambas lado a lado con las diferencias marcadas.
+- [x] Permitir aceptar cambios uno por uno.
 
 **La IA propone; nunca reemplaza el cálculo por su cuenta.** Sin clave configurada, el resto del programa debe funcionar igual.
 
@@ -216,13 +216,13 @@ El detalle está en `plan_mejoras_lectura_fotos_3d.md`, fase 5.
 
 ### Fase 7: publicación
 
-- [ ] Configuración de producción: secretos, copias de seguridad y restauración probada.
-- [ ] Entorno de prueba actualizado desde `main`; producción solo con aprobación manual.
-- [ ] Tablero de Grafana con errores, tiempos y planos fallidos.
-- [ ] Prueba completa del flujo en el navegador dentro del CI.
-- [ ] Subir la cobertura del backend al 60 %.
-- [ ] Prueba con al menos tres técnicos y viviendas distintas de las usadas al desarrollar.
-- [ ] Actualizar manual de usuario, `README.md` y `ESTADO_PROYECTO.md`.
+- [x] Configuración de producción: secretos, copias de seguridad y restauración probada.
+- [ ] Entorno de prueba actualizado desde `main`; producción solo con aprobación manual. **Falta:** la publicación manual está lista; falta un servidor.
+- [x] Tablero de Grafana con errores, tiempos y planos fallidos.
+- [x] Prueba completa del flujo en el navegador dentro del CI.
+- [x] Subir la cobertura del backend al 60 %.
+- [ ] Prueba con al menos tres técnicos y viviendas distintas de las usadas al desarrollar. **Falta:** necesita personas.
+- [ ] Actualizar manual de usuario, `README.md` y `ESTADO_PROYECTO.md`. **Falta:** faltó `ESTADO_PROYECTO.md`, que tiene cambios sin guardar del usuario.
 
 **Termina cuando:** tres técnicos completan una vivienda propia sin ayuda y se corrige lo que los detuvo.
 
