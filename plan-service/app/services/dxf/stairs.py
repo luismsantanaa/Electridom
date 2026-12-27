@@ -86,6 +86,36 @@ def _runs(
     return found
 
 
+def count_treads(entities: DxfEntities, stairs: Polygon) -> int | None:
+    """Steps drawn inside a staircase, adding up its flights."""
+    near = stairs.buffer(0.5)
+    segments = [s for s in _segments(entities) if LineString(s).within(near)]
+    total = 0
+    counted: list[Polygon] = []
+    for run in _runs(segments, TREAD_LENGTH_M, GOING_M, MIN_TREADS):
+        if _share(run, stairs) < 0.5 or any(_share(run, other) > 0.5 for other in counted):
+            continue
+        counted.append(run)
+        sides = list(run.exterior.coords)
+        depths = sorted(math.dist(sides[i], sides[i + 1]) for i in range(2))
+        lines = [s for s in segments if LineString(s).within(run.buffer(0.05))]
+        treads = [s for s in lines if TREAD_LENGTH_M[0] <= math.dist(*s) <= TREAD_LENGTH_M[1]]
+        # The run spans from the first line to the last one
+        spacing = min(depths[0], depths[1])
+        total += max(len({round(_offset(s, run), 1) for s in treads}) - 1, 1) if spacing else 0
+    return total or None
+
+
+def _offset(segment: tuple[Point2D, Point2D], run: Polygon) -> float:
+    """Position of a tread along its flight."""
+    corners = list(run.exterior.coords)
+    middle = ((segment[0][0] + segment[1][0]) / 2, (segment[0][1] + segment[1][1]) / 2)
+    (ax, ay), (bx, by) = segment
+    length = math.hypot(bx - ax, by - ay) or 1.0
+    away = (middle[0] - corners[0][0]) * -(by - ay) + (middle[1] - corners[0][1]) * (bx - ax)
+    return float(away / length)
+
+
 def find_shelves(entities: DxfEntities) -> list[Polygon]:
     """Strips of close parallel lines, as shelves and hanging rails are drawn."""
     return _runs(_segments(entities), SHELF_DEPTH_M, SHELF_SPACING_M, MIN_SHELF_LINES)

@@ -20,8 +20,9 @@ from app.api.deps import get_db, get_storage
 from app.core.storage import StorageService
 from app.models.detected_space import DetectedSpace
 from app.models.plan import Plan
+from app.services.building.openings import finish_model
+from app.services.building.stored_model import model_of
 from app.services.dxf.cad_render import render_cad_cached
-from app.services.dxf.model_3d import cached_model
 from app.services.dxf.parser import DxfParser
 from app.services.dxf.visualization import (
     convert_dxf_to_drawing_data,
@@ -203,55 +204,33 @@ async def get_plan_model_3d(
     plan = (await db.execute(select(Plan).where(Plan.id == plan_id))).scalar_one_or_none()
     if not plan:
         raise HTTPException(status_code=404, detail="Plan not found")
-    building = (plan.processing_result or {}).get("building")
+    result = plan.processing_result or {}
+    rows = await db.execute(select(DetectedSpace).where(DetectedSpace.plan_id == plan_id))
+    spaces = [
+        {
+            "name": space.name,
+            "space_type": space.space_type,
+            "vertices": space.vertices,
+            "location": space.location,
+        }
+        for space in rows.scalars().all()
+        if isinstance(space.vertices, list) and space.vertices
+    ]
+    building = result.get("building")
     if plan.file_type in IMAGE_EXTENSIONS and building:
-        rooms = await db.execute(select(DetectedSpace).where(DetectedSpace.plan_id == plan_id))
-        return build_photo_model(
-            building,
-            [
-                {
-                    "name": space.name,
-                    "space_type": space.space_type,
-                    "vertices": space.vertices,
-                    "location": space.location,
-                }
-                for space in rooms.scalars().all()
-            ],
-        )
-    if plan.file_type not in ("dxf", "dwg"):
+        model = build_photo_model(building, spaces)
+    elif plan.file_type in ("dxf", "dwg"):
+        try:
+            model = await asyncio.to_thread(
+                model_of, storage_service, str(plan_id), plan.storage_key, plan.file_type, spaces
+            )
+        except Exception as exc:
+            raise HTTPException(
+                status_code=422, detail=f"Failed to build 3D model: {exc}"
+            ) from exc
+    else:
         raise HTTPException(
             status_code=400,
             detail=f"3D model not supported for file type '{plan.file_type}'",
         )
-    try:
-        file_data = storage_service.download_file(plan.storage_key)
-    except Exception as exc:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Failed to retrieve file from storage: {str(exc)}",
-        ) from exc
-
-    spaces_result = await db.execute(select(DetectedSpace).where(DetectedSpace.plan_id == plan_id))
-    spaces = [
-        {"name": space.name, "space_type": space.space_type, "vertices": space.vertices}
-        for space in spaces_result.scalars().all()
-        if isinstance(space.vertices, list) and space.vertices
-    ]
-
-    def build() -> dict[str, Any]:
-        with tempfile.NamedTemporaryFile(suffix=f".{plan.file_type}", delete=False) as tmp:
-            tmp.write(file_data)
-            tmp_path = tmp.name
-        try:
-            return cached_model(
-                file_data,
-                spaces,
-                lambda: DxfParser().parse(tmp_path, expand_blocks=True),
-            )
-        finally:
-            Path(tmp_path).unlink(missing_ok=True)
-
-    try:
-        return await asyncio.to_thread(build)
-    except Exception as exc:
-        raise HTTPException(status_code=422, detail=f"Failed to build 3D model: {exc}") from exc
+    return finish_model(model, result.get("openings"))

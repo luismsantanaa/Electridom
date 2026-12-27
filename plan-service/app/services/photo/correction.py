@@ -148,6 +148,48 @@ def straighten(image: Image) -> Image:
     )
 
 
+def straighten_by_corners(data: bytes, corners: list[tuple[float, float]]) -> bytes:
+    """Picture in which a rectangle marked by the user looks straight, as a JPEG file.
+
+    ``corners`` are fractions of the picture, in any order. What surrounds the rectangle is
+    kept, because the marked one may be a room and not the whole sheet.
+    """
+    image = _limit_size(decode(data))
+    height, width = image.shape[:2]
+    marked = _ordered(np.array([[x * width, y * height] for x, y in corners], dtype=np.float32))
+    if len({tuple(corner) for corner in marked.tolist()}) < 4 or not cv2.isContourConvex(marked):
+        raise ValueError("The four corners must form a rectangle seen at an angle")
+    top, right, bottom, left = _sides(marked)
+    if min(top, right, bottom, left) < 0.05 * max(height, width):
+        raise ValueError("The rectangle is too small")
+    wide, tall = max(top, bottom), max(left, right)
+    target = np.array([[0, 0], [wide, 0], [wide, tall], [0, tall]], dtype=np.float32)
+    matrix = cv2.getPerspectiveTransform(marked, target)
+
+    # Room for the rest of the picture, but not for what perspective stretches away
+    border = np.array([[[0, 0], [width, 0], [width, height], [0, height]]], dtype=np.float32)
+    around = cv2.perspectiveTransform(border, matrix)[0]
+    low = np.maximum(around.min(axis=0), [-1.5 * wide, -1.5 * tall])
+    high = np.minimum(around.max(axis=0), [2.5 * wide, 2.5 * tall])
+    size = np.maximum(high - low, 1.0)
+    factor = min(1.0, MAX_SIDE_PX / float(size.max()))
+    move = np.array(
+        [[factor, 0, -low[0] * factor], [0, factor, -low[1] * factor], [0, 0, 1]], dtype=np.float64
+    )
+    paper = [int(v) for v in np.median(image.reshape(-1, 3), axis=0)]
+    straight = cv2.warpPerspective(
+        image,
+        move @ matrix,
+        (round(float(size[0]) * factor), round(float(size[1]) * factor)),
+        flags=cv2.INTER_CUBIC,
+        borderValue=paper,
+    )
+    done, encoded = cv2.imencode(".jpg", straight, [cv2.IMWRITE_JPEG_QUALITY, 94])
+    if not done:
+        raise ValueError("Could not encode the picture")
+    return bytes(encoded.tobytes())
+
+
 def turn(image: Image, quarter_turns: int) -> Image:
     """Turn the picture clockwise by quarters."""
     return np.ascontiguousarray(np.rot90(image, -(quarter_turns % 4)))

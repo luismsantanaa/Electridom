@@ -106,8 +106,14 @@ function slice(piece: Piece, capacity: number): Piece[] {
 const levelsOf = (rooms: Room[]) =>
   [...new Set(rooms.map((r) => r.level))].sort((a, b) => a - b);
 
-const numbered = (name: string, index: number, total: number) =>
-  total > 1 ? `${name} ${index + 1}` : name;
+/** "Tomas 2, piso 1": the number goes first so it is not taken for the floor. */
+const circuitName = (
+  name: string,
+  index: number,
+  total: number,
+  level?: number,
+) =>
+  `${name}${total > 1 ? ` ${index + 1}` : ''}${level === undefined ? '' : `, piso ${level}`}`;
 
 function draftCircuits(
   rooms: Room[],
@@ -119,8 +125,8 @@ function draftCircuits(
   const capacity = (breaker: number) =>
     breaker * 120 * rules.SHARED_CIRCUIT_USE;
   const levels = levelsOf(rooms);
-  const onFloor = (name: string, level: number) =>
-    levels.length > 1 ? `${name} piso ${level}` : name;
+  /** The floor only matters when there is more than one. */
+  const floor = (level: number) => (levels.length > 1 ? level : undefined);
   const pieceOf = (unit: Unit): Piece => ({
     name: unit.name,
     room: unit.room,
@@ -138,11 +144,11 @@ function draftCircuits(
     kind: CircuitKind,
     bins: Piece[][],
     minBreaker: number,
-    fixed = false,
+    { fixed = false, level }: { fixed?: boolean; level?: number } = {},
   ) =>
     bins.forEach((pieces, index) =>
       drafts.push({
-        name: numbered(name, index, bins.length),
+        name: circuitName(name, index, bins.length, level),
         kind,
         pieces,
         connection: '120',
@@ -173,10 +179,11 @@ function draftCircuits(
         );
       });
     add(
-      onFloor('Iluminación', level),
+      'Iluminación',
       'lighting',
       fillInOrder(pieces, capacity(LIGHTING_BREAKER)),
       LIGHTING_BREAKER,
+      { level: floor(level) },
     );
   }
 
@@ -205,10 +212,11 @@ function draftCircuits(
         return listed.length ? listed : [allowance(room, outlets)];
       });
     add(
-      onFloor('Tomas', level),
+      'Tomas',
       'receptacles',
       fillInOrder(pieces, capacity(RECEPTACLE_BREAKER)),
       RECEPTACLE_BREAKER,
+      { level: floor(level) },
     );
   }
 
@@ -290,11 +298,11 @@ function draftCircuits(
       .map(pieceOf);
     if (pieces.length) {
       add(
-        onFloor('Equipos fijos pequeños', level),
+        'Equipos fijos pequeños',
         'small_fixed',
         fillInOrder(pieces, capacity(SMALL_FIXED_BREAKER)),
         SMALL_FIXED_BREAKER,
-        true,
+        { fixed: true, level: floor(level) },
       );
     }
   }

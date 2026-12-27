@@ -130,6 +130,8 @@ export interface PlanResultResponse {
   sheets?: PhotoSheets | null;
   dimensions?: PhotoDimensions | null;
   has_model_3d?: boolean;
+  /** The user marked its corners to straighten it. */
+  straightened?: boolean;
   metadata?: {
     is_photo?: boolean | null;
     scale_source?: 'dimensions' | 'reference' | null;
@@ -334,10 +336,53 @@ export interface Model3DWall {
 
 /** A door in level coordinates. The leaf is drawn open, from the hinge to `leaf_end`. */
 export interface Model3DDoor {
+  id: string;
+  /** Not read from the plan, but guessed from a gap. */
+  assumed?: boolean;
+  by_user?: boolean;
   hinge: [number, number];
   closed_end: [number, number];
   leaf_end: [number, number];
   height: number;
+}
+
+export interface Model3DWindow {
+  id: string;
+  start: [number, number];
+  end: [number, number];
+  sill: number;
+  height: number;
+  thickness: number;
+  by_user?: boolean;
+}
+
+/** One step: the rectangle it covers and how high it reaches from its floor. */
+export interface Model3DStep {
+  corners: [number, number][];
+  top: number;
+}
+
+export interface Model3DStairs {
+  level: number;
+  name: string;
+  steps: Model3DStep[];
+}
+
+/** A door or window the user added, in meters of its floor. */
+export interface AddedOpening {
+  id: string;
+  kind: 'door' | 'window';
+  level: number;
+  start: [number, number];
+  end: [number, number];
+  sill: number;
+  height: number;
+}
+
+export interface OpeningEdits {
+  added: AddedOpening[];
+  /** Openings read from the plan that do not exist. */
+  removed: string[];
 }
 
 /** A piece of furniture: a box standing on a rectangle, in level coordinates. */
@@ -363,6 +408,7 @@ export interface Model3DLevel {
   depth: number;
   walls: Model3DWall[];
   doors: Model3DDoor[];
+  windows: Model3DWindow[];
   furniture: Model3DFurniture[];
   spaces: Model3DSpace[];
 }
@@ -376,6 +422,6 @@ export interface Model3D {
     source: string;
   };
   levels: Model3DLevel[];
-  stairs: unknown[];
+  stairs: Model3DStairs[];
   limitations: string[];
 }

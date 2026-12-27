@@ -44,6 +44,7 @@ def create_app() -> FastAPI:
 
     # Register routes
     from app.api.routes.drawings import router as drawings_router
+    from app.api.routes.edits import router as edits_router
     from app.api.routes.health import router as health_router
     from app.api.routes.plans import router as plans_router
     from app.api.routes.processing import router as processing_router
@@ -52,6 +53,7 @@ def create_app() -> FastAPI:
     # Only health is open: the rest needs the backend's key and an owner check
     protected = [Depends(require_plan_access)]
     app.include_router(plans_router, dependencies=protected)
+    app.include_router(edits_router, dependencies=protected)
     app.include_router(processing_router, dependencies=protected)
     app.include_router(drawings_router, dependencies=protected)
 

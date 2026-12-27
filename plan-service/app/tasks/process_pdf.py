@@ -261,8 +261,14 @@ async def _process_pdf_async(plan_id: str) -> dict[str, Any]:
                 4,
             )
 
+            # What the user did on the model and on the picture outlives a new reading
+            own = {
+                key: value
+                for key, value in (plan.processing_result or {}).items()
+                if key in ("openings", "original_key")
+            }
             plan.processing_status = "completed"
-            plan.processing_result = {
+            plan.processing_result = own | {
                 "metadata": metadata,
                 "scale": processing_result.get("scale"),
                 "statistics": {

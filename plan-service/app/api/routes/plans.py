@@ -305,6 +305,7 @@ async def get_plan_result(
         "photo": _photo_settings(plan),
         "sheets": _describe_sheets(plan),
         "dimensions": (plan.processing_result or {}).get("dimensions"),
+        "straightened": bool((plan.processing_result or {}).get("original_key")),
         "has_model_3d": bool((plan.processing_result or {}).get("building")),
         "metadata": {
             "is_photo": processing_meta.get("is_photo"),
@@ -358,6 +359,10 @@ async def delete_plan(
     second = _second_sheet(plan)
     if second:
         _delete_quietly(storage_service, second.storage_key)
+    original = (plan.processing_result or {}).get("original_key")
+    if original:
+        _delete_quietly(storage_service, original)
+    _delete_quietly(storage_service, f"plans/{plan_id}/model3d.json.gz")
 
     # Delete from database (cascades to detected_spaces)
     await db.delete(plan)
@@ -562,6 +567,7 @@ async def get_second_sheet_image(
 @router.get("/{plan_id}/download")
 async def download_plan(
     plan_id: uuid.UUID,
+    original: bool = False,
     db: AsyncSession = Depends(get_db),
     storage_service: StorageService = Depends(get_storage),
 ) -> StreamingResponse:
@@ -572,7 +578,9 @@ async def download_plan(
     if not plan:
         raise HTTPException(status_code=404, detail="Plan not found")
 
-    data = storage_service.download_file(plan.storage_key)
+    # A photo the user straightened keeps the one that was uploaded
+    uploaded = (plan.processing_result or {}).get("original_key")
+    data = storage_service.download_file(uploaded if original and uploaded else plan.storage_key)
     media_type = _CONTENT_TYPES.get(plan.file_type, "application/octet-stream")
 
     return StreamingResponse(

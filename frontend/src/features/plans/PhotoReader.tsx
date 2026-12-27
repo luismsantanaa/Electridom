@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ImagePlus,
   Loader2,
+  Scan,
   Move,
   RotateCw,
   Ruler,
@@ -39,6 +40,8 @@ type Tool = 'move' | 'reference' | 'area' | 'divider' | 'dimension';
 type Box = { x: number; y: number; width: number; height: number };
 
 interface PhotoReaderProps {
+  /** Open the tool that straightens a photo taken at an angle. */
+  onStraighten?: () => void;
   imageUrl: string | null;
   width: number;
   height: number;
@@ -119,6 +122,7 @@ export default function PhotoReader({
   onAddSheet,
   onRemoveSheet,
   onRead,
+  onStraighten,
 }: PhotoReaderProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [marks, setMarks] = useState(settings);
@@ -375,6 +379,19 @@ export default function PhotoReader({
                 sheets.match === false &&
                 'Las láminas no coinciden: se usó solo la primera.'}
             </span>
+            {onStraighten && (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="ml-auto"
+                disabled={saving}
+                onClick={onStraighten}
+              >
+                <Scan className="size-4" />
+                Enderezar foto
+              </Button>
+            )}
           </div>
         )}
 

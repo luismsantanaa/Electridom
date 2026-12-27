@@ -102,8 +102,16 @@ def _walls(path: Path, space_type: str) -> set[tuple[float, ...]]:
 def test_carport_front_stays_open_in_the_model(tmp_path) -> None:
     walls = _walls(_plan(tmp_path), "garaje")
 
-    assert (0, 0, 6, 0) not in walls
-    assert {(0, 5, 6, 5), (6, 0, 6, 5), (0, 0, 0, 1)} <= walls
+    def along(axis: int, place: float) -> float:
+        """Meters of wall on a line; a wall drawn with two faces runs between them."""
+        return sum(
+            abs(w[1 - axis] - w[3 - axis])
+            for w in walls
+            if w[axis] == w[axis + 2] and abs(w[axis] - place) <= 0.1
+        )
+
+    assert along(1, 0) < 1  # the entrance
+    assert along(1, 5) >= 5.9 and along(0, 6) >= 4.9
 
 
 def test_other_rooms_keep_their_single_line_walls(tmp_path) -> None:

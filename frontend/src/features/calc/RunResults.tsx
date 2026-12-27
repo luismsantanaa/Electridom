@@ -283,7 +283,7 @@ export default function RunResults({ title, input, result, diagram }: RunResults
             <img
               src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(diagram)}`}
               alt={`Diagrama unifilar de ${title}, con ${circuits.length} circuitos`}
-              className="max-w-none"
+              className="w-full min-w-[56rem] max-w-7xl"
             />
           </div>
         </TabsContent>

@@ -6,7 +6,7 @@ import { plansApi } from '@shared/api/plans.api';
 import type { DetectedSpace } from '@shared/types/plan.types';
 import SpaceEditor from './SpaceEditor';
 
-vi.mock('@shared/api/plans.api', () => ({ plansApi: { updateSpace: vi.fn() } }));
+vi.mock('@shared/api/plans.api', () => ({ plansApi: { updateSpace: vi.fn(), mergeSpaces: vi.fn(), splitSpace: vi.fn() } }));
 
 function space(id: string, name: string, space_type: string | null): DetectedSpace {
   return {
@@ -100,5 +100,53 @@ describe('SpaceEditor', () => {
       '3.80 × 3.40 m · 95% · una cota y los muros',
     );
     expect(screen.getByText(/Nombre: 30% · sin rótulo/)).toBeInTheDocument();
+  });
+
+  const square = (x: number) =>
+    [[x, 0], [x + 4, 0], [x + 4, 3], [x, 3]].map(([a, b]) => ({ x: a, y: b }));
+
+  it('joins the chosen spaces in place of the first one', async () => {
+    const user = userEvent.setup();
+    const joined = { ...space('9', 'Sala', 'sala'), area_m2: 21 };
+    vi.mocked(plansApi.mergeSpaces).mockResolvedValue(joined);
+    render(
+      <Harness initial={[space('1', 'Sala', 'sala'), space('2', 'Comedor', 'comedor'), space('3', 'Baño', 'bano')]} />,
+    );
+    await user.click(screen.getByLabelText('Elegir Sala para unir'));
+    expect(screen.getByRole('button', { name: 'Unir' })).toBeDisabled();
+    await user.click(screen.getByLabelText('Elegir Comedor para unir'));
+    await user.click(screen.getByRole('button', { name: 'Unir 2' }));
+
+    expect(plansApi.mergeSpaces).toHaveBeenCalledWith('plan-1', ['1', '2']);
+    expect(await screen.findByText('21.0 m²')).toBeInTheDocument();
+    expect(screen.queryByText('Comedor')).not.toBeInTheDocument();
+    expect(screen.getByText('Baño')).toBeInTheDocument();
+  });
+
+  it('divides a space where the line is, naming each side', async () => {
+    const user = userEvent.setup();
+    const room = { ...space('1', 'Dormitorio', 'dormitorio'), vertices: square(2), area_m2: 12 };
+    vi.mocked(plansApi.splitSpace).mockResolvedValue([
+      space('8', 'Closet', 'closet'),
+      space('9', 'Dormitorio', 'dormitorio'),
+    ]);
+    render(<Harness initial={[room]} />);
+    await user.click(screen.getByLabelText('Dividir Dormitorio'));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByLabelText('Izquierda: 6.00 m²')).toHaveValue('Dormitorio A');
+
+    await user.click(within(dialog).getByRole('tab', { name: 'Arriba y abajo' }));
+    const top = within(dialog).getByLabelText('Arriba: 6.00 m²');
+    await user.clear(top);
+    await user.type(top, 'Closet');
+    await user.click(within(dialog).getByRole('button', { name: 'Dividir' }));
+
+    // On a drawing the server names first what is below the line
+    expect(plansApi.splitSpace).toHaveBeenCalledWith('plan-1', '1', {
+      start: [2, 1.5],
+      end: [6, 1.5],
+      names: ['Dormitorio B', 'Closet'],
+    });
+    expect(await screen.findByText('Closet')).toBeInTheDocument();
   });
 });

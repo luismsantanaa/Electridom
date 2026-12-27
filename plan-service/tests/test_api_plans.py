@@ -233,7 +233,8 @@ def test_delete_plan_success(client, mock_db, mock_storage):
     response = client.delete(f"/api/plans/{plan.id}")
 
     assert response.status_code == 204
-    mock_storage.delete_file.assert_called_once_with(plan.storage_key)
+    deleted = [call.args[0] for call in mock_storage.delete_file.call_args_list]
+    assert deleted == [plan.storage_key, f"plans/{plan.id}/model3d.json.gz"]
     mock_db.delete.assert_called_once_with(plan)
 
 

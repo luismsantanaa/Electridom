@@ -5,6 +5,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import { plansApi } from '@/shared/api/plans.api';
 import type { Model3D, Model3DFurniture, Model3DLevel } from '@/shared/types/plan.types';
+import { toast } from 'sonner';
+import { editsFor, type Opening } from './openings';
+import OpeningsEditor from './OpeningsEditor';
 
 // ============================================================================
 // Props and constants
@@ -21,6 +24,13 @@ const WALL_COLOR = 0xe2e8f0;
 const SLAB_COLOR = 0x475569;
 const DOOR_COLOR = 0x9a6b3f;
 const DOOR_THICKNESS_M = 0.045;
+const GLASS_COLOR = 0x7dd3fc;
+const GLASS_THICKNESS_M = 0.02;
+const STEP_COLOR = 0xb8a58c;
+/** Openings the program guessed: they need someone to look at them. */
+const ASSUMED_COLOR = 0xf59e0b;
+/** After this long, waiting needs an explanation. */
+const SLOW_AFTER_MS = 3000;
 
 const FURNITURE_COLORS: Record<Model3DFurniture['kind'], number> = {
   stove: 0x475569,
@@ -124,7 +134,9 @@ function buildLevel(level: Model3DLevel, model: Model3D, disposables: Array<{ di
     opacity: 0.22,
     depthWrite: false,
   });
-  group.add(new THREE.Mesh(slabGeometry, slabMaterial));
+  const slabMesh = new THREE.Mesh(slabGeometry, slabMaterial);
+  slabMesh.name = 'slab';
+  group.add(slabMesh);
   disposables.push(slabGeometry, slabMaterial);
 
   // Walls: one geometry per wall, merged into one mesh for speed.
@@ -141,7 +153,10 @@ function buildLevel(level: Model3DLevel, model: Model3D, disposables: Array<{ di
     wallGeometries.forEach((g) => g.dispose());
     if (merged) {
       const material = new THREE.MeshStandardMaterial({ color: WALL_COLOR, roughness: 0.85 });
-      group.add(new THREE.Mesh(merged, material));
+      const mesh = new THREE.Mesh(merged, material);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      group.add(mesh);
       disposables.push(merged, material);
     }
   }
@@ -150,8 +165,16 @@ function buildLevel(level: Model3DLevel, model: Model3D, disposables: Array<{ di
   const doorMaterials = {
     lintel: new THREE.MeshStandardMaterial({ color: WALL_COLOR, roughness: 0.85 }),
     leaf: new THREE.MeshStandardMaterial({ color: DOOR_COLOR, roughness: 0.7 }),
+    assumed: new THREE.MeshStandardMaterial({ color: ASSUMED_COLOR, roughness: 0.85 }),
+    glass: new THREE.MeshStandardMaterial({
+      color: GLASS_COLOR,
+      roughness: 0.1,
+      transparent: true,
+      opacity: 0.45,
+    }),
+    step: new THREE.MeshStandardMaterial({ color: STEP_COLOR, roughness: 0.9 }),
   };
-  disposables.push(doorMaterials.lintel, doorMaterials.leaf);
+  disposables.push(...Object.values(doorMaterials));
   const addPanel = (
     from: [number, number],
     to: [number, number],
@@ -164,12 +187,46 @@ function buildLevel(level: Model3DLevel, model: Model3D, disposables: Array<{ di
     if (length < 0.05 || top <= bottom) return;
     const geometry = new THREE.BoxGeometry(length, top - bottom, thickness);
     geometry.applyMatrix4(wallMatrix(from[0], from[1], to[0], to[1], elev + (bottom + top) / 2));
-    group.add(new THREE.Mesh(geometry, material));
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.castShadow = !material.transparent;
+    mesh.receiveShadow = true;
+    group.add(mesh);
     disposables.push(geometry);
   };
   for (const door of level.doors) {
-    addPanel(door.hinge, door.closed_end, door.height, height, wallThickness, doorMaterials.lintel);
+    addPanel(
+      door.hinge,
+      door.closed_end,
+      door.height,
+      height,
+      wallThickness,
+      door.assumed ? doorMaterials.assumed : doorMaterials.lintel,
+    );
     addPanel(door.hinge, door.leaf_end, 0, door.height, DOOR_THICKNESS_M, doorMaterials.leaf);
+  }
+
+  // Windows: the wall below and above, and the glass between them.
+  for (const window of level.windows) {
+    const { start, end, sill, thickness } = window;
+    const top = sill + window.height;
+    addPanel(start, end, 0, sill, thickness, doorMaterials.lintel);
+    addPanel(start, end, top, height, thickness, doorMaterials.lintel);
+    addPanel(start, end, sill, top, GLASS_THICKNESS_M, doorMaterials.glass);
+  }
+
+  // Stairs: each step is a block from the floor.
+  for (const stairs of model.stairs.filter((s) => s.level === level.level)) {
+    for (const { corners, top } of stairs.steps) {
+      const [a, b, c, d] = corners;
+      addPanel(
+        [(a[0] + d[0]) / 2, (a[1] + d[1]) / 2],
+        [(b[0] + c[0]) / 2, (b[1] + c[1]) / 2],
+        0,
+        top,
+        Math.hypot(d[0] - a[0], d[1] - a[1]),
+        doorMaterials.step,
+      );
+    }
   }
 
   // Furniture: one simple box per piece.
@@ -203,7 +260,9 @@ function buildLevel(level: Model3DLevel, model: Model3D, disposables: Array<{ di
       opacity: 0.85,
       side: THREE.DoubleSide,
     });
-    group.add(new THREE.Mesh(floorGeometry, floorMaterial));
+    const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+    floor.receiveShadow = true;
+    group.add(floor);
     disposables.push(floorGeometry, floorMaterial);
 
     const cx = space.points.reduce((sum, p) => sum + p[0], 0) / space.points.length;
@@ -217,13 +276,37 @@ function buildLevel(level: Model3DLevel, model: Model3D, disposables: Array<{ di
     sprite.visible = false;
     group.add(sprite);
     disposables.push(texture, spriteMaterial);
+
+    // Width and depth of the room, as an architect writes them
+    const wide = Math.max(...space.points.map((p) => p[0])) - Math.min(...space.points.map((p) => p[0]));
+    const deep = Math.max(...space.points.map((p) => p[1])) - Math.min(...space.points.map((p) => p[1]));
+    const sizeTexture = labelTexture(`${wide.toFixed(2)} × ${deep.toFixed(2)} m`);
+    const sizeMaterial = new THREE.SpriteMaterial({ map: sizeTexture, depthTest: false });
+    const size = new THREE.Sprite(sizeMaterial);
+    size.position.set(cx, elev + 0.6, -cy);
+    size.scale.set(1.8, 0.45, 1);
+    size.name = 'space-size';
+    size.visible = false;
+    group.add(size);
+    disposables.push(sizeTexture, sizeMaterial);
   }
 
   return group;
 }
 
-function frameObject(object: THREE.Object3D, state: SceneState): void {
-  const box = new THREE.Box3().setFromObject(object);
+/** The slab covers the whole sheet, so only what stands on it counts. */
+function buildingBox(levels: THREE.Object3D[]): THREE.Box3 {
+  const box = new THREE.Box3();
+  for (const level of levels) {
+    for (const part of level.children) {
+      if (part instanceof THREE.Mesh && part.name !== 'slab') box.expandByObject(part);
+    }
+  }
+  return box;
+}
+
+function frameLevels(levels: THREE.Object3D[], state: SceneState): void {
+  const box = buildingBox(levels);
   if (box.isEmpty()) return;
   const center = box.getCenter(new THREE.Vector3());
   const size = box.getSize(new THREE.Vector3());
@@ -271,6 +354,13 @@ export default function Model3DViewer({ planId, height = 'min(88vh, 960px)' }: M
   const [tourRunning, setTourRunning] = useState(false);
   const [tourLabel, setTourLabel] = useState('');
   const [showLabels, setShowLabels] = useState(false);
+  const [showSizes, setShowSizes] = useState(false);
+  /** Part of the height that is shown, to look inside from above. */
+  const [cut, setCut] = useState(100);
+  const [slow, setSlow] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [version, setVersion] = useState(0);
 
   // ---- Load the model -----------------------------------------------------
   useEffect(() => {
@@ -279,6 +369,8 @@ export default function Model3DViewer({ planId, height = 'min(88vh, 960px)' }: M
     setError(null);
     setModel(null);
     setSelected('all');
+    setSlow(false);
+    const timer = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
     plansApi
       .getModel3D(planId)
       .then((data) => {
@@ -288,12 +380,14 @@ export default function Model3DViewer({ planId, height = 'min(88vh, 960px)' }: M
         if (!cancelled) setError(err instanceof Error ? err.message : 'No se pudo generar el modelo 3D');
       })
       .finally(() => {
+        clearTimeout(timer);
         if (!cancelled) setLoading(false);
       });
     return () => {
+      clearTimeout(timer);
       cancelled = true;
     };
-  }, [planId]);
+  }, [planId, version]);
 
   // ---- Build the three.js scene once per model ----------------------------
   useEffect(() => {
@@ -303,7 +397,9 @@ export default function Model3DViewer({ planId, height = 'min(88vh, 960px)' }: M
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(container.clientWidth, container.clientHeight);
-    renderer.shadowMap.enabled = false;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.localClippingEnabled = true;
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -320,7 +416,7 @@ export default function Model3DViewer({ planId, height = 'min(88vh, 960px)' }: M
     scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 1.4));
     const sun = new THREE.DirectionalLight(0xffffff, 1.2);
     sun.position.set(25, 45, 20);
-    scene.add(sun);
+    scene.add(sun, sun.target);
 
     const disposables: Array<{ dispose: () => void }> = [];
     const levelGroups = model.levels.map((level) => {
@@ -344,7 +440,26 @@ export default function Model3DViewer({ planId, height = 'min(88vh, 960px)' }: M
       tour: { items: [], index: 0, elapsed: 0, from: { position: camera.position.clone(), target: controls.target.clone() }, running: false },
     };
     stateRef.current = state;
-    frameObject(scene, state);
+    frameLevels(levelGroups, state);
+    // The light covers the building and nothing else, so its shadows are sharp
+    const bounds = buildingBox(levelGroups);
+    if (!bounds.isEmpty()) {
+      const middle = bounds.getCenter(new THREE.Vector3());
+      const reach = bounds.getSize(new THREE.Vector3()).length() / 2;
+      sun.target.position.copy(middle);
+      sun.position.copy(middle).add(new THREE.Vector3(0.5, 1, 0.4).multiplyScalar(reach * 1.5));
+      Object.assign(sun.shadow.camera, {
+        left: -reach,
+        right: reach,
+        top: reach,
+        bottom: -reach,
+        near: 0.1,
+        far: reach * 4,
+      });
+      sun.shadow.mapSize.set(2048, 2048);
+      sun.shadow.bias = -0.0006;
+      sun.castShadow = true;
+    }
 
     // Resize with the container.
     const observer = new ResizeObserver(() => {
@@ -404,9 +519,7 @@ export default function Model3DViewer({ planId, height = 'min(88vh, 960px)' }: M
     state.tour.running = false;
     setTourRunning(false);
     const visible = state.levelGroups.filter((_, index) => selected === 'all' || selected === index);
-    const bounds = new THREE.Group();
-    visible.forEach((g) => bounds.add(g.clone()));
-    frameObject(bounds, state);
+    frameLevels(visible, state);
   }, [selected, model]);
 
   // ---- Space name labels (hidden by default to keep the plan readable) ----
@@ -415,8 +528,34 @@ export default function Model3DViewer({ planId, height = 'min(88vh, 960px)' }: M
     if (!state) return;
     state.scene.traverse((object) => {
       if (object.name === 'space-label') object.visible = showLabels;
+      if (object.name === 'space-size') object.visible = showSizes;
     });
-  }, [showLabels, model]);
+  }, [showLabels, showSizes, model]);
+
+  // ---- Cut: hides what is above a height of the chosen floor --------------
+  useEffect(() => {
+    const state = stateRef.current;
+    if (!state || !model) return;
+    const level = selected === 'all' ? model.levels[model.levels.length - 1] : model.levels[selected];
+    const height = level.elevation + (level.ceiling_height * cut) / 100 + 0.01;
+    state.renderer.clippingPlanes =
+      cut < 100 ? [new THREE.Plane(new THREE.Vector3(0, -1, 0), height)] : [];
+  }, [cut, selected, model]);
+
+  const saveOpenings = async (before: Opening[], now: Opening[]) => {
+    setSaving(true);
+    try {
+      const saved = await plansApi.getOpenings(planId);
+      await plansApi.saveOpenings(planId, editsFor(before, now, saved));
+      setEditing(false);
+      setVersion((v) => v + 1);
+      toast.success('Puertas y ventanas guardadas');
+    } catch {
+      toast.error('No se pudieron guardar las puertas y ventanas');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   // ---- Tour ----------------------------------------------------------------
   const startTour = useCallback(() => {
@@ -452,6 +591,7 @@ export default function Model3DViewer({ planId, height = 'min(88vh, 960px)' }: M
   }, []);
 
   // ---- Render --------------------------------------------------------------
+  const hasAssumed = model?.levels.some((level) => level.doors.some((d) => d.assumed)) ?? false;
   const levelCount = model?.levels.length ?? 0;
   const spaceCount = model?.levels.reduce((sum, level) => sum + level.spaces.length, 0) ?? 0;
 
@@ -461,7 +601,15 @@ export default function Model3DViewer({ planId, height = 'min(88vh, 960px)' }: M
 
       {loading && (
         <div className="absolute inset-0 flex items-center justify-center text-sm text-slate-300">
-          Generando modelo 3D…
+          <p className="max-w-sm px-6 text-center">
+            Generando modelo 3D…
+            {slow && (
+              <span className="mt-2 block text-slate-400">
+                La primera vez puede tardar hasta dos minutos en un plano grande. Después abre al
+                momento.
+              </span>
+            )}
+          </p>
         </div>
       )}
       {error && (
@@ -512,6 +660,35 @@ export default function Model3DViewer({ planId, height = 'min(88vh, 960px)' }: M
               {showLabels ? 'Ocultar nombres' : 'Mostrar nombres'}
             </button>
 
+            <button
+              type="button"
+              onClick={() => setShowSizes((value) => !value)}
+              className="rounded-lg bg-slate-900/80 px-3 py-2 text-xs font-medium text-slate-100 backdrop-blur hover:bg-slate-700"
+            >
+              {showSizes ? 'Ocultar medidas' : 'Mostrar medidas'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="rounded-lg bg-slate-900/80 px-3 py-2 text-xs font-medium text-slate-100 backdrop-blur hover:bg-slate-700"
+            >
+              Puertas y ventanas
+            </button>
+
+            <label className="flex items-center gap-2 rounded-lg bg-slate-900/80 px-3 py-2 text-xs font-medium text-slate-100 backdrop-blur">
+              Corte
+              <input
+                type="range"
+                min={15}
+                max={100}
+                value={cut}
+                onChange={(event) => setCut(Number(event.target.value))}
+                className="w-24 accent-orange-500"
+                aria-label="Altura del corte"
+              />
+            </label>
+
             {tourRunning && (
               <span className="rounded-lg bg-orange-500/90 px-3 py-2 text-xs font-medium text-white">{tourLabel}</span>
             )}
@@ -527,7 +704,10 @@ export default function Model3DViewer({ planId, height = 'min(88vh, 960px)' }: M
                 Altura libre {model.standards.ceiling_height_m.toFixed(2)} m · losa {model.standards.slab_thickness_m.toFixed(2)} m · muros {model.standards.wall_thickness_m.toFixed(2)} m
               </div>
               <div className="text-slate-400">
-                {model.stairs.length === 0 ? 'Escaleras: no identificadas en el plano' : `Escaleras: ${model.stairs.length} (sin dibujar en 3D)`}
+                {model.stairs.length === 0
+                  ? 'Escaleras: no identificadas en el plano'
+                  : `Escaleras: ${model.stairs.length}, con el sentido de subida supuesto`}
+                {hasAssumed && ' · En naranja, puertas supuestas'}
               </div>
             </div>
             <div className="rounded-lg bg-slate-900/80 px-3 py-2 text-slate-400 backdrop-blur">
@@ -535,6 +715,14 @@ export default function Model3DViewer({ planId, height = 'min(88vh, 960px)' }: M
             </div>
           </div>
         </>
+      )}
+      {editing && model && (
+        <OpeningsEditor
+          model={model}
+          saving={saving}
+          onSave={(before, now) => void saveOpenings(before, now)}
+          onClose={() => setEditing(false)}
+        />
       )}
     </div>
   );
