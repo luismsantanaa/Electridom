@@ -1,3 +1,7 @@
+// Fuera de UTC, como un servidor en República Dominicana: así las pruebas detectan
+// fechas que dependan de la hora local. Dentro de una prueba ya no se puede cambiar.
+process.env.TZ = 'America/Santo_Domingo';
+
 module.exports = {
   moduleFileExtensions: ['js', 'json', 'ts'],
   rootDir: 'src',
