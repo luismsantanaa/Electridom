@@ -7,6 +7,7 @@ import { dwellingApi } from '@shared/api/dwelling.api';
 import { plansApi } from '@shared/api/plans.api';
 import { projectsApi } from '@shared/api/projects.api';
 import type { DwellingInput } from '@shared/types/dwelling.types';
+import * as files from '@shared/utils/download';
 import { electricHouse, gasHouse } from '@/test/fixtures/runs';
 import CalculatorPage from './CalculatorPage';
 import { DRAFT_KEY, emptyDraft } from './draft';
@@ -148,6 +149,11 @@ describe('CalculatorPage', () => {
       'src',
       expect.stringContaining('data:image/svg+xml'),
     );
+
+    const download = vi.spyOn(files, 'downloadBlob').mockImplementation(() => {});
+    await user.click(screen.getByRole('button', { name: 'Descargar datos (JSON)' }));
+    expect(download).toHaveBeenCalledWith(expect.any(Blob), 'unifilar-vivienda.json');
+    download.mockRestore();
   });
 
   it('points to the circuit of each problem', async () => {

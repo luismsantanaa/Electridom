@@ -11,6 +11,7 @@ import {
   SEVERITY_LABELS,
   wholeNumber,
 } from '@shared/utils/dwelling-labels';
+import { diagramJson } from '@shared/utils/diagram-json';
 import { downloadBlob, fileName } from '@shared/utils/download';
 import DataTable from '@shared/components/DataTable';
 import { Badge } from '@/components/ui/badge';
@@ -265,19 +266,36 @@ export default function RunResults({ title, input, result, diagram }: RunResults
         </TabsContent>
 
         <TabsContent value="diagram" className="space-y-3">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              downloadBlob(
-                new Blob([diagram], { type: 'image/svg+xml' }),
-                fileName(`unifilar ${title}`, 'svg'),
-              )
-            }
-          >
-            Descargar diagrama (SVG)
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                downloadBlob(
+                  new Blob([diagram], { type: 'image/svg+xml' }),
+                  fileName(`unifilar ${title}`, 'svg'),
+                )
+              }
+            >
+              Descargar diagrama (SVG)
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                downloadBlob(
+                  new Blob([JSON.stringify(diagramJson(title, input.service, result), null, 2)], {
+                    type: 'application/json',
+                  }),
+                  fileName(`unifilar ${title}`, 'json'),
+                )
+              }
+            >
+              Descargar datos (JSON)
+            </Button>
+          </div>
           <div className="overflow-auto rounded-lg border border-border bg-white p-2">
             {/* As a picture nothing inside it can run */}
             <img

@@ -180,7 +180,7 @@ El escenario `casa-dos-niveles` sirve como ejemplo adicional, no como referencia
 - [x] Pestaña de protecciones con recálculo por circuito y del proyecto.
 - [x] Lista de errores y advertencias con enlace al circuito afectado.
 - [x] Unifilar abierto desde el proyecto, sin escribir un número a mano.
-- [ ] Descarga en PDF y JSON, e inclusión en el reporte. **Falta:** está en el reporte PDF; no hay descarga en JSON.
+- [x] Descarga en PDF y JSON, e inclusión en el reporte.
 
 **Termina cuando:** el unifilar, las protecciones y el reporte muestran los mismos circuitos y capacidades en todas las viviendas de prueba.
 
