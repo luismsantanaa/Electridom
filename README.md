@@ -1,16 +1,16 @@
 # 🚀 Calculadora Eléctrica RD - Electridom
 
-Sistema completo para cálculos eléctricos residenciales, comerciales e industriales según normativas NEC 2023 y RIE RD, con reconocimiento automático de espacios desde planos PDF/DXF/imagen.
+Sistema completo para calcular la instalación eléctrica de cualquier vivienda con el NEC 2023, con reconocimiento automático de espacios desde planos PDF/DXF/imagen.
 
 ## 📊 Estado del Proyecto
 
-**✅ Migración V2 Completada + Sprint 21 Cerrado - Septiembre 2026**
+**Funciona completo para viviendas; falta la validación de un ingeniero electricista - Diciembre 2026**
 
 ### Arquitectura Actual
 
 ```
 CalculadoraElectricaRD/
-├── backend/                    # NestJS 10 + TypeScript + PostgreSQL
+├── backend/                    # NestJS 11 + TypeScript + PostgreSQL
 ├── frontend/                   # React 19 + Vite + TypeScript
 ├── plan-service/               # Python 3.12 + FastAPI (reconocimiento de planos)
 ├── shared/                     # Código compartido (types, utils, configs)
@@ -32,36 +32,21 @@ CalculadoraElectricaRD/
 
 ## 🎯 Funcionalidades
 
-### Cálculos Eléctricos (Backend)
+### Cálculo eléctrico (NEC 2023)
 
-- ✅ Cálculo de cargas por ambiente (CE-01)
-- ✅ Factores de demanda y carga diversificada (CE-02)
-- ✅ Agrupación de circuitos ramales (CE-03)
-- ✅ Análisis de caída de tensión y alimentadores (CE-04)
-- ✅ Puesta a tierra y conductores de protección (CE-05)
-- ✅ Generación de reportes PDF y Excel (CE-06)
+- Un solo motor para cualquier casa o apartamento, con servicio de 120, 120/240 o 120/208 V
+- Demanda, circuitos, breakers, conductores, caída de tensión, GFCI/AFCI, puesta a tierra y balance de fases
+- Cada valor indica su artículo; un administrador o ingeniero puede cambiarlo
+- Diagrama unifilar y reportes en PDF y Excel, siempre con los mismos datos
+- Proyectos privados con versiones que se reabren y se comparan
+- Ideas de una IA para agrupar circuitos (opcional), revisadas por el motor
 
-### Reconocimiento de Planos (Plan Service)
+### Planos
 
-- ✅ Pipeline DXF: Parser ezdxf + reconstrucción de polígonos + clasificación
-- ✅ Pipeline PDF: Vectorial (PyMuPDF), Raster (OpenCV + OCR), Mixed
-- ✅ Soporte de imágenes: PNG, JPG, JPEG, WEBP, TIFF
-- ✅ Detección automática de tipo de PDF
-- ✅ Clasificación de espacios con ML
-- ✅ Fallback a OpenAI Vision para planos de baja calidad
-- ✅ Procesamiento asíncrono con Celery
-
-### Frontend React
-
-- ✅ Autenticación JWT con refresh automático
-- ✅ Dashboard y gestión de proyectos
-- ✅ Calculadora eléctrica con 5 pasos (CE-01 a CE-05)
-- ✅ Visor 2D de planos con Fabric.js (zoom/pan, polígonos, tooltips)
-- ✅ Gráficas interactivas con D3.js (treemap, bubble chart)
-- ✅ Editor de espacios detectados (verificar, corregir, dividir, unir)
-- ✅ Exportación avanzada de diagrama unifilar (PDF/JSON)
-- ✅ Indicadores de balance de fases
-- ✅ Flujo completo: upload → procesamiento → revisión → cálculo → exportación
+- DXF, PDF y fotos (PNG, JPG, WEBP, TIFF): encuentra espacios, medidas, puertas y ventanas
+- Se corrigen, unen y dividen espacios, y se enderezan fotos
+- Modelo 3D con ventanas, puertas y escaleras
+- Los espacios pasan a la Calculadora con un clic
 
 ## 🐳 Despliegue con Docker
 
@@ -77,20 +62,16 @@ CalculadoraElectricaRD/
 git clone <repository-url>
 cd CalculadoraElectricaRD
 
-# Configurar variables de entorno
-cp env.example .env
-# Editar .env con tus configuraciones (OPENAI_API_KEY, etc.)
-
-# Levantar todos los servicios
-docker compose up -d
+# Levantar todos los servicios (solo para desarrollo: sus claves son públicas)
+docker compose -f infrastructure/docker/docker-compose.yml up -d
 
 # Ver logs
-docker compose logs -f
+docker compose -f infrastructure/docker/docker-compose.yml logs -f
 ```
 
 ### URLs de Acceso
 
-- **Frontend React:** http://localhost:4200
+- **Aplicación:** http://localhost:8082 (con Docker) o http://localhost:4200 (en desarrollo)
 - **Backend API:** http://localhost:3000
 - **API Docs (Swagger):** http://localhost:3000/api/docs
 - **Plan Service:** http://localhost:8000
@@ -98,6 +79,7 @@ docker compose logs -f
 - **MinIO Console:** http://localhost:9001
 - **PostgreSQL Adminer:** http://localhost:8081
 - **Prometheus:** http://localhost:9090
+- **Grafana:** http://localhost:3002
 
 ### Servicios Docker
 
@@ -107,7 +89,7 @@ docker compose logs -f
 - Plan Service (puerto 8000)
 - Celery Worker
 - Backend NestJS (puerto 3000)
-- Frontend React (puerto 4200)
+- Frontend React (puerto 8082)
 
 ## 🛠️ Desarrollo Local
 
@@ -122,18 +104,18 @@ npm install
 # Configurar variables de entorno
 cp env.example .env
 
-# Ejecutar migraciones PostgreSQL
-npm run migration:run
-
-# Cargar datos iniciales
-npm run seed
-
-# Iniciar en desarrollo
+# Iniciar en desarrollo (aplica las migraciones al arrancar)
 npm run start:dev
 
 # Tests
 npm run test:unit
 npm run test:e2e
+```
+
+Quien se registra es `cliente`. Para nombrar un administrador o ingeniero, que pueden cambiar las reglas:
+
+```bash
+npm run user:role -- persona@ejemplo.do admin
 ```
 
 ### Frontend (React 19 + Vite)
@@ -163,9 +145,9 @@ npm run lint
 cd plan-service
 
 # Crear entorno virtual
-python -m venv venv
-source venv/bin/activate  # Linux/Mac
-# o: venv\Scripts\activate  # Windows
+python -m venv .venv
+source .venv/bin/activate  # Linux/Mac
+# o: .venv\Scripts\activate  # Windows
 
 # Instalar dependencias
 pip install -r requirements/dev.txt
@@ -210,6 +192,8 @@ OPENAI_MODEL=gpt-4o-mini
 
 # Plan Service
 PLAN_SERVICE_URL=http://localhost:8000
+PLAN_SERVICE_KEY=la-misma-que-en-plan-service   # opcional en desarrollo
+AI_DAILY_LIMIT=10
 
 # Application
 NODE_ENV=development
@@ -231,10 +215,9 @@ MINIO_ENDPOINT=localhost:9000
 MINIO_ACCESS_KEY=electridom
 MINIO_SECRET_KEY=electridom123
 
-# OpenAI (fallback para planos complejos)
+# OpenAI (opcional: lee medidas de fotos, con permiso del usuario)
 OPENAI_API_KEY=your-openai-api-key
-OPENAI_VISION_MODEL=gpt-4o-mini
-OPENAI_VISION_MAX_DAILY=5
+VISION_DAILY_BUDGET_USD=1.0
 ```
 
 ## 📚 Documentación
@@ -244,6 +227,7 @@ OPENAI_VISION_MAX_DAILY=5
 - [Configuración](docs/CONFIGURATION.md) - Guías de configuración
 - [Testing](docs/TESTING.md) - Guías de testing
 - [CI/CD](docs/CI_CD_PIPELINE.md) - Pipeline de integración continua
+- [Publicar](docs/PRODUCCION.md) - Servidor, respaldos y actualizaciones
 - [Manual de Usuario](docs/MANUAL_USUARIO.md) - Guía de usuario
 - [API Documentation](http://localhost:3000/api/docs) - Swagger UI
 
@@ -295,69 +279,28 @@ npm run test:coverage
 npm run lint
 ```
 
-## 📊 Métricas y Monitoreo
+## 📊 Monitoreo
 
+- **Tablero (Grafana):** http://localhost:3002
 - **Prometheus:** http://localhost:9090
-- **Health Checks Backend:** http://localhost:3000/api/health
-- **Health Checks Plan Service:** http://localhost:8000/health
-- **Health Checks AI:** http://localhost:8000/health/ai
-- **Métricas Backend:** http://localhost:3000/api/metrics
+- **Salud:** http://localhost:3000/api/health y http://localhost:8000/health
+
+## 🚢 Publicar
+
+Servidor, claves, respaldos, restauración y actualizaciones: [docs/PRODUCCION.md](docs/PRODUCCION.md).
 
 ## 🔒 Seguridad
 
-- JWT RS256 con rotación de claves
-- Rate limiting configurado
-- CORS configurado
-- Headers de seguridad
-- Validación de entrada con class-validator
-- Argon2id para hashing de contraseñas
-- Auditoría completa de acciones
+- Toda ruta pide sesión, salvo registro, entrada y salud
+- Proyectos y planos por usuario; el servicio de planos solo atiende al backend
+- Sesiones con token de un solo uso; contraseñas con Argon2id
+- En producción, el servidor no arranca con claves de ejemplo
 
-## 🚀 Flujo de Trabajo
+## 📈 Pendiente
 
-### Cálculo Manual
-
-1. Usuario accede al frontend (http://localhost:4200)
-2. Inicia sesión con credenciales
-3. Navega a "Calculadora"
-4. Completa los 5 pasos:
-   - CE-01: Habitaciones y cargas
-   - CE-02: Factores de demanda
-   - CE-03: Circuitos ramales
-   - CE-04: Alimentadores y caída de tensión
-   - CE-05: Puesta a tierra
-5. Descarga reportes PDF/Excel
-
-### Cálculo desde Plano
-
-1. Usuario sube plano PDF/DXF en "Planos"
-2. Sistema procesa automáticamente (Celery)
-3. Visor muestra espacios detectados con polígonos
-4. Usuario revisa y corrige espacios (editor)
-5. Usuario confirma espacios → "Enviar a calculadora"
-6. Espacios se mapean a inputs del motor de cálculo
-7. Usuario completa cálculo y descarga reportes
-
-## 📈 Roadmap
-
-### ✅ Completado (Migración V2)
-
-- [x] Fase 0: Infraestructura (Docker Compose, CI/CD)
-- [x] Fase 1: Migración MariaDB → PostgreSQL
-- [x] Fase 2: Plan Service (FastAPI + Celery + MinIO)
-- [x] Fase 3: Pipeline DXF
-- [x] Fase 4: Pipeline PDF
-- [x] Fase 5: Frontend React 19
-- [x] Fase 6: Visualización Interactiva (Fabric.js + D3.js)
-- [x] Fase 7: AI/ML (OpenAI Vision fallback)
-
-### Próximos Pasos
-
-- [ ] Pruebas de usabilidad con usuarios reales
-- [ ] YOLOv8 para detección de habitaciones (opcional)
-- [ ] Dark mode en frontend
-- [ ] Code splitting para reducir bundle size
-- [ ] Deploy a staging/producción
+- [ ] Validación de los valores y resultados por un ingeniero electricista
+- [ ] Pruebas de uso con técnicos
+- [ ] Medir la precisión de lectura con planos de viviendas distintas
 
 ## 🤝 Contribución
 
@@ -379,6 +322,3 @@ Para soporte técnico o preguntas:
 - Revisar la documentación en `/docs`
 - Verificar el estado del proyecto en `ESTADO_PROYECTO.md`
 
----
-
-**🎉 ¡Migración V2 Completada! Sistema funcional con reconocimiento automático de planos, cálculos eléctricos completos, y visualización interactiva.**

@@ -1,0 +1,54 @@
+name: Publish images
+
+# Only by hand. It builds the images of one commit of main and leaves them in the registry of
+# this repository, for the server to download (docs/PRODUCCION.md). It touches no server.
+#
+# To ask for approval before publishing for production: Settings > Environments >
+# "production" > Required reviewers.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where these images will run
+        type: choice
+        options: [staging, production]
+        default: staging
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    name: Publish for ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    environment: ${{ inputs.environment }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Sign in to the registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build and publish
+        env:
+          REPOSITORY: ${{ github.repository }}
+          TARGET: ${{ inputs.environment }}
+        run: |
+          prefix="ghcr.io/${REPOSITORY,,}"
+          version="$(git rev-parse --short=12 HEAD)"
+          for image in api:backend frontend:frontend plan-service:plan-service; do
+            name="$prefix/${image%%:*}"
+            docker build -t "$name:$version" -t "$name:$TARGET" "${image##*:}"
+            docker push "$name:$version"
+            docker push "$name:$TARGET"
+          done
+          {
+            echo "In production.env of the server:"
+            echo '```'
+            echo "IMAGE_PREFIX=$prefix"
+            echo "VERSION=$version"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

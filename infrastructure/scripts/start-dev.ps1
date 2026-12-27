@@ -147,6 +147,18 @@ Free-Port -Port 8000
 Start-Sleep -Seconds 1
 Write-Host ""
 
+# El backend aplica sus propias migraciones al arrancar; plan-service necesita este paso
+Write-Host "Actualizando la base de datos de planos..." -ForegroundColor Yellow
+Push-Location $planServicePath
+& $venvPython -m alembic upgrade head
+$migrated = $LASTEXITCODE -eq 0
+Pop-Location
+if (-not $migrated) {
+    Write-Host "ERROR: no se pudo actualizar. Revisa que PostgreSQL este corriendo." -ForegroundColor Red
+    exit 1
+}
+Write-Host ""
+
 Write-Host "1/4 Backend (puerto 3000)..." -ForegroundColor Yellow
 Start-DevWindow -Title "Backend NestJS - Puerto 3000" -WorkingDirectory $backendPath -Command "npm run start:dev"
 Start-Sleep -Milliseconds 500

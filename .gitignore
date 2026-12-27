@@ -143,3 +143,6 @@ models/training/
 frontend/test-results/
 frontend/playwright-report/
 frontend/e2e/screenshots/
+
+# Secrets of a real server
+infrastructure/docker/production.env

@@ -1,0 +1,219 @@
+# =============================================================================
+# Calculadora Eléctrica RD — production
+# =============================================================================
+# Only the application is reachable from outside, on APP_PORT. Put a proxy with HTTPS in
+# front of it. Every password comes from production.env; without one, nothing starts.
+#
+#   docker compose --env-file production.env -f docker-compose.prod.yml up -d
+#
+# See docs/PRODUCCION.md: first start, updates, backups and how to restore them.
+# =============================================================================
+
+name: electridom-prod
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '5'
+
+x-service: &service
+  restart: unless-stopped
+  logging: *logging
+  networks:
+    - internal
+
+x-plan-settings: &plan-settings
+  APP_ENV: production
+  DEBUG: 'false'
+  LOG_LEVEL: INFO
+  PLAN_SERVICE_KEY: ${PLAN_SERVICE_KEY:?missing in production.env}
+  DATABASE_URL: postgresql+asyncpg://electridom:${POSTGRES_PASSWORD:?missing in production.env}@postgres:5432/electridom_plans
+  REDIS_URL: redis://redis:6379/0
+  CELERY_BROKER_URL: redis://redis:6379/0
+  CELERY_RESULT_BACKEND: redis://redis:6379/1
+  MINIO_ENDPOINT: minio:9000
+  MINIO_ACCESS_KEY: electridom
+  MINIO_SECRET_KEY: ${MINIO_PASSWORD:?missing in production.env}
+  MINIO_BUCKET: plans
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+
+services:
+  frontend:
+    <<: *service
+    image: ${IMAGE_PREFIX:-electridom}/frontend:${VERSION:-latest}
+    build: ../../frontend
+    ports:
+      - '${APP_BIND:-127.0.0.1}:${APP_PORT:-8080}:80'
+    networks:
+      - internal
+      - public
+    depends_on:
+      api:
+        condition: service_healthy
+
+  api:
+    <<: *service
+    image: ${IMAGE_PREFIX:-electridom}/api:${VERSION:-latest}
+    build: ../../backend
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_USERNAME: electridom
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?missing in production.env}
+      DATABASE_NAME: electridom
+      JWT_SECRET: ${JWT_SECRET:?missing in production.env}
+      JWT_EXPIRES_IN: 900s
+      REFRESH_TTL: 30d
+      REFRESH_ROTATE: 'true'
+      REFRESH_SALT: ${REFRESH_SALT:?missing in production.env}
+      REFRESH_COOKIE_ENABLED: 'false'
+      PLAN_SERVICE_URL: http://plan-service:8000
+      PLAN_SERVICE_KEY: ${PLAN_SERVICE_KEY:?missing in production.env}
+      CORS_ORIGIN: ${APP_URL:?missing in production.env}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-10}
+      METRICS_ENABLED: 'true'
+      LOG_LEVEL: info
+    # It calls the AI service, when there is a key
+    networks:
+      - internal
+      - public
+    depends_on:
+      postgres:
+        condition: service_healthy
+      plan-service:
+        condition: service_healthy
+
+  plan-service:
+    <<: *service
+    image: ${IMAGE_PREFIX:-electridom}/plan-service:${VERSION:-latest}
+    build: ../../plan-service
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    environment: *plan-settings
+    depends_on: &data
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
+  worker:
+    <<: *service
+    image: ${IMAGE_PREFIX:-electridom}/plan-service:${VERSION:-latest}
+    command: celery -A app.core.celery_app worker --loglevel=info --concurrency=${WORKERS:-2}
+    environment: *plan-settings
+    networks:
+      - internal
+      - public
+    healthcheck:
+      disable: true
+    depends_on:
+      plan-service:
+        condition: service_healthy
+
+  postgres:
+    <<: *service
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: electridom
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?missing in production.env}
+      POSTGRES_DB: electridom
+      POSTGRES_MULTIPLE_DATABASES: electridom_plans
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../../scripts/init-multiple-databases.sh:/docker-entrypoint-initdb.d/init-multiple-databases.sh:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h localhost -U electridom -d electridom']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    <<: *service
+    image: redis:7-alpine
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  minio:
+    <<: *service
+    image: minio/minio:latest
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: electridom
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD:?missing in production.env}
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:9000/minio/health/live']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Every night: both databases and the plan files, kept for BACKUP_DAYS
+  backup:
+    <<: *service
+    image: postgis/postgis:16-3.4
+    entrypoint: ['bash', '/scripts/backup.sh', 'every-night']
+    environment:
+      PGHOST: postgres
+      PGUSER: electridom
+      PGPASSWORD: ${POSTGRES_PASSWORD:?missing in production.env}
+      BACKUP_DAYS: ${BACKUP_DAYS:-14}
+    volumes:
+      - ../scripts/backup.sh:/scripts/backup.sh:ro
+      - ${BACKUP_DIR:?missing in production.env}:/backups
+      - minio_data:/files:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  prometheus:
+    <<: *service
+    image: prom/prometheus:v3.8.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=30d
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+
+  # Only from the server itself: open an SSH tunnel to see it
+  grafana:
+    <<: *service
+    image: grafana/grafana:12.3.1
+    ports:
+      - '127.0.0.1:${GRAFANA_PORT:-3002}:3000'
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?missing in production.env}
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    networks:
+      - internal
+      - public
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  # Databases, files and the plan service cannot be reached, nor reach the internet
+  internal:
+    internal: true
+  public:

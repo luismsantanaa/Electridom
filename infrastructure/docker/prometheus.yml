@@ -3,27 +3,18 @@ global:
   evaluation_interval: 15s
 
 rule_files:
-  # - "first_rules.yml"
-  # - "second_rules.yml"
+  - alerts.yml
 
 scrape_configs:
-  # Prometheus itself
-  - job_name: 'prometheus'
+  - job_name: prometheus
     static_configs:
       - targets: ['localhost:9090']
 
-  # Electridom API
-  - job_name: 'electridom-api'
+  - job_name: api
+    metrics_path: /api/metrics
     static_configs:
       - targets: ['api:3000']
-    metrics_path: '/api/metrics'
-    scrape_interval: 30s
-    scrape_timeout: 10s
 
-  # Node.js metrics (if available)
-  - job_name: 'nodejs'
+  - job_name: plan-service
     static_configs:
-      - targets: ['api:3000']
-    metrics_path: '/api/metrics'
-    scrape_interval: 30s
-    scrape_timeout: 10s
+      - targets: ['plan-service:8000']
