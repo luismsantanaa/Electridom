@@ -3,8 +3,14 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import { AppModule } from './app.module';
 import { configureApp } from './config/app.setup';
+import { productionProblems } from './config/production-check';
 
 async function bootstrap() {
+  const problems = productionProblems(process.env);
+  if (problems.length) {
+    throw new Error(`Unsafe production settings:\n- ${problems.join('\n- ')}`);
+  }
+
   const app = await NestFactory.create(AppModule);
   const configService = app.get(ConfigService);
 
@@ -23,9 +29,6 @@ async function bootstrap() {
   const swaggerVersion = configService.get<string>('swagger.version', '2.0.0');
 
   configureApp(app);
-
-  // Ejecutar seeds solo en desarrollo
-  // NOTE: seedNormRules block removed - _archive/norm-rules.seed no longer exists
 
   // Configuración de Swagger
   const config = new DocumentBuilder()
@@ -49,37 +52,30 @@ async function bootstrap() {
     .addServer('http://localhost:3000')
     .addServer('https://api.calculadoraelectricrd.com')
     .addBearerAuth()
-    .addApiKey(
-      {
-        type: 'apiKey',
-        name: 'x-api-key',
-        in: 'header',
-        description: 'API Key para endpoints de administración',
-      },
-      'api-key',
-    )
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api/docs', app, document, {
-    swaggerOptions: {
-      persistAuthorization: true,
-      displayRequestDuration: true,
-      docExpansion: 'none',
-      filter: true,
-      showRequestHeaders: true,
-      syntaxHighlight: {
-        theme: 'arta',
+  // The documentation tells every route: it stays out of production
+  if (nodeEnv !== 'production')
+    SwaggerModule.setup('api/docs', app, document, {
+      swaggerOptions: {
+        persistAuthorization: true,
+        displayRequestDuration: true,
+        docExpansion: 'none',
+        filter: true,
+        showRequestHeaders: true,
+        syntaxHighlight: {
+          theme: 'arta',
+        },
       },
-    },
-    customCss: `
+      customCss: `
       .swagger-ui .topbar { display: none; }
       .swagger-ui .info .title { color: #1e3a8a; font-size: 2rem; }
       .swagger-ui .info .description { font-size: 1.1rem; line-height: 1.6; }
       .swagger-ui .scheme-container { background: #f8f9fa; padding: 15px; border-radius: 8px; }
     `,
-    customSiteTitle: 'Calculadora Eléctrica RD - API Documentation',
-  });
+      customSiteTitle: 'Calculadora Eléctrica RD - API Documentation',
+    });
 
   await app.listen(port);
   console.log(`🚀 Backend server running on http://localhost:${port}`);
@@ -87,7 +83,7 @@ async function bootstrap() {
   console.log(`📋 API JSON schema at http://localhost:${port}/api/docs-json`);
   console.log(`⚡ API endpoints at http://localhost:${port}/api`);
   console.log(
-    `💾 Database: MariaDb (${configService.get('database.database')})`,
+    `💾 Database: PostgreSQL (${configService.get('database.database')})`,
   );
   console.log(`🔒 Security: Helmet + Rate Limiting + CORS enabled`);
   console.log(`🌍 Environment: ${nodeEnv.toUpperCase()}`);

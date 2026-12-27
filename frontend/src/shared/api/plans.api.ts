@@ -8,11 +8,16 @@ import type {
   DetectedSpace,
   CadDrawing,
   PhotoSettings,
+  OpeningEdits,
 } from '../types/plan.types';
 
 export const plansApi = {
+  /** Slow only when the model was not prepared while reading the plan. */
   getModel3D: async (planId: string): Promise<import('../types/plan.types').Model3D> => {
-    const response = await apiClient.get<import('../types/plan.types').Model3D>(`/drawings/${planId}/model3d`);
+    const response = await apiClient.get<import('../types/plan.types').Model3D>(
+      `/drawings/${planId}/model3d`,
+      { timeout: 300_000 },
+    );
     return response.data;
   },
 
@@ -95,6 +100,45 @@ export const plansApi = {
     return response.data;
   },
 
+  /** Join spaces that are one room. */
+  mergeSpaces: async (planId: string, spaceIds: string[]): Promise<DetectedSpace> => {
+    const response = await apiClient.post<DetectedSpace>(`/plans/${planId}/spaces/merge`, {
+      space_ids: spaceIds,
+    });
+    return response.data;
+  },
+
+  /** Divide a space along a line, in the coordinates of its outline. */
+  splitSpace: async (
+    planId: string,
+    spaceId: string,
+    line: { start: [number, number]; end: [number, number]; names: [string, string] },
+  ): Promise<DetectedSpace[]> => {
+    const response = await apiClient.post<DetectedSpace[]>(
+      `/plans/${planId}/spaces/${spaceId}/split`,
+      line,
+    );
+    return response.data;
+  },
+
+  getOpenings: async (planId: string): Promise<OpeningEdits> => {
+    const response = await apiClient.get<OpeningEdits>(`/plans/${planId}/openings`);
+    return response.data;
+  },
+
+  saveOpenings: async (planId: string, edits: OpeningEdits): Promise<void> => {
+    await apiClient.put(`/plans/${planId}/openings`, edits);
+  },
+
+  /** Straighten a photo with four corners, in fractions of the uploaded picture. */
+  straighten: async (planId: string, corners: [number, number][]): Promise<void> => {
+    await apiClient.put(`/plans/${planId}/straighten`, { corners }, { timeout: 120_000 });
+  },
+
+  restorePhoto: async (planId: string): Promise<void> => {
+    await apiClient.delete(`/plans/${planId}/straighten`);
+  },
+
   delete: async (planId: string): Promise<void> => {
     await apiClient.delete(`/plans/${planId}`);
   },
@@ -144,8 +188,8 @@ export const plansApi = {
   },
 
   /** Download original file as a blob URL (caller must revokeObjectURL). */
-  getDownloadObjectUrl: async (planId: string): Promise<string> => {
-    const response = await apiClient.get<Blob>(`/plans/${planId}/download`, {
+  getDownloadObjectUrl: async (planId: string, original = false): Promise<string> => {
+    const response = await apiClient.get<Blob>(`/plans/${planId}/download${original ? '?original=true' : ''}`, {
       responseType: 'blob',
     });
     return URL.createObjectURL(response.data);

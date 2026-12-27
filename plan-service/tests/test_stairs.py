@@ -98,7 +98,9 @@ def test_first_tread_is_not_a_wall_in_the_model() -> None:
     model = build_model(entities, [stairs])
 
     assert as_room["levels"][0]["walls"] and not model["levels"][0]["walls"]
-    assert model["stairs"] == [{"level": 1, "name": "Escalera"}]
+    [found] = model["stairs"]
+    assert (found["level"], found["name"]) == (1, "Escalera")
+    assert found["steps"][-1]["top"] == pytest.approx(2.85, abs=0.2)
 
 
 def test_floor_tiles_are_not_stairs(tmp_path) -> None:

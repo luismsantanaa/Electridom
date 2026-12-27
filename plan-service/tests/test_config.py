@@ -5,7 +5,7 @@ from app.core.config import Settings, settings
 
 def test_settings_default_values():
     """Settings should have sensible defaults."""
-    s = Settings()
+    s = Settings(_env_file=None)
     assert s.app_name == "plan-service"
     assert s.app_env == "development"
     assert s.debug is True

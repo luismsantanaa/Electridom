@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { DRAFT_KEY } from '@features/calc/draft';
 import { authApi } from '@shared/api/auth.api';
 import type { User, LoginRequest, RegisterRequest } from '@shared/types/auth.types';
 
@@ -69,6 +70,8 @@ export const useAuth = create<AuthState>((set) => ({
     } finally {
       localStorage.removeItem('access_token');
       localStorage.removeItem('refresh_token');
+      // The next person on this computer must not find it
+      localStorage.removeItem(DRAFT_KEY);
       set({ user: null, isAuthenticated: false });
     }
   },

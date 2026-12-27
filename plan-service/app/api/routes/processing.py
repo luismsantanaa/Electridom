@@ -19,9 +19,11 @@ def restarted_result(plan: Plan, task_id: str) -> dict[str, Any]:
     """Result of a plan in the queue. It keeps what the user marked on a picture."""
     previous = plan.processing_result or {}
     if "photo" not in previous:
-        return {"celery_task_id": task_id}
+        own = {k: previous[k] for k in ("openings", "original_key") if k in previous}
+        return {"celery_task_id": task_id} | own
     kept = ("photo", "metadata", "sheet_kind", "second_sheet", "dimensions", "building")
-    return {"celery_task_id": task_id} | {key: previous[key] for key in kept if key in previous}
+    every = (*kept, "openings", "original_key")
+    return {"celery_task_id": task_id} | {key: previous[key] for key in every if key in previous}
 
 
 router = APIRouter(prefix="/api/plans", tags=["processing"])

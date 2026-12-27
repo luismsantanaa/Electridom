@@ -17,6 +17,7 @@ import SpaceEditor from './SpaceEditor';
 import SpaceGraphics from './SpaceGraphics';
 import DrawingViewer from './DrawingViewer';
 import PhotoReader from './PhotoReader';
+import StraightenDialog from './StraightenDialog';
 const Model3DViewer = lazy(() => import('./Model3DViewer'));
 import { plansApi } from '@shared/api/plans.api';
 import {
@@ -69,6 +70,7 @@ type Photo = {
   sheets: PhotoSheets | null;
   dimensions: PhotoDimensions | null;
   hasModel: boolean;
+  straightened: boolean;
   width: number;
   height: number;
 };
@@ -100,6 +102,7 @@ export default function PlansPage() {
   const [pageSize, setPageSize] = useState(10);
   const [deleteTarget, setDeleteTarget] = useState<PlanListItem | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [straightening, setStraightening] = useState(false);
 
   const loadPlanPreview = useCallback(async (id: string, type: string, hasSecond = false) => {
     setBackgroundUrl((prev) => {
@@ -137,6 +140,7 @@ export default function PlansPage() {
               sheets: result.sheets ?? null,
               dimensions: result.dimensions ?? null,
               hasModel: Boolean(result.has_model_3d),
+              straightened: Boolean(result.straightened),
               width,
               height,
             }
@@ -350,7 +354,7 @@ export default function PlansPage() {
                 </div>
               ) : (
                 <>
-                  <div className="overflow-x-auto rounded-lg border border-border">
+                  <div className="relative overflow-x-auto rounded-lg border border-border">
                     <table className="w-full min-w-[560px] text-sm">
                       <thead>
                         <tr className="border-b border-border bg-muted/40 text-muted-foreground">
@@ -568,6 +572,7 @@ export default function PlansPage() {
                   onRead={(settings) => readAgain((id) => plansApi.updatePhoto(id, settings))}
                   onAddSheet={(file) => readAgain((id) => plansApi.addSecondSheet(id, file))}
                   onRemoveSheet={() => readAgain((id) => plansApi.removeSecondSheet(id))}
+                  onStraighten={() => setStraightening(true)}
                 />
               ) : (viewMode === 'model' || (viewMode === 'viewer' && isCadFile)) && planId ? (
                 <Suspense fallback={<div className="flex h-[60vh] items-center justify-center text-sm text-muted-foreground">Cargando visor 3D…</div>}>
@@ -597,6 +602,7 @@ export default function PlansPage() {
                   planId={planId}
                   spaces={spaces}
                   onSpacesChange={handleSpacesChange}
+                  flipY={!isImage}
                 />
               )}
 
@@ -639,6 +645,22 @@ export default function PlansPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {straightening && planId && (
+        <StraightenDialog
+          planId={planId}
+          straightened={photo?.straightened ?? false}
+          onStraighten={(corners) => {
+            setStraightening(false);
+            void readAgain((id) => plansApi.straighten(id, corners));
+          }}
+          onRestore={() => {
+            setStraightening(false);
+            void readAgain((id) => plansApi.restorePhoto(id));
+          }}
+          onClose={() => setStraightening(false)}
+        />
       )}
 
       <Dialog

@@ -26,8 +26,8 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        # NestJS 11 needs Node 20 or later
-        node-version: [20.x, 22.x]
+        # Puppeteer needs Node 22.12 or later
+        node-version: [22.x, 24.x]
     
     services:
       postgres:
@@ -122,10 +122,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20.x
+      - name: Setup Node.js 22.x
         uses: actions/setup-node@v4
         with:
-          node-version: 20.x
+          node-version: 22.x
           cache: 'npm'
           cache-dependency-path: backend/package-lock.json
 
@@ -143,7 +143,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node-version: [20.x, 22.x]
+        node-version: [22.x, 24.x]
     
     steps:
       - name: Checkout code
@@ -174,10 +174,9 @@ jobs:
         working-directory: frontend
         run: npm run lint
 
-      # TODO: Fix Angular test configuration for Angular 20
-      # - name: Run unit tests
-      #   working-directory: frontend
-      #   run: npm run test -- --watch=false --browsers=ChromeHeadless
+      - name: Run unit tests
+        working-directory: frontend
+        run: npm run test
 
       - name: Build application
         working-directory: frontend
@@ -193,10 +192,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20.x
+      - name: Setup Node.js 22.x
         uses: actions/setup-node@v4
         with:
-          node-version: 20.x
+          node-version: 22.x
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
 
@@ -297,90 +296,96 @@ jobs:
         run: ruff check app/
 
   # ===========================================================================
-  # Build and Deploy Job
+  # Whole application: the images and settings of production, used from a browser
   # ===========================================================================
-  build-and-deploy:
-    name: Build and Deploy
+  whole-application:
+    name: Whole Application
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     needs: [backend-test, frontend-test, plan-service-test]
-    if: github.ref == 'refs/heads/main'
-    
+    env:
+      COMPOSE: docker compose --env-file /tmp/production.env -f infrastructure/docker/docker-compose.prod.yml
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20.x
+      - name: Setup Node.js 22.x
         uses: actions/setup-node@v4
         with:
-          node-version: 20.x
+          node-version: 22.x
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
 
-      - name: Build Backend
-        working-directory: backend
+      # Secrets made for this run: nothing of a real server is used here
+      - name: Prepare settings
         run: |
-          npm ci
-          npm run build
+          mkdir -p /tmp/backups
+          {
+            echo "APP_URL=http://localhost:8080"
+            echo "BACKUP_DIR=/tmp/backups"
+            for name in POSTGRES_PASSWORD MINIO_PASSWORD JWT_SECRET REFRESH_SALT PLAN_SERVICE_KEY GRAFANA_PASSWORD; do
+              echo "$name=$(openssl rand -hex 32)"
+            done
+          } > /tmp/production.env
 
-      - name: Build Frontend
+      - name: Start the application
+        run: |
+          $COMPOSE build
+          $COMPOSE up -d --wait --wait-timeout 180
+
+      - name: Use it from a browser
         working-directory: frontend
+        env:
+          E2E_BASE_URL: http://localhost:8080
         run: |
           npm ci
-          npm run build
+          npx playwright install --with-deps chromium
+          npx playwright test whole-flow
 
-      - name: Build Plan Service Docker image
-        working-directory: plan-service
+      - name: Make a backup and restore it
         run: |
-          docker build -t plan-service:${{ github.sha }} .
+          $COMPOSE exec -T backup bash /scripts/backup.sh once
+          $COMPOSE exec -T backup bash -c 'bash /scripts/backup.sh check "$(ls /backups | tail -1)"'
 
-      - name: Create deployment artifacts
-        run: |
-          mkdir -p artifacts
-          cp -r backend/dist artifacts/backend
-          cp -r frontend/dist artifacts/frontend
-          cp backend/package*.json artifacts/backend/ 2>/dev/null || true
-          cp frontend/package*.json artifacts/frontend/
-          cp -r plan-service artifacts/plan-service
-          docker save plan-service:${{ github.sha }} | gzip > artifacts/plan-service-image.tar.gz
+      - name: Show the logs
+        if: failure()
+        run: $COMPOSE logs --tail 80
 
-      - name: Upload artifacts
+      - name: Keep the browser report
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: deployment-artifacts
-          path: artifacts/
-          retention-days: 30
+          name: browser-report
+          path: frontend/test-results/
 
-  # Security and Quality Checks
-  # TODO: Fix security checks - npm audit failing due to vulnerabilities
-  # security-check:
-  #   name: Security Check
-  #   runs-on: ubuntu-latest
-  #   needs: [backend-test, frontend-test, plan-service-test]
-  #   
-  #   steps:
-  #     - name: Checkout code
-  #       uses: actions/checkout@v4
-  # 
-  #     - name: Setup Node.js 20.x
-  #       uses: actions/setup-node@v4
-  #       with:
-  #         node-version: 20.x
-  # 
-  #     - name: Run npm audit
-  #       working-directory: backend
-  #       run: npm audit --audit-level=moderate
-  # 
-  #     - name: Run npm audit
-  #       working-directory: frontend
-  #       run: npm audit --audit-level=moderate
-  # 
-  #     - name: Run pip-audit for plan-service
-  #       working-directory: plan-service
-  #       run: |
-  #         python -m pip install pip-audit
-  #         pip-audit -r requirements/base.txt
-  # 
-  #     - name: Check for secrets in code
-  #       uses: trufflesecurity/trufflehog@main
-  #       with:
-  #         path: .
-  #         base: HEAD~1
-  #         head: HEAD
+  # ===========================================================================
+  # Packages with known security problems
+  # ===========================================================================
+  security-check:
+    name: Security Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+
+      - name: Backend packages
+        working-directory: backend
+        run: npm audit --audit-level=high
+
+      - name: Frontend packages
+        if: always()
+        working-directory: frontend
+        run: npm audit --audit-level=high
+
+      # Told, not enforced: some advisories have no fixed version yet
+      - name: Plan service packages
+        if: always()
+        continue-on-error: true
+        run: pipx run pip-audit -r plan-service/requirements/base.txt

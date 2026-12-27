@@ -18,6 +18,7 @@ from app.core.database import task_session_factory as async_session_factory
 from app.core.storage import storage
 from app.models.detected_space import DetectedSpace
 from app.models.plan import Plan
+from app.services.building.stored_model import model_of
 from app.services.dxf.parser import DxfEntities
 from app.services.dxf.room_reading import read_rooms
 from app.services.dxf.space_detection import collect_dxf_space_input
@@ -30,6 +31,26 @@ logger = logging.getLogger(__name__)
 def process_dxf_task(self: Any, plan_id: str) -> dict[str, Any]:
     """Process an uploaded DXF file to detect spaces."""
     return asyncio.run(_process_dxf_async(plan_id))
+
+
+def _prepare_model(
+    plan_id: str, storage_key: str, file_type: str, spaces: list[DetectedSpace]
+) -> None:
+    """Build the 3D model now, so nobody waits for it when opening it."""
+    try:
+        model_of(
+            storage,
+            plan_id,
+            storage_key,
+            file_type,
+            [
+                {"name": s.name, "space_type": s.space_type, "vertices": s.vertices}
+                for s in spaces
+                if s.vertices
+            ],
+        )
+    except Exception:  # noqa: BLE001  the plan is ready; the model will be built on demand
+        logger.exception("Could not prepare the 3D model of plan %s", plan_id)
 
 
 async def _process_dxf_async(plan_id: str) -> dict[str, Any]:
@@ -140,7 +161,7 @@ async def _process_dxf_async(plan_id: str) -> dict[str, Any]:
                     "extents_max": entities.metadata.extents_max,
                 },
                 "statistics": statistics,
-            }
+            } | {k: v for k, v in (plan.processing_result or {}).items() if k == "openings"}
             plan.processing_error = None
 
             await session.commit()
@@ -150,6 +171,8 @@ async def _process_dxf_async(plan_id: str) -> dict[str, Any]:
                 plan_id,
                 len(detected_spaces),
             )
+
+            _prepare_model(plan_id, plan.storage_key, plan.file_type, detected_spaces)
 
             return {
                 "plan_id": plan_id,

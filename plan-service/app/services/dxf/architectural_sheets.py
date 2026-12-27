@@ -34,6 +34,7 @@ class ArchitecturalSheet:
     level: int
     title: str
     bounds: tuple[float, float, float, float]  # minx, miny, maxx, maxy
+    has_title_block: bool = True
 
 
 def _normalize(text: str) -> str:

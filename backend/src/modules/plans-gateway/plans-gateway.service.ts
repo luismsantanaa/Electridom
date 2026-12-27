@@ -7,6 +7,9 @@ import * as http from 'http';
 import * as https from 'https';
 import { Request, Response } from 'express';
 
+/** Same default as the plan service, which refuses it in production. */
+const DEVELOPMENT_KEY = 'electridom-development-key';
+
 /**
  * PlansGatewayService — Proxies plan-related requests to the Python plan-service.
  */
@@ -31,7 +34,8 @@ export class PlansGatewayService {
   async proxyRequest(
     method: string,
     path: string,
-    data?: unknown,
+    data: unknown,
+    userId: string,
     headers?: Record<string, string>,
     params?: Record<string, unknown>,
     basePath: string = '/api/plans',
@@ -45,7 +49,7 @@ export class PlansGatewayService {
           method: method.toLowerCase(),
           url,
           data,
-          headers: this.filterHeaders(headers),
+          headers: { ...this.filterHeaders(headers), ...this.identity(userId) },
           params,
           maxBodyLength: 70 * 1024 * 1024,
           maxContentLength: 70 * 1024 * 1024,
@@ -68,6 +72,7 @@ export class PlansGatewayService {
    */
   async fetchFile(
     path: string,
+    userId: string,
     headers?: Record<string, string>,
     basePath: string = '/api/plans',
   ): Promise<{ status: number; data: Buffer; headers: Record<string, string> }> {
@@ -76,7 +81,7 @@ export class PlansGatewayService {
         this.httpService.request<ArrayBuffer>({
           method: 'get',
           url: `${basePath}${path}`,
-          headers: this.filterHeaders(headers),
+          headers: { ...this.filterHeaders(headers), ...this.identity(userId) },
           responseType: 'arraybuffer',
           maxContentLength: 70 * 1024 * 1024,
           validateStatus: () => true,
@@ -95,7 +100,7 @@ export class PlansGatewayService {
   /**
    * Stream multipart uploads without re-encoding FormData (preserves boundary).
    */
-  proxyMultipart(req: Request, res: Response, path: string, basePath: string = '/api/plans'): Promise<void> {
+  proxyMultipart(req: Request, res: Response, path: string, userId: string, basePath: string = '/api/plans'): Promise<void> {
     return new Promise((resolve) => {
       const targetUrl = new URL(
         `${this.planServiceBaseUrl.replace(/\/$/, '')}${basePath}${path}`,
@@ -103,15 +108,14 @@ export class PlansGatewayService {
       const isHttps = targetUrl.protocol === 'https:';
       const lib = isHttps ? https : http;
 
-      const headers: Record<string, string | string[] | undefined> = {
-        ...req.headers,
+      const headers: Record<string, string | undefined> = {
         host: targetUrl.host,
+        accept: req.headers.accept,
+        // The boundary and the size must be the ones of the original request
+        'content-type': req.headers['content-type'],
+        'content-length': req.headers['content-length'],
+        ...this.identity(userId),
       };
-      delete headers['connection'];
-      delete headers['content-length']; // let node recompute if needed; keep for stream
-      // Preserve content-length and content-type from original multipart request
-      headers['content-type'] = req.headers['content-type'];
-      headers['content-length'] = req.headers['content-length'];
 
       const proxyReq = lib.request(
         {
@@ -179,19 +183,26 @@ export class PlansGatewayService {
     }
   }
 
+  /** Proves the request comes from this server and says which user made it. */
+  private identity(userId: string): Record<string, string> {
+    return {
+      'x-internal-key': this.configService.get<string>(
+        'PLAN_SERVICE_KEY',
+        DEVELOPMENT_KEY,
+      ),
+      'x-user-id': userId,
+    };
+  }
+
   private filterHeaders(headers?: Record<string, string>): Record<string, string> {
     if (!headers) return {};
 
-    const allowedPrefixes = ['x-', 'authorization'];
-    const allowedHeaders = ['content-type', 'accept'];
+    const allowedHeaders = ['content-type', 'accept', 'x-trace-id'];
 
     const filtered: Record<string, string> = {};
     for (const [key, value] of Object.entries(headers)) {
       const lowerKey = key.toLowerCase();
-      if (
-        allowedHeaders.includes(lowerKey) ||
-        allowedPrefixes.some((prefix) => lowerKey.startsWith(prefix))
-      ) {
+      if (allowedHeaders.includes(lowerKey)) {
         filtered[key] = value;
       }
     }

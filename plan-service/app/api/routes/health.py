@@ -3,13 +3,15 @@
 from typing import Any
 
 from fastapi import APIRouter, Depends
+from fastapi.responses import PlainTextResponse
 from redis.asyncio import Redis
-from sqlalchemy import text
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_db, get_storage
 from app.core.config import settings
 from app.core.storage import StorageService
+from app.models.plan import Plan
 
 router = APIRouter(tags=["health"])
 
@@ -60,6 +62,18 @@ async def health_check(
     status = "ok" if all(v == "ok" for v in checks.values()) else "degraded"
 
     return {"status": status, "checks": checks}
+
+
+@router.get("/metrics", response_class=PlainTextResponse)
+async def metrics(db: AsyncSession = Depends(get_db)) -> str:
+    """Plans by status, for Prometheus. Only counts: nothing about anyone's plans."""
+    status_column = Plan.processing_status
+    rows = await db.execute(select(status_column, func.count()).group_by(status_column))
+    counts = dict.fromkeys(("pending", "processing", "completed", "failed"), 0)
+    counts.update({status: count for status, count in rows.all()})
+    lines = ["# HELP plans Plans by processing status", "# TYPE plans gauge"]
+    lines += [f'plans{{status="{status}"}} {count}' for status, count in counts.items()]
+    return "\n".join(lines) + "\n"
 
 
 @router.get("/health/ai")

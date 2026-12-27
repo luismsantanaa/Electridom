@@ -1,6 +1,6 @@
 ﻿import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createHmac, randomBytes } from 'crypto';
+import { createHmac, randomBytes, randomUUID } from 'crypto';
 import { SessionRepository } from '../repositories/session.repository';
 import { Session, SessionStatus } from '../entities/session.entity';
 import { User } from '../../users/entities/user.entity';
@@ -105,9 +105,14 @@ export class SessionService {
     const ttlMs = this.parseTtl(refreshTtl);
     const expiresAt = new Date(Date.now() + ttlMs);
 
+    // El token lleva el ID de la sesión: se decide aquí para guardarla completa de una vez.
+    // Guardarla antes sin hash hacía chocar dos inicios de sesión simultáneos.
+    const id = randomUUID();
+    const refreshToken = this.generateRefreshToken(id);
     const session = this.sessionRepository.create({
+      id,
       userId: user.id,
-      refreshHash: '', // Se actualizará después de generar el token
+      refreshHash: this.hashRefreshToken(refreshToken),
       userAgent,
       ip,
       expiresAt,
@@ -115,15 +120,7 @@ export class SessionService {
       usrCreate: user.username || 'system',
       usrUpdate: user.username || 'system',
     });
-
     const savedSession = await this.sessionRepository.save(session);
-
-    // Generar refresh token opaco usando el ID de la sesión
-    const refreshToken = this.generateRefreshToken(savedSession.id);
-
-    // Actualizar el hash del refresh token
-    const refreshHash = this.hashRefreshToken(refreshToken);
-    await this.sessionRepository.update(savedSession.id, { refreshHash });
 
     return { session: savedSession, refreshToken };
   }

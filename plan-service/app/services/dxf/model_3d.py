@@ -10,8 +10,6 @@ lines, hatching and furniture lines do not border a room, so they are left out.
 
 from __future__ import annotations
 
-import hashlib
-import json
 import math
 from typing import Any
 
@@ -19,6 +17,9 @@ import shapely
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
+from app.services.building.stairs import build_steps
+from app.services.building.walls import join_faces
+from app.services.building.windows import find_windows
 from app.services.dxf.architectural_sheets import (
     ArchitecturalSheet,
     find_architectural_sheets,
@@ -27,6 +28,7 @@ from app.services.dxf.architectural_sheets import (
 from app.services.dxf.doors import Door, cut_doorway, find_doors, without_door_leaves
 from app.services.dxf.furniture import Furniture, find_furniture
 from app.services.dxf.parser import DxfEntities
+from app.services.dxf.stairs import count_treads
 
 # Standard residential values in the Dominican Republic (typical construction practice).
 CEILING_HEIGHT_M = 2.70  # libre height from finished floor to ceiling
@@ -42,15 +44,14 @@ WALL_MATCH_TOLERANCE_M = 0.2
 # Sheet title block (cajetin) sits in the right-most strip of each sheet; walls never do.
 TITLE_BLOCK_WIDTH_M = 3.5
 
-_MODEL_CACHE: dict[str, dict[str, Any]] = {}
-_MODEL_CACHE_LIMIT = 8
-
 
 def _round(value: float) -> float:
     return round(value, 3)
 
 
 def _in_title_block(x1: float, x2: float, sheet: ArchitecturalSheet) -> bool:
+    if not sheet.has_title_block:
+        return False
     limit = (sheet.bounds[2] - sheet.bounds[0]) - TITLE_BLOCK_WIDTH_M
     return min(x1, x2) - sheet.bounds[0] >= limit
 
@@ -67,6 +68,8 @@ FURNITURE_HEIGHT_M = {
 }
 # Blocks drawn over a wall are windows or symbols, not furniture.
 _ROOM_TOLERANCE_M = 0.1
+# Walls, doors and windows drawn around the outermost rooms.
+_ROOM_MARGIN_M = 0.5
 
 
 def _furniture_items(
@@ -219,6 +222,17 @@ def _wall_segments(
     return walls
 
 
+def _whole_drawing(spaces: list[dict[str, Any]]) -> list[ArchitecturalSheet]:
+    """A drawing without titled sheets is one level: the part that holds its rooms."""
+    points = [v for space in spaces for v in space.get("vertices") or []]
+    if not points:
+        return []
+    xs, ys = [float(v["x"]) for v in points], [float(v["y"]) for v in points]
+    m = _ROOM_MARGIN_M
+    bounds = (min(xs) - m, min(ys) - m, max(xs) + m, max(ys) + m)
+    return [ArchitecturalSheet(1, "Plano completo", bounds, has_title_block=False)]
+
+
 def build_model(
     entities: DxfEntities,
     spaces: list[dict[str, Any]],
@@ -229,7 +243,8 @@ def build_model(
     ``spaces`` items need ``name``, ``space_type`` and ``vertices`` ([{x, y}]) in
     drawing coordinates.
     """
-    sheets = sorted(find_architectural_sheets(entities), key=lambda s: s.level)
+    named_sheets = sorted(find_architectural_sheets(entities), key=lambda s: s.level)
+    sheets = named_sheets or _whole_drawing(spaces)
     sheet_entities = [restrict_to_sheet(entities, s) for s in sheets]
     sheet_doors = [find_doors(e) for e in sheet_entities]
     sheet_segments = [
@@ -238,6 +253,7 @@ def build_model(
     levels: list[dict[str, Any]] = []
     room_polygons: list[list[Polygon]] = [[] for _ in sheets]
     garages: list[list[Polygon]] = [[] for _ in sheets]
+    typed_rooms: list[list[tuple[Polygon, str]]] = [[] for _ in sheets]
     stairs: list[dict[str, Any]] = []
     for index, sheet in enumerate(sheets):
         minx, miny, maxx, maxy = sheet.bounds
@@ -279,11 +295,24 @@ def build_model(
         if space.get("space_type") == "escalera":
             # Its outline includes the first tread, which is not a wall. The walls around
             # it belong to the rooms next to it.
-            stairs.append({"level": sheets[index].level, "name": str(space.get("name") or "")})
+            # Without it, the walls around the stairs would look like outer ones
+            typed_rooms[index].append((Polygon(pts).buffer(0), "escalera"))
+            stairs.append(
+                {
+                    "level": sheets[index].level,
+                    "name": str(space.get("name") or ""),
+                    "steps": build_steps(
+                        [(x - ox, y - oy) for x, y in pts],
+                        FLOOR_TO_FLOOR_M,
+                        count_treads(sheet_entities[index], Polygon(pts)),
+                    ),
+                }
+            )
             continue
         polygon = Polygon(pts)
         if polygon.is_valid and polygon.area > 0:
             room_polygons[index].append(polygon)
+            typed_rooms[index].append((polygon, str(space.get("space_type") or "otro")))
             if space.get("space_type") in ("garaje", "garage"):
                 garages[index].append(polygon)
 
@@ -300,7 +329,16 @@ def build_model(
         )
         open_sides = {s.wkb for s in _open_sides(sheet_segments[index], garages[index])}
         walls = [s for s in sheet_segments[index] if s.wkb not in open_sides]
-        levels[index]["walls"] = _wall_segments(walls, sheet, boundary)
+        levels[index]["walls"] = join_faces(_wall_segments(walls, sheet, boundary))
+        minx, miny = sheet.bounds[0], sheet.bounds[1]
+        levels[index]["windows"] = [
+            {
+                **window,
+                "start": [_round(window["start"][0] - minx), _round(window["start"][1] - miny)],
+                "end": [_round(window["end"][0] - minx), _round(window["end"][1] - miny)],
+            }
+            for window in find_windows(sheet_segments[index], typed_rooms[index])
+        ]
 
     return {
         "units": "m",
@@ -313,13 +351,21 @@ def build_model(
         "levels": levels,
         "stairs": stairs,
         "limitations": [
+            *(
+                []
+                if named_sheets
+                else [
+                    "El plano no nombra sus niveles (\"PLANTA ARQUITECTONICA NIVEL 1\"): "
+                    "todo se muestra como un solo piso."
+                ]
+            ),
             "Altura libre y espesor de losa son valores estandar, no leidos del plano.",
             "Muros: lineas sobre el contorno de cada espacio detectado; "
             "muros sin espacio asociado no se dibujan.",
             "Puertas: se reconocen por su hoja y su arco de giro; altura estandar. "
-            "Ventanas no se detectan.",
+            "Ventanas: lineas de vidrio en los muros exteriores; antepecho y altura estandar.",
             "Muebles: solo los dibujados como bloques; volumen simple con altura estandar.",
-            "Escaleras: se identifican, pero todavia no se dibujan sus escalones."
+            "Escaleras: el sentido de subida es supuesto."
             if stairs
             else "Escaleras no identificadas en este plano.",
         ],
@@ -332,17 +378,3 @@ def _sheet_index_for(point: tuple[float, float], sheets: list[ArchitecturalSheet
         if minx - 0.5 <= point[0] <= maxx + 0.5 and miny - 0.5 <= point[1] <= maxy + 0.5:
             return index
     return None
-
-
-def cached_model(content: bytes, spaces: list[dict[str, Any]], parse: Any) -> dict[str, Any]:
-    """Build the model once per (file content, spaces) pair."""
-    digest = hashlib.sha256(content).hexdigest()
-    spaces_digest = hashlib.sha256(json.dumps(spaces, sort_keys=True).encode()).hexdigest()
-    key = f"{digest}|{spaces_digest}"
-    if key in _MODEL_CACHE:
-        return _MODEL_CACHE[key]
-    model = build_model(parse(), spaces)
-    if len(_MODEL_CACHE) >= _MODEL_CACHE_LIMIT:
-        _MODEL_CACHE.pop(next(iter(_MODEL_CACHE)))
-    _MODEL_CACHE[key] = model
-    return model

@@ -3,6 +3,7 @@ import {
   NestInterceptor,
   ExecutionContext,
   CallHandler,
+  StreamableFile,
 } from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -18,6 +19,9 @@ export class TransformInterceptor implements NestInterceptor {
         if (data instanceof ResultDto || data instanceof PaginatedResultDto) {
           return data;
         }
+
+        // Un archivo se entrega tal cual
+        if (data instanceof StreamableFile) return data;
 
         // Si la respuesta tiene metadata de paginación, usamos PaginatedResultDto
 

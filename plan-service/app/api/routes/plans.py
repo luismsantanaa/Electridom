@@ -13,7 +13,7 @@ from sqlalchemy.orm import selectinload
 from starlette.concurrency import run_in_threadpool
 from starlette.responses import Response, StreamingResponse
 
-from app.api.deps import get_db, get_storage
+from app.api.deps import current_user_id, get_db, get_storage, visible_to
 from app.core.config import settings
 from app.core.storage import StorageService
 from app.models.plan import Plan
@@ -66,6 +66,7 @@ def _validate_file(filename: str, content_length: int) -> tuple[str, str]:
 async def upload_plan(
     file: UploadFile,
     project_id: uuid.UUID | None = None,
+    user_id: uuid.UUID = Depends(current_user_id),
     db: AsyncSession = Depends(get_db),
     storage_service: StorageService = Depends(get_storage),
 ) -> PlanUploadResponse:
@@ -95,6 +96,7 @@ async def upload_plan(
     plan = Plan(
         id=plan_id,
         project_id=project_id,
+        owner_id=user_id,
         file_type=file_type,
         storage_key=storage_key,
         original_filename=file.filename,
@@ -129,10 +131,11 @@ async def list_plans(
     page_size: int = 20,
     project_id: uuid.UUID | None = None,
     status: str | None = None,
+    user_id: uuid.UUID = Depends(current_user_id),
     db: AsyncSession = Depends(get_db),
 ) -> PlanListResponse:
     """List plans with pagination and optional filters."""
-    query = select(Plan)
+    query = select(Plan).where(visible_to(user_id))
 
     if project_id:
         query = query.where(Plan.project_id == project_id)
@@ -302,6 +305,7 @@ async def get_plan_result(
         "photo": _photo_settings(plan),
         "sheets": _describe_sheets(plan),
         "dimensions": (plan.processing_result or {}).get("dimensions"),
+        "straightened": bool((plan.processing_result or {}).get("original_key")),
         "has_model_3d": bool((plan.processing_result or {}).get("building")),
         "metadata": {
             "is_photo": processing_meta.get("is_photo"),
@@ -355,6 +359,10 @@ async def delete_plan(
     second = _second_sheet(plan)
     if second:
         _delete_quietly(storage_service, second.storage_key)
+    original = (plan.processing_result or {}).get("original_key")
+    if original:
+        _delete_quietly(storage_service, original)
+    _delete_quietly(storage_service, f"plans/{plan_id}/model3d.json.gz")
 
     # Delete from database (cascades to detected_spaces)
     await db.delete(plan)
@@ -559,6 +567,7 @@ async def get_second_sheet_image(
 @router.get("/{plan_id}/download")
 async def download_plan(
     plan_id: uuid.UUID,
+    original: bool = False,
     db: AsyncSession = Depends(get_db),
     storage_service: StorageService = Depends(get_storage),
 ) -> StreamingResponse:
@@ -569,7 +578,9 @@ async def download_plan(
     if not plan:
         raise HTTPException(status_code=404, detail="Plan not found")
 
-    data = storage_service.download_file(plan.storage_key)
+    # A photo the user straightened keeps the one that was uploaded
+    uploaded = (plan.processing_result or {}).get("original_key")
+    data = storage_service.download_file(uploaded if original and uploaded else plan.storage_key)
     media_type = _CONTENT_TYPES.get(plan.file_type, "application/octet-stream")
 
     return StreamingResponse(

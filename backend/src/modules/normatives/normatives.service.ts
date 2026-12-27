@@ -4,7 +4,7 @@ import {
   NormativeListResponseDto,
   NormativeResponseDto,
 } from './dtos/normative.dto';
-import { ProjectSource } from '../projects/dtos/project-crud.dto';
+import { ProjectSource } from './dtos/normative.dto';
 
 @Injectable()
 export class NormativesService {

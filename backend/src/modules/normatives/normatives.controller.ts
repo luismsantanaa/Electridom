@@ -30,7 +30,6 @@ export class NormativesController {
   constructor(private readonly normativesService: NormativesService) {}
 
   @Get()
-  @Roles(UserRole.ADMIN, UserRole.EDITOR, UserRole.VIEWER)
   @ApiOperation({
     summary: 'Listar normativas',
     description: 'Lista normativas con paginación y filtros por fuente',

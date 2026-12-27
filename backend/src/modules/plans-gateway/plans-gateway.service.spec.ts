@@ -51,7 +51,7 @@ describe('PlansGatewayService', () => {
       };
       mockHttpService.request.mockReturnValue(of(axiosResponse));
 
-      const result = await service.proxyRequest('GET', '/list');
+      const result = await service.proxyRequest('GET', '/list', undefined, 'user-1');
 
       expect(result.status).toBe(200);
       expect(result.data).toEqual({ plans: [] });
@@ -67,7 +67,7 @@ describe('PlansGatewayService', () => {
       };
       mockHttpService.request.mockReturnValue(of(axiosResponse));
 
-      const result = await service.proxyRequest('POST', '/upload', { name: 'test' });
+      const result = await service.proxyRequest('POST', '/upload', { name: 'test' }, 'user-1');
 
       expect(result.status).toBe(201);
     });
@@ -82,7 +82,9 @@ describe('PlansGatewayService', () => {
       };
       mockHttpService.request.mockReturnValue(of(axiosResponse));
 
-      await service.proxyRequest('GET', '/test', undefined, {
+      await service.proxyRequest('GET', '/test', undefined, 'user-1', {
+        'x-user-id': 'someone-else',
+        'x-internal-key': 'guess',
         'Authorization': 'Bearer token',
         'Content-Type': 'application/json',
         'X-Custom': 'value',
@@ -90,9 +92,11 @@ describe('PlansGatewayService', () => {
       });
 
       const callArgs = mockHttpService.request.mock.calls[0][0];
-      expect(callArgs.headers).toHaveProperty('Authorization');
       expect(callArgs.headers).toHaveProperty('Content-Type');
-      expect(callArgs.headers).toHaveProperty('X-Custom');
+      expect(callArgs.headers).not.toHaveProperty('Authorization');
+      // Who asks comes from the session, never from the client
+      expect(callArgs.headers['x-user-id']).toBe('user-1');
+      expect(callArgs.headers['x-internal-key']).not.toBe('guess');
       expect(callArgs.headers).not.toHaveProperty('Host');
     });
 
@@ -101,7 +105,7 @@ describe('PlansGatewayService', () => {
       axiosError.code = 'ECONNREFUSED';
       mockHttpService.request.mockReturnValue(throwError(() => axiosError));
 
-      await expect(service.proxyRequest('GET', '/test')).rejects.toThrow();
+      await expect(service.proxyRequest('GET', '/test', undefined, 'user-1')).rejects.toThrow();
     });
 
     it('should throw GATEWAY_TIMEOUT on ECONNABORTED', async () => {
@@ -109,7 +113,7 @@ describe('PlansGatewayService', () => {
       axiosError.code = 'ECONNABORTED';
       mockHttpService.request.mockReturnValue(throwError(() => axiosError));
 
-      await expect(service.proxyRequest('GET', '/test')).rejects.toThrow();
+      await expect(service.proxyRequest('GET', '/test', undefined, 'user-1')).rejects.toThrow();
     });
   });
 

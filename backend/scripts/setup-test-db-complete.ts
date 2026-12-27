@@ -1,16 +1,15 @@
 /**
- * Setup complete test database with migrations and seeds
+ * Creates the test database only with migrations, as in production, and checks that
+ * they leave the schema the entities expect.
  */
-import { DataSource } from 'typeorm';
 import { config } from 'dotenv';
+import { DataSource } from 'typeorm';
 import { join } from 'path';
 
 config({ path: '.env.test' });
 
-async function setupTestDb() {
-  console.log('Setting up test database...');
-
-  const dataSource = new DataSource({
+async function setupTestDb(): Promise<void> {
+  const dataSource = await new DataSource({
     type: 'postgres',
     host: process.env.TEST_DB_HOST || 'localhost',
     port: parseInt(process.env.TEST_DB_PORT || '5432'),
@@ -18,29 +17,29 @@ async function setupTestDb() {
     password: process.env.TEST_DB_PASSWORD || 'electridom_test',
     database: process.env.TEST_DB_NAME || 'electridom_test',
     entities: [join(__dirname, '..', 'src', '**', '*.entity{.ts,.js}')],
-    migrations: [join(__dirname, '..', 'src', 'database', 'migrations', '*.{ts,.js}')],
-    synchronize: true, // Use synchronize for test DB (migrations need PostgreSQL syntax fixes)
-    logging: false,
-  });
+    migrations: [
+      join(__dirname, '..', 'src', 'database', 'migrations', '*.{ts,js}'),
+    ],
+    synchronize: false,
+  }).initialize();
 
   try {
-    await dataSource.initialize();
-    console.log('✓ Connected to test database');
-    console.log('✓ Tables synchronized with entities');
+    const applied = await dataSource.runMigrations();
+    console.log(`✓ ${applied.length} migrations applied`);
 
-    // TODO: Run migrations after fixing PostgreSQL syntax
-    // const migrations = await dataSource.runMigrations();
-    // console.log(`✓ Ran ${migrations.length} migrations`);
-
-    console.log('✓ Test database setup complete');
-  } catch (error) {
-    console.error('✗ Error setting up test database:', error);
-    process.exit(1);
-  } finally {
-    if (dataSource.isInitialized) {
-      await dataSource.destroy();
+    const { upQueries } = await dataSource.driver.createSchemaBuilder().log();
+    if (upQueries.length) {
+      throw new Error(
+        `The migrations do not match the entities:\n${upQueries.map((q) => q.query).join('\n')}`,
+      );
     }
+    console.log('✓ The schema matches the entities');
+  } finally {
+    await dataSource.destroy();
   }
 }
 
-setupTestDb();
+setupTestDb().catch((error) => {
+  console.error('✗ Error setting up test database:', error);
+  process.exit(1);
+});

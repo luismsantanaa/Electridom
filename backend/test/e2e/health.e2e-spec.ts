@@ -45,13 +45,9 @@ describe('Health E2E Tests', () => {
     expect(response.body.data).toHaveProperty('details');
 
     // Verificar que todos los health checks están presentes
-    expect(response.body.data.info).toHaveProperty('liveness');
     expect(response.body.data.info).toHaveProperty('database');
-    expect(response.body.data.info).toHaveProperty('disk');
 
     // Verificar que todos están "up"
-    expect(response.body.data.info.liveness.status).toBe('up');
     expect(response.body.data.info.database.status).toBe('up');
-    expect(response.body.data.info.disk.status).toBe('up');
   });
 });

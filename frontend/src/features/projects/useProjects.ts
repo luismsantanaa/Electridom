@@ -1,10 +1,15 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { projectsApi } from '@shared/api/projects.api';
-import type { ProjectListParams, CreateProjectRequest } from '@shared/types/project.types';
+import type {
+  CreateProjectRequest,
+  NewVersion,
+  ProjectListParams,
+  UpdateProjectRequest,
+} from '@shared/types/project.types';
 
 export function useProjects(params?: ProjectListParams) {
   return useQuery({
-    queryKey: ['projects', params],
+    queryKey: ['projects', 'list', params],
     queryFn: () => projectsApi.list(params),
   });
 }
@@ -18,48 +23,43 @@ export function useProjectStats() {
 
 export function useProject(projectId: string) {
   return useQuery({
-    queryKey: ['project', projectId],
+    queryKey: ['projects', 'detail', projectId],
     queryFn: () => projectsApi.get(projectId),
     enabled: !!projectId,
   });
 }
 
-/** The project with every saved calculation. */
-export function useProjectExport(projectId: string) {
+export function useVersion(projectId: string, versionId?: string) {
   return useQuery({
-    queryKey: ['projects', projectId, 'export'],
-    queryFn: () => projectsApi.export(projectId),
-    enabled: !!projectId,
+    queryKey: ['projects', 'version', projectId, versionId],
+    queryFn: () => projectsApi.getVersion(projectId, versionId!),
+    enabled: !!projectId && !!versionId,
+    // A saved version never changes
+    staleTime: Infinity,
   });
 }
 
-export function useCreateProject() {
+/** Every list, total and detail may show the change. */
+function useProjectChange<V, R>(change: (variables: V) => Promise<R>) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: CreateProjectRequest) => projectsApi.create(data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['projects'] });
-    },
+    mutationFn: change,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['projects'] }),
   });
 }
 
-export function useUpdateProject() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<CreateProjectRequest> }) =>
-      projectsApi.update(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['projects'] });
-    },
-  });
-}
+export const useCreateProject = () =>
+  useProjectChange((data: CreateProjectRequest) => projectsApi.create(data));
 
-export function useDeleteProject() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => projectsApi.delete(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['projects'] });
-    },
-  });
-}
+export const useUpdateProject = () =>
+  useProjectChange(({ id, data }: { id: string; data: UpdateProjectRequest }) =>
+    projectsApi.update(id, data),
+  );
+
+export const useDeleteProject = () =>
+  useProjectChange((id: string) => projectsApi.delete(id));
+
+export const useAddVersion = () =>
+  useProjectChange(({ projectId, version }: { projectId: string; version: NewVersion }) =>
+    projectsApi.addVersion(projectId, version),
+  );

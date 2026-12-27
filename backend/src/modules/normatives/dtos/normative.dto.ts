@@ -6,7 +6,12 @@ import {
   IsDateString,
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { ProjectSource } from '../../projects/dtos/project-crud.dto';
+
+export enum ProjectSource {
+  RIE = 'RIE',
+  NEC = 'NEC',
+  REBT = 'REBT',
+}
 
 // DTO para listar normativas
 export class ListNormativesQueryDto {

@@ -1,10 +1,11 @@
 import { useState, useCallback } from 'react';
-import { Check, Loader2, Pencil, Trash2 } from 'lucide-react';
+import { Check, Combine, Loader2, Pencil, Scissors, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { DetectedSpace } from '@shared/types/plan.types';
 import { SPACE_TYPE_LABELS } from '@shared/types/plan.types';
 import { plansApi } from '@shared/api/plans.api';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -27,6 +28,14 @@ import {
 import { cn } from '@/lib/utils';
 import { PaginationControls } from '@/shared/components/PaginationControls';
 import { useClientPagination } from '@/shared/hooks/useClientPagination';
+import SplitSpaceDialog from './SplitSpaceDialog';
+
+/** The plan service answers with `detail`, already in the words of the user. */
+async function planMessage(error: unknown, fallback: string): Promise<string> {
+  const { status, data } =
+    (error as { response?: { status?: number; data?: { detail?: unknown } } }).response ?? {};
+  return status === 400 && typeof data?.detail === 'string' ? data.detail : fallback;
+}
 
 /** Name shown for a space; its type stands in only when it has no name. */
 function displayName(space: DetectedSpace): string {
@@ -37,9 +46,19 @@ interface SpaceEditorProps {
   planId: string;
   spaces: DetectedSpace[];
   onSpacesChange: (spaces: DetectedSpace[]) => void;
+  /** Drawings have Y pointing up; pictures, down. */
+  flipY?: boolean;
 }
 
-export default function SpaceEditor({ planId, spaces, onSpacesChange }: SpaceEditorProps) {
+export default function SpaceEditor({
+  planId,
+  spaces,
+  onSpacesChange,
+  flipY = true,
+}: SpaceEditorProps) {
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [splitting, setSplitting] = useState<DetectedSpace | null>(null);
+  const [changing, setChanging] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -105,6 +124,39 @@ export default function SpaceEditor({ planId, spaces, onSpacesChange }: SpaceEdi
     }
   }, [deleteId, planId, spaces, onSpacesChange]);
 
+  const joined = chosen.filter((id) => spaces.some((s) => s.id === id));
+
+  const mergeChosen = async () => {
+    setChanging(true);
+    try {
+      const space = await plansApi.mergeSpaces(planId, joined);
+      const place = spaces.findIndex((s) => s.id === joined[0]);
+      const rest = spaces.filter((s) => !joined.includes(s.id));
+      onSpacesChange([...rest.slice(0, place), space, ...rest.slice(place)]);
+      setChosen([]);
+      toast.success('Espacios unidos');
+    } catch (error) {
+      toast.error(await planMessage(error, 'No se pudieron unir los espacios'));
+    } finally {
+      setChanging(false);
+    }
+  };
+
+  const split = async (line: Parameters<typeof plansApi.splitSpace>[2]) => {
+    if (!splitting) return;
+    setChanging(true);
+    try {
+      const parts = await plansApi.splitSpace(planId, splitting.id, line);
+      onSpacesChange(spaces.flatMap((s) => (s.id === splitting.id ? parts : [s])));
+      setSplitting(null);
+      toast.success('Espacio dividido');
+    } catch (error) {
+      toast.error(await planMessage(error, 'No se pudo dividir el espacio'));
+    } finally {
+      setChanging(false);
+    }
+  };
+
   const verifiedCount = spaces.filter((s) => s.is_verified).length;
   const measureConfidence = averageMeasureConfidence(spaces);
 
@@ -122,6 +174,22 @@ export default function SpaceEditor({ planId, spaces, onSpacesChange }: SpaceEdi
             {measureConfidence !== null && `medidas ${percent(measureConfidence)} · `}
             nombres {percent(averageNameConfidence(spaces))}
           </p>
+          {joined.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <Button
+                type="button"
+                size="sm"
+                disabled={joined.length < 2 || changing}
+                onClick={() => void mergeChosen()}
+              >
+                {changing ? <Loader2 className="size-3.5 animate-spin" /> : <Combine className="size-3.5" />}
+                Unir {joined.length > 1 ? joined.length : ''}
+              </Button>
+              <span className="text-xs text-muted-foreground">
+                {joined.length < 2 ? 'Elige otro espacio que esté al lado' : 'Queda el nombre del primero'}
+              </span>
+            </div>
+          )}
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="max-h-96 space-y-2 overflow-y-auto">
@@ -135,6 +203,16 @@ export default function SpaceEditor({ planId, spaces, onSpacesChange }: SpaceEdi
                     : 'border-border bg-muted/30',
                 )}
               >
+                <Checkbox
+                  className="mt-0.5"
+                  checked={joined.includes(space.id)}
+                  onCheckedChange={(checked) =>
+                    setChosen((old) =>
+                      checked === true ? [...old, space.id] : old.filter((id) => id !== space.id),
+                    )
+                  }
+                  aria-label={`Elegir ${displayName(space)} para unir`}
+                />
                 <div className="min-w-0 flex-1">
                   {editingId === space.id ? (
                     <div className="flex flex-wrap gap-2">
@@ -228,6 +306,16 @@ export default function SpaceEditor({ planId, spaces, onSpacesChange }: SpaceEdi
                     type="button"
                     size="icon-sm"
                     variant="ghost"
+                    onClick={() => setSplitting(space)}
+                    aria-label={`Dividir ${space.name}`}
+                    title="Dividir"
+                  >
+                    <Scissors className="size-3.5" />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="ghost"
                     className="text-destructive hover:text-destructive"
                     onClick={() => setDeleteId(space.id)}
                     aria-label={`Eliminar ${space.name}`}
@@ -258,6 +346,16 @@ export default function SpaceEditor({ planId, spaces, onSpacesChange }: SpaceEdi
           )}
         </CardContent>
       </Card>
+
+      {splitting && (
+        <SplitSpaceDialog
+          space={splitting}
+          flipY={flipY}
+          saving={changing}
+          onSplit={(line) => void split(line)}
+          onClose={() => setSplitting(null)}
+        />
+      )}
 
       <Dialog open={!!deleteId} onOpenChange={(open) => !open && setDeleteId(null)}>
         <DialogContent>

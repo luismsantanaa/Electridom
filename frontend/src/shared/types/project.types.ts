@@ -1,81 +1,92 @@
-import type { Consumption } from './calc.types';
+import type { DwellingInput, DwellingResult, Issue } from './dwelling.types';
 
-export interface ProjectSurface {
-  environment: string;
-  areaM2: number;
+/** Changes the AI suggested, already checked by the engine. */
+export interface AiProposal {
+  createdAt: string;
+  model: string;
+  summary: string;
+  changes: {
+    /** Position in the equipment list of the version. */
+    index: number;
+    equipment: string;
+    room: string;
+    circuit: string;
+    reason: string;
+    issues: Issue[];
+    result: { name: string; breaker: number; va: number } | null;
+  }[];
 }
 
-export interface ProjectConsumption {
-  name: string;
-  environment: string;
-  watts: number;
-  factorUso?: number;
-  /** Sets the demand factor; a household appliance when missing. */
-  type?: Consumption['type'];
-  /** Power factor; 0.9 when missing. */
-  fp?: number;
+export interface AiStatus {
+  available: boolean;
+  /** The data leaves this server. */
+  external: boolean;
+  left: number;
+  limit: number;
 }
 
-export interface ProjectOptions {
-  tensionV?: number;
-  monofasico?: boolean;
-  ruleSetId?: string;
-}
-
-export interface CreateProjectRequest {
-  projectName: string;
-  description?: string;
-  surfaces: ProjectSurface[];
-  consumptions: ProjectConsumption[];
-  opciones?: ProjectOptions;
-  computeNow?: boolean;
-}
-
-export interface ProjectLatestVersion {
+export interface VersionSummary {
   versionId: string;
   versionNumber: number;
   createdAt: string;
+  note: string | null;
+  demandVA: number | null;
+  /** Saved by the previous engine: it can be read, not reopened. */
+  legacy: boolean;
 }
 
 export interface ProjectSummary {
   projectId: string;
   projectName: string;
+  description: string | null;
   status: 'ACTIVE' | 'ARCHIVED';
   createdAt: string;
   updatedAt: string;
-  latestVersion?: ProjectLatestVersion;
+  latestVersion?: VersionSummary;
+}
+
+export interface ProjectDetail extends ProjectSummary {
+  /** Newest first. */
+  versions: VersionSummary[];
+}
+
+export interface VersionDetail extends VersionSummary {
+  projectId: string;
+  projectName: string;
+  planId: string | null;
+  input: DwellingInput | null;
+  result: DwellingResult | null;
+  diagram: string | null;
+  aiProposal: AiProposal | null;
+  previous: {
+    surfaces: { environment: string; areaM2: number }[];
+    consumptions: {
+      name: string;
+      environment: string;
+      watts: number;
+      type?: string;
+    }[];
+    connectedVA: number;
+    demandVA: number;
+  } | null;
+}
+
+export interface NewVersion {
+  input: DwellingInput;
+  note?: string;
+  planId?: string;
+}
+
+export interface CreateProjectRequest {
+  projectName: string;
   description?: string;
+  version?: NewVersion;
 }
 
-export interface ProjectEnvironmentLoad {
-  environment: string;
-  iluminacionVA: number;
-  tomasVA: number;
-  cargasFijasVA: number;
-  totalVA: number;
-}
-
-export interface ProjectVersionDetail {
-  versionId: string;
-  versionNumber: number;
-  createdAt: string;
-  note?: string | null;
-  input: {
-    surfaces: ProjectSurface[];
-    consumptions: ProjectConsumption[];
-    opciones?: ProjectOptions | null;
-  };
-  output: {
-    cargasPorAmbiente: ProjectEnvironmentLoad[];
-    totales: { totalConectadaVA: number; demandaEstimadaVA: number };
-    warnings: string[];
-  };
-}
-
-/** A project with every saved calculation, oldest version first. */
-export interface ProjectExport {
-  project: ProjectSummary;
-  versions: ProjectVersionDetail[];
+export interface UpdateProjectRequest {
+  projectName?: string;
+  description?: string;
+  status?: 'ACTIVE' | 'ARCHIVED';
 }
 
 export interface ProjectListResponse {

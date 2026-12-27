@@ -3,8 +3,10 @@
 import json
 from typing import Annotated
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+DEVELOPMENT_KEY = "electridom-development-key"
 
 
 class Settings(BaseSettings):
@@ -27,6 +29,9 @@ class Settings(BaseSettings):
     # Server
     host: str = "0.0.0.0"
     port: int = 8000
+
+    # Shared with the backend, the only one allowed to call this service
+    plan_service_key: str = DEVELOPMENT_KEY
 
     # Database (PostgreSQL + PostGIS)
     database_url: str = "postgresql+asyncpg://electridom:electridom@localhost:5432/electridom_plans"
@@ -74,6 +79,13 @@ class Settings(BaseSettings):
     yolov8_model_path: str = "models/yolov8_spaces.pt"
     yolov8_confidence_threshold: float = 0.5
     yolov8_device: str = "cpu"
+
+    @model_validator(mode="after")
+    def require_own_key_in_production(self) -> "Settings":
+        """The development key is in the repository, so anyone knows it."""
+        if self.app_env == "production" and self.plan_service_key == DEVELOPMENT_KEY:
+            raise ValueError("PLAN_SERVICE_KEY must be set in production")
+        return self
 
     @field_validator("allowed_file_types", mode="before")
     @classmethod

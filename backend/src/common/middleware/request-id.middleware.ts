@@ -1,7 +1,7 @@
 import { Injectable, NestMiddleware, Logger } from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
 import { ConfigService } from '@nestjs/config';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'crypto';
 
 @Injectable()
 export class RequestIdMiddleware implements NestMiddleware {
@@ -19,7 +19,7 @@ export class RequestIdMiddleware implements NestMiddleware {
     let requestId = req.headers[requestIdHeader.toLowerCase()] as string;
 
     if (!requestId) {
-      requestId = uuidv4();
+      requestId = randomUUID();
       this.logger.debug(`RequestId generado: ${requestId}`);
     }
 

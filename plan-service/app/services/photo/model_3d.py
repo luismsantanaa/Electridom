@@ -12,6 +12,7 @@ from typing import Any
 import cv2
 import numpy as np
 
+from app.services.building.stairs import build_steps
 from app.services.dxf.model_3d import (
     CEILING_HEIGHT_M,
     DOOR_HEIGHT_M,
@@ -150,6 +151,7 @@ def build_photo_model(building: dict[str, Any], spaces: list[dict[str, Any]]) ->
     left = min((level["offset"][0] for level in stored), default=0.0)
     down = min((level["offset"][1] for level in stored), default=0.0)
     levels: list[dict[str, Any]] = []
+    stairs: list[dict[str, Any]] = []
     for index, level in enumerate(stored):
         dx, dy = level["offset"][0] - left, level["offset"][1] - down
 
@@ -174,6 +176,14 @@ def build_photo_model(building: dict[str, Any], spaces: list[dict[str, Any]]) ->
                 for v in vertices
             ]
             kind = str(space.get("space_type") or "otro")
+            if kind == "escalera":
+                stairs.append(
+                    {
+                        "level": index + 1,
+                        "name": str(space.get("name") or ""),
+                        "steps": build_steps(points, FLOOR_TO_FLOOR_M),
+                    }
+                )
             rooms.append(
                 {
                     "name": str(space.get("name") or "Espacio"),
@@ -213,11 +223,12 @@ def build_photo_model(building: dict[str, Any], spaces: list[dict[str, Any]]) ->
             "source": "Republica Dominicana, vivienda residencial estandar",
         },
         "levels": levels,
-        "stairs": [],
+        "stairs": stairs,
         "limitations": [
             "Modelo leido de una foto: altura y losa son valores estandar.",
             "Puertas: son los huecos entre dos tramos del mismo muro. "
-            "Las ventanas se ven como muro.",
-            "Escaleras y muebles no se identifican en las fotos.",
+            "Las ventanas se ven como muro hasta que el usuario las agregue.",
+            "Escaleras: escalones supuestos en los espacios marcados como escalera.",
+            "Los muebles no se identifican en las fotos.",
         ],
     }

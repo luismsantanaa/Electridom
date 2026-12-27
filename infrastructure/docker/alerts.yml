@@ -1,0 +1,26 @@
+groups:
+  - name: electridom
+    rules:
+      - alert: ServiceDown
+        expr: up == 0
+        for: 2m
+        annotations:
+          summary: 'El servicio {{ $labels.job }} no responde'
+
+      - alert: ServerErrors
+        expr: sum(rate(http_requests_total{status_code=~"5.."}[5m])) > 0.05
+        for: 5m
+        annotations:
+          summary: 'La API está fallando en varias solicitudes'
+
+      - alert: SlowAnswers
+        expr: histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[10m])) by (le)) > 2
+        for: 10m
+        annotations:
+          summary: 'El 5 % de las solicitudes tarda más de 2 segundos'
+
+      - alert: PlansWaiting
+        expr: plans{status="pending"} + plans{status="processing"} > 20
+        for: 15m
+        annotations:
+          summary: 'Hay muchos planos sin procesar: revisa el worker'

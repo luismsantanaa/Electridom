@@ -67,6 +67,74 @@ export class RulesAdminService {
   }
 
   /**
+   * Publica un conjunto nuevo en lugar del activo. El anterior queda RETIRED, con sus
+   * valores, para saber qué regía en cada momento. Sin rules, nada reemplaza a la norma.
+   */
+  async replaceActive(
+    name: string,
+    actor: string,
+    rules: RuleDto[],
+  ): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      const previous = await manager.find(RuleSet, {
+        where: { status: 'ACTIVE' },
+        relations: { rules: true },
+        lock: { mode: 'pessimistic_write', tables: ['rule_sets'] },
+      });
+      await manager.update(
+        RuleSet,
+        { status: 'ACTIVE' },
+        { status: 'RETIRED', effectiveTo: new Date() },
+      );
+      if (!rules.length && !previous.length) return;
+
+      const ruleSet = await manager.save(
+        manager.create(RuleSet, {
+          name,
+          status: rules.length ? 'ACTIVE' : 'RETIRED',
+          effectiveFrom: new Date(),
+          usrCreate: actor.slice(0, 100),
+        }),
+      );
+      await manager.save(
+        rules.map((rule) =>
+          manager.create(NormRule, {
+            ...rule,
+            numericValue: String(rule.numericValue),
+            ruleSetId: ruleSet.id,
+          }),
+        ),
+      );
+
+      const before = new Map(
+        previous
+          .flatMap((set) => set.rules)
+          .map((rule) => [rule.code, Number(rule.numericValue)]),
+      );
+      const after = new Map(rules.map((r) => [r.code, r.numericValue]));
+      const codes = [...new Set([...before.keys(), ...after.keys()])];
+      await manager.save(
+        codes
+          .filter((code) => before.get(code) !== after.get(code))
+          .map((code) =>
+            manager.create(RuleChangeLog, {
+              ruleSetId: ruleSet.id,
+              ruleCode: code,
+              changeType: !before.has(code)
+                ? 'CREATE'
+                : after.has(code)
+                  ? 'UPDATE'
+                  : 'DELETE',
+              actor: actor.slice(0, 100),
+              beforeValue: before.get(code) ?? null,
+              afterValue: after.get(code) ?? null,
+            }),
+          ),
+      );
+    });
+  }
+
+  /**
    * Realiza bulk upsert de rules en un RuleSet DRAFT
    */
   async bulkUpsertRules(
@@ -295,7 +363,7 @@ export class RulesAdminService {
     const queryBuilder = this.ruleSetRepository
       .createQueryBuilder('rs')
       .leftJoinAndSelect('rs.rules', 'rules')
-      .orderBy('rs.createdAt', 'DESC');
+      .orderBy('rs.creationDate', 'DESC');
 
     if (status) {
       queryBuilder.andWhere('rs.status = :status', { status });
@@ -303,7 +371,7 @@ export class RulesAdminService {
 
     if (query) {
       queryBuilder.andWhere(
-        'rs.name LIKE :query OR rs.description LIKE :query',
+        '(rs.name ILIKE :query OR rs.description ILIKE :query)',
         {
           query: `%${query}%`,
         },

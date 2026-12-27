@@ -4,7 +4,6 @@
 # Services:
 #   - frontend: React app served by nginx, which also forwards /api
 #   - api: NestJS backend
-#   - api-init: creates or migrates the backend database, then exits
 #   - plan-service: Python FastAPI microservice for PDF/DXF processing
 #   - celery-worker: Async task processor
 #   - postgres: PostgreSQL 16 + PostGIS (databases electridom and electridom_plans)
@@ -12,7 +11,10 @@
 #   - minio: S3-compatible object storage for plan files
 #   - adminer: Database management UI (PostgreSQL)
 #   - ollama, openwebui: Local LLM and its web interface
-#   - prometheus: Metrics
+#   - prometheus, grafana: Metrics and their dashboard (http://localhost:3002)
+#
+# This file is for development: its passwords are public. To publish the application use
+# docker-compose.prod.yml (see docs/PRODUCCION.md).
 #
 # Usage:
 #   docker compose up -d              # Start ALL services
@@ -43,29 +45,6 @@ services:
     environment:
       - NODE_ENV=production
 
-  # Prepares the backend database and exits; the API waits for it
-  api-init:
-    build:
-      context: ../../backend
-      dockerfile: Dockerfile
-    container_name: electridom-api-init
-    command: sh -c "node dist/database/init-database.js && node dist/database/run-seeds-fresh.js"
-    environment: &api-database
-      NODE_ENV: production
-      DATABASE_HOST: postgres
-      DATABASE_PORT: 5432
-      DATABASE_USERNAME: electridom
-      DATABASE_PASSWORD: electridom
-      DATABASE_NAME: electridom
-    depends_on:
-      postgres:
-        condition: service_healthy
-    healthcheck:
-      disable: true
-    restart: 'no'
-    networks:
-      - electridom-network
-
   # Backend NestJS API
   api:
     build:
@@ -75,12 +54,17 @@ services:
     ports:
       - '3000:3000'
     environment:
-      <<: *api-database
+      # The API applies its own migrations when it starts
+      NODE_ENV: development
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_USERNAME: electridom
+      DATABASE_PASSWORD: electridom
+      DATABASE_NAME: electridom
       PORT: 3000
       JWT_SECRET: your-super-secret-jwt-key-change-in-production
       JWT_EXPIRES_IN: 900s
-      RULE_CACHE_TTL_MS: 60000
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-your-openai-api-key-here}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
       AI_TIMEOUT_MS: 30000
       METRICS_ENABLED: 'true'
@@ -93,8 +77,8 @@ services:
       REFRESH_COOKIE_ENABLED: 'false'
       PLAN_SERVICE_URL: http://plan-service:8000
     depends_on:
-      api-init:
-        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
       plan-service:
         condition: service_healthy
     volumes:
@@ -165,7 +149,8 @@ services:
     ports:
       - '9090:9090'
     volumes:
-      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus_data:/prometheus
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
@@ -176,6 +161,25 @@ services:
       - '--web.enable-lifecycle'
     depends_on:
       - api
+    networks:
+      - electridom-network
+
+  # Grafana — dashboard of errors, times and failed plans
+  grafana:
+    image: grafana/grafana:12.3.1
+    container_name: electridom-grafana
+    ports:
+      - '3002:3000'
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: 'true'
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    restart: unless-stopped
     networks:
       - electridom-network
 
@@ -339,6 +343,8 @@ volumes:
   ollama_data:
     driver: local
   prometheus_data:
+    driver: local
+  grafana_data:
     driver: local
   postgres_data:
     driver: local

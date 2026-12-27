@@ -9,11 +9,13 @@ import ezdxf
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.deps import get_db, get_storage
+from app.api.deps import current_user_id, get_db, get_storage, require_plan_access
 from app.core.storage import StorageService
 from app.main import create_app
 from app.models.detected_space import DetectedSpace
 from app.models.plan import Plan
+
+USER_ID = uuid.UUID(int=1)
 
 
 @pytest.fixture
@@ -56,6 +58,8 @@ def override_deps(app, mock_db, mock_storage):
 
     app.dependency_overrides[get_db] = _get_db
     app.dependency_overrides[get_storage] = _get_storage
+    app.dependency_overrides[current_user_id] = lambda: USER_ID
+    app.dependency_overrides[require_plan_access] = lambda: None
     yield
     app.dependency_overrides.clear()
 

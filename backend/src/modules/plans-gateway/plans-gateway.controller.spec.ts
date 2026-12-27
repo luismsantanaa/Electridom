@@ -55,9 +55,9 @@ describe('PlansGatewayController', () => {
     res.status = jest.fn().mockReturnValue(res);
     const req: any = { method: 'GET', params: { path: ['id', ...name.split('/')] }, query: {} };
 
-    await controller.proxyAll(req, res as any, {});
+    await controller.proxyAll(req, res as any, {}, { id: 'user-1' } as any);
 
-    expect(mockPlansGatewayService.fetchFile).toHaveBeenCalledWith(`/id/${name}`, {});
+    expect(mockPlansGatewayService.fetchFile).toHaveBeenCalledWith(`/id/${name}`, 'user-1', {});
     expect(res.setHeader).toHaveBeenCalledWith('content-type', 'image/jpeg');
     expect(res.send).toHaveBeenCalledWith(data);
     expect(mockPlansGatewayService.proxyRequest).not.toHaveBeenCalled();
@@ -106,10 +106,11 @@ describe('PlansGatewayController', () => {
         data: { plans: [] },
       });
 
-      await controller.proxyRoot(req as any, res, {});
+      await controller.proxyRoot(req as any, res, {}, { id: 'user-1' } as any);
 
       expect(service.proxyRequest).toHaveBeenCalledWith(
-        'GET', '', null, {}, {},
+        'GET', '', null,
+        'user-1', {}, {},
       );
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith({ plans: [] });
@@ -127,10 +128,11 @@ describe('PlansGatewayController', () => {
         data: { id: '123' },
       });
 
-      await controller.proxyAll(req as any, res, {});
+      await controller.proxyAll(req as any, res, {}, { id: 'user-1' } as any);
 
       expect(service.proxyRequest).toHaveBeenCalledWith(
-        'GET', '/123', null, {}, {},
+        'GET', '/123', null,
+        'user-1', {}, {},
       );
     });
 
@@ -147,10 +149,11 @@ describe('PlansGatewayController', () => {
         data: [],
       });
 
-      await controller.proxyAll(req as any, res, {});
+      await controller.proxyAll(req as any, res, {}, { id: 'user-1' } as any);
 
       expect(service.proxyRequest).toHaveBeenCalledWith(
-        'GET', '/123/spaces', null, {}, {},
+        'GET', '/123/spaces', null,
+        'user-1', {}, {},
       );
     });
 
@@ -167,7 +170,7 @@ describe('PlansGatewayController', () => {
         data: { status: 'completed' },
       });
 
-      await controller.proxyAll(req as any, res, {});
+      await controller.proxyAll(req as any, res, {}, { id: 'user-1' } as any);
 
       expect(res.setHeader).toHaveBeenCalledWith(
         'Cache-Control',
