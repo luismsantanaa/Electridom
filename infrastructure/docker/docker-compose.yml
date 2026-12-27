@@ -230,7 +230,10 @@ services:
 
   # MinIO — S3-compatible object storage for plan files
   minio:
-    image: minio/minio:latest
+    # MinIO no longer offers its own image. This one runs as root, as the old one did,
+    # so it can use the volumes that already exist
+    image: cgr.dev/chainguard/minio:latest
+    user: "0:0"
     container_name: electridom-minio
     command: server /data --console-address ":9001"
     environment:
@@ -242,7 +245,7 @@ services:
     volumes:
       - minio_data:/data
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      test: ['CMD', 'bash', '-c', 'exec 3<>/dev/tcp/127.0.0.1/9000 && printf "GET /minio/health/live HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n" >&3 && read -r line <&3 && [[ $$line == *" 200 "* ]]']
       interval: 10s
       timeout: 5s
       retries: 5
