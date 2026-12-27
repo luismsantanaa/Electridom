@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CircleAlert, CircleCheck, Info, TriangleAlert } from 'lucide-react';
-import type { DwellingInput, DwellingResult, Issue } from '@shared/types/dwelling.types';
+import type { DwellingInput, DwellingResult, Issue, Materials } from '@shared/types/dwelling.types';
 import {
   CIRCUIT_LABELS,
   conductorLabel,
@@ -14,6 +14,7 @@ import {
 import { diagramJson } from '@shared/utils/diagram-json';
 import { downloadBlob, fileName } from '@shared/utils/download';
 import DataTable from '@shared/components/DataTable';
+import MaterialList from './MaterialList';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -25,6 +26,7 @@ interface RunResultsProps {
   input: DwellingInput;
   result: DwellingResult;
   diagram: string;
+  materials: Materials;
 }
 
 const ISSUE_STYLE: Record<Issue['severity'], { icon: typeof Info; className: string }> = {
@@ -45,7 +47,9 @@ function Stat({ label, value, detail }: { label: string; value: string; detail?:
   );
 }
 
-export default function RunResults({ title, input, result, diagram }: RunResultsProps) {
+export default function RunResults({ title, input, result, diagram, materials }: RunResultsProps) {
+  /** Prices changed here, over the ones that came with the results. */
+  const [prices, setPrices] = useState<Record<string, number | null>>({});
   const [tab, setTab] = useState('summary');
   const [circuitId, setCircuitId] = useState<string | null>(null);
   const { demand, feeder, grounding, circuits, issues } = result;
@@ -102,6 +106,7 @@ export default function RunResults({ title, input, result, diagram }: RunResults
           <TabsTrigger value="protections">Protecciones</TabsTrigger>
           <TabsTrigger value="feeder">Alimentador y tierra</TabsTrigger>
           <TabsTrigger value="diagram">Unifilar</TabsTrigger>
+          <TabsTrigger value="materials">Materiales</TabsTrigger>
           <TabsTrigger value="data">Espacios y equipos</TabsTrigger>
         </TabsList>
 
@@ -304,6 +309,19 @@ export default function RunResults({ title, input, result, diagram }: RunResults
               className="w-full min-w-[56rem] max-w-7xl"
             />
           </div>
+        </TabsContent>
+
+        <TabsContent value="materials">
+          <MaterialList
+            materials={{
+              ...materials,
+              lines: materials.lines.map((l) => ({
+                ...l,
+                own: l.code in prices ? prices[l.code] : l.own,
+              })),
+            }}
+            onPrice={(code, price) => setPrices((p) => ({ ...p, [code]: price }))}
+          />
         </TabsContent>
 
         <TabsContent value="data" className="space-y-4">

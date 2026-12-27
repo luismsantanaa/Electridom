@@ -3,6 +3,7 @@ import * as puppeteer from 'puppeteer';
 import { Workbook } from 'exceljs';
 import type { ReportFormat } from '../dtos/dwelling-input.dto';
 import type { DwellingInput, DwellingResult } from '../engine/types';
+import type { Materials } from '../materials/materials.service';
 import {
   CIRCUIT_LABELS,
   EQUIPMENT_LABELS,
@@ -17,6 +18,7 @@ export interface ReportSource {
   subtitle?: string;
   input: DwellingInput;
   result: DwellingResult;
+  materials: Materials;
 }
 
 type Cell = string | number;
@@ -37,7 +39,11 @@ const awg = (size: string) =>
   Number(size) >= 250 ? `${size} kcmil` : `${size} AWG`;
 
 /** The same tables feed the PDF and the workbook, so both always agree. */
-export function reportTables({ input, result }: ReportSource): Table[] {
+export function reportTables({
+  input,
+  result,
+  materials,
+}: ReportSource): Table[] {
   const { demand, feeder, grounding } = result;
   return [
     {
@@ -182,7 +188,57 @@ export function reportTables({ input, result }: ReportSource): Table[] {
           : `${e.connection ?? '120'} V`,
       ]),
     },
+    materialsTable(materials),
+    {
+      title: 'Notas de materiales',
+      headers: ['Nota'],
+      rows: [
+        ...materials.assumptions.map((text) => [text]),
+        [
+          `Precios de referencia publicados el ${materials.pricesReadOn} por ${materials.priceSources.join(', ')}. Pueden cambiar.`,
+        ],
+        ...(materials.missing
+          ? [
+              [
+                `El total no incluye ${materials.missing} materiales sin precio.`,
+              ],
+            ]
+          : []),
+      ],
+    },
   ];
+}
+
+const NO_PRICE = 'Sin precio';
+
+function materialsTable({ lines, low, high }: Materials): Table {
+  const money = (value: number) => Math.round(value * 100) / 100;
+  return {
+    title: 'Materiales',
+    headers: [
+      'Grupo',
+      'Material',
+      'Cantidad',
+      'Unidad',
+      'Precio desde (RD$)',
+      'Precio hasta (RD$)',
+      'Subtotal desde (RD$)',
+      'Subtotal hasta (RD$)',
+    ],
+    rows: [
+      ...lines.map((l) => [
+        l.group,
+        l.name,
+        l.quantity,
+        l.unit,
+        l.low ?? NO_PRICE,
+        l.high ?? NO_PRICE,
+        l.low === null ? NO_PRICE : money(l.low * l.quantity),
+        l.high === null ? NO_PRICE : money(l.high * l.quantity),
+      ]),
+      ['Total', '', '', '', '', '', low, high],
+    ],
+  };
 }
 
 const STYLE = `
@@ -205,7 +261,11 @@ const STYLE = `
 function tableHtml({ title, headers, rows }: Table): string {
   const numeric = headers.map(
     (_, i) =>
-      rows.length > 0 && rows.every((row) => typeof row[i] === 'number'),
+      rows.length > 0 &&
+      rows.some((row) => typeof row[i] === 'number') &&
+      rows.every(
+        (row) => typeof row[i] === 'number' || ['', NO_PRICE].includes(row[i]),
+      ),
   );
   const cell = (value: Cell, index: number) =>
     `<td class="${numeric[index] ? 'n' : ''}">${typeof value === 'number' ? number(value, Number.isInteger(value) ? 0 : 2) : escapeXml(value)}</td>`;

@@ -339,6 +339,7 @@ export default function ProjectDetailPage() {
                       input={version.data.input}
                       result={version.data.result}
                       diagram={version.data.diagram ?? ''}
+                      materials={version.data.materials}
                     />
                     <AiProposal key={`ai-${version.data.versionId}`} version={version.data} />
                     <Comparison

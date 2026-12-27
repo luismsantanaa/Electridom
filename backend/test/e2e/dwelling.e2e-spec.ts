@@ -90,6 +90,43 @@ describe('Dwelling calculation', () => {
     );
   });
 
+  it('lists the materials, with the prices of each user', async () => {
+    const other = await signIn(app, 'materiales');
+    const setPrice = (code: string, price: unknown) =>
+      request(app.getHttpServer())
+        .put('/api/v1/dwelling/material-price')
+        .set(auth)
+        .send({ code, price });
+    const materials = async (who = auth) =>
+      (
+        await request(app.getHttpServer())
+          .post('/api/v1/dwelling/calculate')
+          .set(who)
+          .send(input)
+          .expect(200)
+      ).body.data.materials;
+    const rod = async (who = auth) =>
+      (await materials(who)).lines.find(
+        (l: { code: string }) => l.code === 'ground-rod',
+      );
+
+    const before = await materials();
+    expect(await rod()).toMatchObject({ quantity: 2, own: null, low: null });
+    await setPrice('ground-rod', 1000).expect(204);
+    await setPrice('ground-rod', 1200).expect(204);
+    const after = await materials();
+    expect(await rod()).toMatchObject({ own: 1200, low: 1200, high: 1200 });
+    expect(after.low).toBeCloseTo(before.low + 2400, 1);
+    expect(after.missing).toBe(before.missing - 1);
+    expect(await rod(other)).toMatchObject({ own: null });
+
+    await setPrice('ground-rod', null).expect(204);
+    expect(await rod()).toMatchObject({ own: null });
+    await setPrice('ground-rod', -1).expect(400);
+    await setPrice('../x', 1).expect(400);
+    await setPrice('ground-rod', 'mucho').expect(400);
+  });
+
   it('uses the active rule set, and says so', async () => {
     const dataSource = app.get(DataSource);
     const before = await post('calculate', input).expect(200);

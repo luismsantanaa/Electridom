@@ -734,7 +734,390 @@
           }
         ]
       },
-      "diagram": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1000 570\" width=\"1000\" height=\"570\" font-family=\"Arial, Helvetica, sans-serif\" role=\"img\" aria-label=\"Diagrama unifilar de Vivienda\"><rect width=\"100%\" height=\"100%\" fill=\"#ffffff\"/><text x=\"40\" y=\"28\" font-size=\"16\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >Vivienda</text><text x=\"40\" y=\"46\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Diagrama unifilar · Servicio 120/240 V · 2 fases + N + T · NEC 2023</text><text x=\"100\" y=\"70\" font-size=\"10\" font-weight=\"400\" text-anchor=\"middle\" fill=\"#1f2937\" >Acometida</text><line x1=\"100\" y1=\"76\" x2=\"100\" y2=\"92\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><circle cx=\"100\" cy=\"107\" r=\"15\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"100\" y=\"111\" font-size=\"9\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >kWh</text><line x1=\"100\" y1=\"122\" x2=\"100\" y2=\"146\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"96\" y1=\"142\" x2=\"104\" y2=\"150\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"96\" y1=\"150\" x2=\"104\" y2=\"142\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"100\" y1=\"170\" x2=\"90\" y2=\"150\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"114\" y=\"156\" font-size=\"12\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >Principal 100 A 2P</text><line x1=\"100\" y1=\"170\" x2=\"100\" y2=\"250\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"114\" y=\"190\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Alimentador 4 AWG Cu · N 4 · T 8 · 15 m</text><text x=\"114\" y=\"205\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Demanda 7,221 VA · 30.46 A · caída 0.38 %</text><line x1=\"100\" y1=\"222\" x2=\"55\" y2=\"222\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"55\" y1=\"222\" x2=\"55\" y2=\"232\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"45\" y1=\"232\" x2=\"65\" y2=\"232\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"49\" y1=\"236\" x2=\"61\" y2=\"236\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"53\" y1=\"240\" x2=\"57\" y2=\"240\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"114\" y=\"226\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Electrodo: 2 varillas, 8 AWG Cu</text><line x1=\"40\" y1=\"250\" x2=\"960\" y2=\"250\" stroke=\"#1f2937\" stroke-width=\"4\"/><g data-circuit=\"C01\"><line x1=\"64\" y1=\"250\" x2=\"64\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"60\" y1=\"266\" x2=\"68\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"60\" y1=\"274\" x2=\"68\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"64\" y1=\"294\" x2=\"54\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"64\" y1=\"294\" x2=\"64\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"59\" y1=\"310\" x2=\"69\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"73\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >15 A</text><text x=\"73\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"73\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >14 AWG</text><text x=\"73\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 14</text><rect x=\"71\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"86\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"64\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"64\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C01</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(61 386) rotate(90)\">Iluminación 1</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(73 386) rotate(90)\">1,403 VA · 12 m</text></g><g data-circuit=\"C02\"><line x1=\"156\" y1=\"250\" x2=\"156\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"152\" y1=\"266\" x2=\"160\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"152\" y1=\"274\" x2=\"160\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"156\" y1=\"294\" x2=\"146\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"156\" y1=\"294\" x2=\"156\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"151\" y1=\"310\" x2=\"161\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"165\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >15 A</text><text x=\"165\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"165\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >14 AWG</text><text x=\"165\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 14</text><rect x=\"163\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"178\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"156\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"156\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C02</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(153 386) rotate(90)\">Iluminación 2</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(165 386) rotate(90)\">593 VA · 12 m</text></g><g data-circuit=\"C03\"><line x1=\"248\" y1=\"250\" x2=\"248\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"244\" y1=\"266\" x2=\"252\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"244\" y1=\"274\" x2=\"252\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"248\" y1=\"294\" x2=\"238\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"248\" y1=\"294\" x2=\"248\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"243\" y1=\"310\" x2=\"253\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"257\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"257\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"257\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"257\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"255\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"270\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"248\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"248\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C03</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(245 386) rotate(90)\">Tomas</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(257 386) rotate(90)\">1,440 VA · 12 m</text></g><g data-circuit=\"C04\"><line x1=\"340\" y1=\"250\" x2=\"340\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"336\" y1=\"266\" x2=\"344\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"336\" y1=\"274\" x2=\"344\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"340\" y1=\"294\" x2=\"330\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"340\" y1=\"294\" x2=\"340\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"335\" y1=\"310\" x2=\"345\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"349\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"349\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"349\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"349\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"347\" y=\"336\" width=\"58\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"376\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI AFCI</text><circle cx=\"340\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"340\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C04</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(337 386) rotate(90)\">Cocina 1</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(349 386) rotate(90)\">1,500 VA · 12 m</text></g><g data-circuit=\"C05\"><line x1=\"432\" y1=\"250\" x2=\"432\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"428\" y1=\"266\" x2=\"436\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"428\" y1=\"274\" x2=\"436\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"432\" y1=\"294\" x2=\"422\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"432\" y1=\"294\" x2=\"432\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"427\" y1=\"310\" x2=\"437\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"441\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"441\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"441\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"441\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"439\" y=\"336\" width=\"58\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"468\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI AFCI</text><circle cx=\"432\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"432\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C05</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(429 386) rotate(90)\">Cocina 2</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(441 386) rotate(90)\">1,500 VA · 12 m</text></g><g data-circuit=\"C06\"><line x1=\"524\" y1=\"250\" x2=\"524\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"520\" y1=\"266\" x2=\"528\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"520\" y1=\"274\" x2=\"528\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"524\" y1=\"294\" x2=\"514\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"524\" y1=\"294\" x2=\"524\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"519\" y1=\"310\" x2=\"529\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"533\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"533\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"533\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"533\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"531\" y=\"336\" width=\"58\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"560\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI AFCI</text><circle cx=\"524\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"524\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C06</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(521 386) rotate(90)\">Lavandería</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(533 386) rotate(90)\">1,500 VA · 12 m</text></g><g data-circuit=\"C07\"><line x1=\"616\" y1=\"250\" x2=\"616\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"612\" y1=\"266\" x2=\"620\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"612\" y1=\"274\" x2=\"620\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"616\" y1=\"294\" x2=\"606\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"616\" y1=\"294\" x2=\"616\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"611\" y1=\"310\" x2=\"621\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"625\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"625\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"625\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"625\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"623\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"638\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI</text><circle cx=\"616\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"616\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C07</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(613 386) rotate(90)\">Baños</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(625 386) rotate(90)\">360 VA · 12 m</text></g><g data-circuit=\"C08\"><line x1=\"708\" y1=\"250\" x2=\"708\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"704\" y1=\"266\" x2=\"712\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"704\" y1=\"274\" x2=\"712\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"708\" y1=\"294\" x2=\"698\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"708\" y1=\"294\" x2=\"708\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"703\" y1=\"310\" x2=\"713\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"717\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"717\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"717\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"717\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"715\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"730\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI</text><circle cx=\"708\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"708\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C08</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(705 386) rotate(90)\">Garaje</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(717 386) rotate(90)\">180 VA · 12 m</text></g><g data-circuit=\"C09\"><line x1=\"800\" y1=\"250\" x2=\"800\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"796\" y1=\"266\" x2=\"804\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"796\" y1=\"274\" x2=\"804\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"800\" y1=\"294\" x2=\"790\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"800\" y1=\"294\" x2=\"800\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"795\" y1=\"310\" x2=\"805\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><line x1=\"795\" y1=\"315\" x2=\"805\" y2=\"310\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"809\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >15 A</text><text x=\"809\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >2P AB</text><text x=\"809\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >14 AWG</text><text x=\"809\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 14</text><circle cx=\"800\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"800\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C09</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(797 386) rotate(90)\">Aire (Dormitorio principa…</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(809 386) rotate(90)\">1,300 VA · 12 m</text></g><g data-circuit=\"C10\"><line x1=\"892\" y1=\"250\" x2=\"892\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"888\" y1=\"266\" x2=\"896\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"888\" y1=\"274\" x2=\"896\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"892\" y1=\"294\" x2=\"882\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"892\" y1=\"294\" x2=\"892\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"887\" y1=\"310\" x2=\"897\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"901\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"901\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"901\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"901\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><circle cx=\"892\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"892\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C10</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(889 386) rotate(90)\">Bomba (Marquesina)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(901 386) rotate(90)\">800 VA · 12 m</text></g></svg>"
+      "diagram": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1000 570\" width=\"1000\" height=\"570\" font-family=\"Arial, Helvetica, sans-serif\" role=\"img\" aria-label=\"Diagrama unifilar de Vivienda\"><rect width=\"100%\" height=\"100%\" fill=\"#ffffff\"/><text x=\"40\" y=\"28\" font-size=\"16\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >Vivienda</text><text x=\"40\" y=\"46\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Diagrama unifilar · Servicio 120/240 V · 2 fases + N + T · NEC 2023</text><text x=\"100\" y=\"70\" font-size=\"10\" font-weight=\"400\" text-anchor=\"middle\" fill=\"#1f2937\" >Acometida</text><line x1=\"100\" y1=\"76\" x2=\"100\" y2=\"92\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><circle cx=\"100\" cy=\"107\" r=\"15\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"100\" y=\"111\" font-size=\"9\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >kWh</text><line x1=\"100\" y1=\"122\" x2=\"100\" y2=\"146\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"96\" y1=\"142\" x2=\"104\" y2=\"150\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"96\" y1=\"150\" x2=\"104\" y2=\"142\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"100\" y1=\"170\" x2=\"90\" y2=\"150\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"114\" y=\"156\" font-size=\"12\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >Principal 100 A 2P</text><line x1=\"100\" y1=\"170\" x2=\"100\" y2=\"250\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"114\" y=\"190\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Alimentador 4 AWG Cu · N 4 · T 8 · 15 m</text><text x=\"114\" y=\"205\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Demanda 7,221 VA · 30.46 A · caída 0.38 %</text><line x1=\"100\" y1=\"222\" x2=\"55\" y2=\"222\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"55\" y1=\"222\" x2=\"55\" y2=\"232\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"45\" y1=\"232\" x2=\"65\" y2=\"232\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"49\" y1=\"236\" x2=\"61\" y2=\"236\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"53\" y1=\"240\" x2=\"57\" y2=\"240\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"114\" y=\"226\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Electrodo: 2 varillas, 8 AWG Cu</text><line x1=\"40\" y1=\"250\" x2=\"960\" y2=\"250\" stroke=\"#1f2937\" stroke-width=\"4\"/><g data-circuit=\"C01\"><line x1=\"64\" y1=\"250\" x2=\"64\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"60\" y1=\"266\" x2=\"68\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"60\" y1=\"274\" x2=\"68\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"64\" y1=\"294\" x2=\"54\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"64\" y1=\"294\" x2=\"64\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"59\" y1=\"310\" x2=\"69\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"73\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >15 A</text><text x=\"73\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"73\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >14 AWG</text><text x=\"73\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 14</text><rect x=\"71\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"86\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"64\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"64\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C01</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(61 386) rotate(90)\">Iluminación 1</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(73 386) rotate(90)\">1,403 VA · 12 m</text></g><g data-circuit=\"C02\"><line x1=\"156\" y1=\"250\" x2=\"156\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"152\" y1=\"266\" x2=\"160\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"152\" y1=\"274\" x2=\"160\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"156\" y1=\"294\" x2=\"146\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"156\" y1=\"294\" x2=\"156\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"151\" y1=\"310\" x2=\"161\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"165\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >15 A</text><text x=\"165\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"165\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >14 AWG</text><text x=\"165\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 14</text><rect x=\"163\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"178\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"156\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"156\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C02</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(153 386) rotate(90)\">Iluminación 2</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(165 386) rotate(90)\">593 VA · 12 m</text></g><g data-circuit=\"C03\"><line x1=\"248\" y1=\"250\" x2=\"248\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"244\" y1=\"266\" x2=\"252\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"244\" y1=\"274\" x2=\"252\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"248\" y1=\"294\" x2=\"238\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"248\" y1=\"294\" x2=\"248\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"243\" y1=\"310\" x2=\"253\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"257\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"257\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"257\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"257\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"255\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"270\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"248\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"248\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C03</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(245 386) rotate(90)\">Tomas</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(257 386) rotate(90)\">1,440 VA · 12 m</text></g><g data-circuit=\"C04\"><line x1=\"340\" y1=\"250\" x2=\"340\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"336\" y1=\"266\" x2=\"344\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"336\" y1=\"274\" x2=\"344\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"340\" y1=\"294\" x2=\"330\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"340\" y1=\"294\" x2=\"340\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"335\" y1=\"310\" x2=\"345\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"349\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"349\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"349\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"349\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"347\" y=\"336\" width=\"58\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"376\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI AFCI</text><circle cx=\"340\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"340\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C04</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(337 386) rotate(90)\">Cocina 1</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(349 386) rotate(90)\">1,500 VA · 12 m</text></g><g data-circuit=\"C05\"><line x1=\"432\" y1=\"250\" x2=\"432\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"428\" y1=\"266\" x2=\"436\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"428\" y1=\"274\" x2=\"436\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"432\" y1=\"294\" x2=\"422\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"432\" y1=\"294\" x2=\"432\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"427\" y1=\"310\" x2=\"437\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"441\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"441\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"441\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"441\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"439\" y=\"336\" width=\"58\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"468\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI AFCI</text><circle cx=\"432\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"432\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C05</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(429 386) rotate(90)\">Cocina 2</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(441 386) rotate(90)\">1,500 VA · 12 m</text></g><g data-circuit=\"C06\"><line x1=\"524\" y1=\"250\" x2=\"524\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"520\" y1=\"266\" x2=\"528\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"520\" y1=\"274\" x2=\"528\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"524\" y1=\"294\" x2=\"514\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"524\" y1=\"294\" x2=\"524\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"519\" y1=\"310\" x2=\"529\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"533\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"533\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"533\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"533\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"531\" y=\"336\" width=\"58\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"560\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI AFCI</text><circle cx=\"524\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"524\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C06</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(521 386) rotate(90)\">Lavandería</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(533 386) rotate(90)\">1,500 VA · 12 m</text></g><g data-circuit=\"C07\"><line x1=\"616\" y1=\"250\" x2=\"616\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"612\" y1=\"266\" x2=\"620\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"612\" y1=\"274\" x2=\"620\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"616\" y1=\"294\" x2=\"606\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"616\" y1=\"294\" x2=\"616\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"611\" y1=\"310\" x2=\"621\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"625\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"625\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"625\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"625\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"623\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"638\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI</text><circle cx=\"616\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"616\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C07</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(613 386) rotate(90)\">Baños</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(625 386) rotate(90)\">360 VA · 12 m</text></g><g data-circuit=\"C08\"><line x1=\"708\" y1=\"250\" x2=\"708\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"704\" y1=\"266\" x2=\"712\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"704\" y1=\"274\" x2=\"712\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"708\" y1=\"294\" x2=\"698\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"708\" y1=\"294\" x2=\"708\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"703\" y1=\"310\" x2=\"713\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"717\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"717\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"717\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"717\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"715\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"730\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI</text><circle cx=\"708\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"708\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C08</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(705 386) rotate(90)\">Garaje</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(717 386) rotate(90)\">180 VA · 12 m</text></g><g data-circuit=\"C09\"><line x1=\"800\" y1=\"250\" x2=\"800\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"796\" y1=\"266\" x2=\"804\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"796\" y1=\"274\" x2=\"804\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"800\" y1=\"294\" x2=\"790\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"800\" y1=\"294\" x2=\"800\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"795\" y1=\"310\" x2=\"805\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><line x1=\"795\" y1=\"315\" x2=\"805\" y2=\"310\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"809\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >15 A</text><text x=\"809\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >2P AB</text><text x=\"809\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >14 AWG</text><text x=\"809\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 14</text><circle cx=\"800\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"800\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C09</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(797 386) rotate(90)\">Aire (Dormitorio principa…</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(809 386) rotate(90)\">1,300 VA · 12 m</text></g><g data-circuit=\"C10\"><line x1=\"892\" y1=\"250\" x2=\"892\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"888\" y1=\"266\" x2=\"896\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"888\" y1=\"274\" x2=\"896\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"892\" y1=\"294\" x2=\"882\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"892\" y1=\"294\" x2=\"892\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"887\" y1=\"310\" x2=\"897\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"901\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"901\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"901\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"901\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><circle cx=\"892\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"892\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C10</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(889 386) rotate(90)\">Bomba (Marquesina)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(901 386) rotate(90)\">800 VA · 12 m</text></g></svg>",
+      "materials": {
+        "lines": [
+          {
+            "code": "breaker-15-1p-afci",
+            "group": "Panel y breakers",
+            "name": "Breaker de 15 A, 1 polo, AFCI",
+            "quantity": 2,
+            "unit": "unidad",
+            "note": "Debe ser de la misma marca que el panel",
+            "low": null,
+            "high": null,
+            "own": null,
+            "reference": null
+          },
+          {
+            "code": "breaker-15-2p",
+            "group": "Panel y breakers",
+            "name": "Breaker de 15 A, 2 polos",
+            "quantity": 1,
+            "unit": "unidad",
+            "low": 1159.83,
+            "high": 1334,
+            "own": null,
+            "reference": {
+              "low": 1159.83,
+              "high": 1334
+            }
+          },
+          {
+            "code": "breaker-20-1p",
+            "group": "Panel y breakers",
+            "name": "Breaker de 20 A, 1 polo",
+            "quantity": 1,
+            "unit": "unidad",
+            "low": 506.69,
+            "high": 555,
+            "own": null,
+            "reference": {
+              "low": 506.69,
+              "high": 555
+            }
+          },
+          {
+            "code": "breaker-20-1p-afci",
+            "group": "Panel y breakers",
+            "name": "Breaker de 20 A, 1 polo, AFCI",
+            "quantity": 1,
+            "unit": "unidad",
+            "note": "Debe ser de la misma marca que el panel",
+            "low": null,
+            "high": null,
+            "own": null,
+            "reference": null
+          },
+          {
+            "code": "breaker-20-1p-afci-gfci",
+            "group": "Panel y breakers",
+            "name": "Breaker de 20 A, 1 polo, AFCI y GFCI",
+            "quantity": 3,
+            "unit": "unidad",
+            "note": "Debe ser de la misma marca que el panel",
+            "low": null,
+            "high": null,
+            "own": null,
+            "reference": null
+          },
+          {
+            "code": "breaker-20-1p-gfci",
+            "group": "Panel y breakers",
+            "name": "Breaker de 20 A, 1 polo, GFCI",
+            "quantity": 2,
+            "unit": "unidad",
+            "note": "Debe ser de la misma marca que el panel",
+            "low": null,
+            "high": null,
+            "own": null,
+            "reference": null
+          },
+          {
+            "code": "breaker-100-2p-main",
+            "group": "Panel y breakers",
+            "name": "Breaker principal de 100 A, 2 polos",
+            "quantity": 1,
+            "unit": "unidad",
+            "low": 3519.46,
+            "high": 3519.46,
+            "own": null,
+            "reference": {
+              "low": 3519.46,
+              "high": 3519.46
+            }
+          },
+          {
+            "code": "panel-16",
+            "group": "Panel y breakers",
+            "name": "Panel de 16 espacios, con barras de neutro y tierra",
+            "quantity": 1,
+            "unit": "unidad",
+            "note": "Barras de 100 A o más",
+            "low": null,
+            "high": null,
+            "own": null,
+            "reference": null
+          },
+          {
+            "code": "cable-14",
+            "group": "Cables",
+            "name": "Cable THHN 14 AWG de cobre",
+            "quantity": 1320,
+            "unit": "pie",
+            "low": 9.2,
+            "high": 13,
+            "own": null,
+            "reference": {
+              "low": 9.2,
+              "high": 13
+            }
+          },
+          {
+            "code": "cable-12",
+            "group": "Cables",
+            "name": "Cable THHN 12 AWG de cobre",
+            "quantity": 1690,
+            "unit": "pie",
+            "low": 17.8,
+            "high": 20,
+            "own": null,
+            "reference": {
+              "low": 17.8,
+              "high": 20
+            }
+          },
+          {
+            "code": "cable-4",
+            "group": "Cables",
+            "name": "Cable THHN 4 AWG de cobre",
+            "quantity": 170,
+            "unit": "pie",
+            "low": 126.1,
+            "high": 126.1,
+            "own": null,
+            "reference": {
+              "low": 126.1,
+              "high": 126.1
+            }
+          },
+          {
+            "code": "cable-8",
+            "group": "Cables",
+            "name": "Cable THHN 8 AWG de cobre",
+            "quantity": 90,
+            "unit": "pie",
+            "low": 36.3,
+            "high": 53,
+            "own": null,
+            "reference": {
+              "low": 36.3,
+              "high": 53
+            }
+          },
+          {
+            "code": "conduit-1/2",
+            "group": "Tubería",
+            "name": "Tubo PVC SCH-40 de 1/2\" × 19 pies",
+            "quantity": 51,
+            "unit": "tubo",
+            "low": 315,
+            "high": 315,
+            "own": null,
+            "reference": {
+              "low": 315,
+              "high": 315
+            }
+          },
+          {
+            "code": "coupling-1/2",
+            "group": "Tubería",
+            "name": "Coupling PVC de 1/2\"",
+            "quantity": 51,
+            "unit": "unidad",
+            "low": 10,
+            "high": 10,
+            "own": null,
+            "reference": {
+              "low": 10,
+              "high": 10
+            }
+          },
+          {
+            "code": "elbow-1/2",
+            "group": "Tubería",
+            "name": "Curva PVC de 1/2\"",
+            "quantity": 79,
+            "unit": "unidad",
+            "low": 10,
+            "high": 10,
+            "own": null,
+            "reference": {
+              "low": 10,
+              "high": 10
+            }
+          },
+          {
+            "code": "conduit-1",
+            "group": "Tubería",
+            "name": "Tubo PVC SCH-40 de 1\" × 19 pies",
+            "quantity": 3,
+            "unit": "tubo",
+            "low": 570,
+            "high": 570,
+            "own": null,
+            "reference": {
+              "low": 570,
+              "high": 570
+            }
+          },
+          {
+            "code": "coupling-1",
+            "group": "Tubería",
+            "name": "Coupling PVC de 1\"",
+            "quantity": 3,
+            "unit": "unidad",
+            "low": 23,
+            "high": 23,
+            "own": null,
+            "reference": {
+              "low": 23,
+              "high": 23
+            }
+          },
+          {
+            "code": "elbow-1",
+            "group": "Tubería",
+            "name": "Curva PVC de 1\"",
+            "quantity": 3,
+            "unit": "unidad",
+            "low": 22,
+            "high": 22,
+            "own": null,
+            "reference": {
+              "low": 22,
+              "high": 22
+            }
+          },
+          {
+            "code": "box-2x4",
+            "group": "Salidas",
+            "name": "Caja de 2 × 4",
+            "quantity": 42,
+            "unit": "unidad",
+            "low": 33,
+            "high": 59,
+            "own": null,
+            "reference": {
+              "low": 33,
+              "high": 59
+            }
+          },
+          {
+            "code": "box-octagonal",
+            "group": "Salidas",
+            "name": "Caja octagonal",
+            "quantity": 17,
+            "unit": "unidad",
+            "low": 40,
+            "high": 66,
+            "own": null,
+            "reference": {
+              "low": 40,
+              "high": 66
+            }
+          },
+          {
+            "code": "disconnect",
+            "group": "Salidas",
+            "name": "Desconectivo para aire acondicionado",
+            "quantity": 1,
+            "unit": "unidad",
+            "low": null,
+            "high": null,
+            "own": null,
+            "reference": null
+          },
+          {
+            "code": "switch",
+            "group": "Salidas",
+            "name": "Interruptor sencillo con tapa",
+            "quantity": 10,
+            "unit": "unidad",
+            "low": 121,
+            "high": 275,
+            "own": null,
+            "reference": {
+              "low": 121,
+              "high": 275
+            }
+          },
+          {
+            "code": "light",
+            "group": "Salidas",
+            "name": "Luminaria LED de 12 W",
+            "quantity": 17,
+            "unit": "unidad",
+            "low": 338,
+            "high": 567,
+            "own": null,
+            "reference": {
+              "low": 338,
+              "high": 567
+            }
+          },
+          {
+            "code": "plate",
+            "group": "Salidas",
+            "name": "Tapa para tomacorriente",
+            "quantity": 30,
+            "unit": "unidad",
+            "low": 10.07,
+            "high": 49.56,
+            "own": null,
+            "reference": {
+              "low": 10.07,
+              "high": 49.56
+            }
+          },
+          {
+            "code": "receptacle-15a",
+            "group": "Salidas",
+            "name": "Tomacorriente doble de 120 V",
+            "quantity": 30,
+            "unit": "unidad",
+            "low": 71,
+            "high": 213,
+            "own": null,
+            "reference": {
+              "low": 71,
+              "high": 213
+            }
+          },
+          {
+            "code": "rod-clamp",
+            "group": "Puesta a tierra",
+            "name": "Conector para varilla de 5/8\"",
+            "quantity": 2,
+            "unit": "unidad",
+            "low": 79.34,
+            "high": 171,
+            "own": null,
+            "reference": {
+              "low": 79.34,
+              "high": 171
+            }
+          },
+          {
+            "code": "ground-rod",
+            "group": "Puesta a tierra",
+            "name": "Varilla de tierra de 5/8\" × 8 pies",
+            "quantity": 2,
+            "unit": "unidad",
+            "note": "No sirve la de 5 o 6 pies: deben entrar 8 pies en la tierra (250.52(A)(5))",
+            "low": null,
+            "high": null,
+            "own": null,
+            "reference": null
+          }
+        ],
+        "low": 102938.76,
+        "high": 125993.26,
+        "missing": 7,
+        "assumptions": [
+          "Una luminaria por cada 12 m² y un interruptor por espacio.",
+          "Un tomacorriente por cada 3.6 m de pared, tomando cada espacio como cuadrado. En la cocina, 4 como mínimo.",
+          "Cada circuito va en su tubo: la distancia al panel, más 3 m entre salidas y 10 % de desperdicio.",
+          "El panel deja 20 % de espacios libres.",
+          "No incluye aparatos, medidor, acometida, consumibles menores ni mano de obra."
+        ],
+        "pricesReadOn": "2026-12-27",
+        "priceSources": [
+          "ferreteriacima.com.do",
+          "licoferreteria.com",
+          "altegris.com.do"
+        ]
+      }
     }
   },
   "electricHouse": {
@@ -1714,7 +2097,482 @@
           }
         ]
       },
-      "diagram": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1184 870\" width=\"1184\" height=\"870\" font-family=\"Arial, Helvetica, sans-serif\" role=\"img\" aria-label=\"Diagrama unifilar de Vivienda\"><rect width=\"100%\" height=\"100%\" fill=\"#ffffff\"/><text x=\"40\" y=\"28\" font-size=\"16\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >Vivienda</text><text x=\"40\" y=\"46\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Diagrama unifilar · Servicio 120/240 V · 2 fases + N + T · NEC 2023</text><text x=\"100\" y=\"70\" font-size=\"10\" font-weight=\"400\" text-anchor=\"middle\" fill=\"#1f2937\" >Acometida</text><line x1=\"100\" y1=\"76\" x2=\"100\" y2=\"92\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><circle cx=\"100\" cy=\"107\" r=\"15\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"100\" y=\"111\" font-size=\"9\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >kWh</text><line x1=\"100\" y1=\"122\" x2=\"100\" y2=\"146\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"96\" y1=\"142\" x2=\"104\" y2=\"150\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"96\" y1=\"150\" x2=\"104\" y2=\"142\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"100\" y1=\"170\" x2=\"90\" y2=\"150\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"114\" y=\"156\" font-size=\"12\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >Principal 150 A 2P</text><line x1=\"100\" y1=\"170\" x2=\"100\" y2=\"250\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"114\" y=\"190\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Alimentador 1 AWG Cu · N 1 · T 6 · 15 m</text><text x=\"114\" y=\"205\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Demanda 32,708 VA · 136.66 A · caída 0.86 %</text><line x1=\"100\" y1=\"222\" x2=\"55\" y2=\"222\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"55\" y1=\"222\" x2=\"55\" y2=\"232\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"45\" y1=\"232\" x2=\"65\" y2=\"232\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"49\" y1=\"236\" x2=\"61\" y2=\"236\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"53\" y1=\"240\" x2=\"57\" y2=\"240\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"114\" y=\"226\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Electrodo: 2 varillas, 6 AWG Cu</text><line x1=\"40\" y1=\"250\" x2=\"1144\" y2=\"250\" stroke=\"#1f2937\" stroke-width=\"4\"/><g data-circuit=\"C01\"><line x1=\"64\" y1=\"250\" x2=\"64\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"60\" y1=\"266\" x2=\"68\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"60\" y1=\"274\" x2=\"68\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"64\" y1=\"294\" x2=\"54\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"64\" y1=\"294\" x2=\"64\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"59\" y1=\"310\" x2=\"69\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"73\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >15 A</text><text x=\"73\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"73\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >14 AWG</text><text x=\"73\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 14</text><rect x=\"71\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"86\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"64\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"64\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C01</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(61 386) rotate(90)\">Iluminación 1</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(73 386) rotate(90)\">1,320 VA · 12 m</text></g><g data-circuit=\"C02\"><line x1=\"156\" y1=\"250\" x2=\"156\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"152\" y1=\"266\" x2=\"160\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"152\" y1=\"274\" x2=\"160\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"156\" y1=\"294\" x2=\"146\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"156\" y1=\"294\" x2=\"156\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"151\" y1=\"310\" x2=\"161\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"165\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >15 A</text><text x=\"165\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"165\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >14 AWG</text><text x=\"165\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 14</text><rect x=\"163\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"178\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"156\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"156\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C02</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(153 386) rotate(90)\">Iluminación 2</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(165 386) rotate(90)\">1,155 VA · 12 m</text></g><g data-circuit=\"C03\"><line x1=\"248\" y1=\"250\" x2=\"248\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"244\" y1=\"266\" x2=\"252\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"244\" y1=\"274\" x2=\"252\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"248\" y1=\"294\" x2=\"238\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"248\" y1=\"294\" x2=\"248\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"243\" y1=\"310\" x2=\"253\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"257\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"257\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"257\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"257\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"255\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"270\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"248\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"248\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C03</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(245 386) rotate(90)\">Tomas 1</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(257 386) rotate(90)\">1,440 VA · 12 m</text></g><g data-circuit=\"C04\"><line x1=\"340\" y1=\"250\" x2=\"340\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"336\" y1=\"266\" x2=\"344\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"336\" y1=\"274\" x2=\"344\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"340\" y1=\"294\" x2=\"330\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"340\" y1=\"294\" x2=\"340\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"335\" y1=\"310\" x2=\"345\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"349\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"349\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"349\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"349\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"347\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"362\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"340\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"340\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C04</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(337 386) rotate(90)\">Tomas 2</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(349 386) rotate(90)\">360 VA · 12 m</text></g><g data-circuit=\"C05\"><line x1=\"432\" y1=\"250\" x2=\"432\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"428\" y1=\"266\" x2=\"436\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"428\" y1=\"274\" x2=\"436\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"432\" y1=\"294\" x2=\"422\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"432\" y1=\"294\" x2=\"432\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"427\" y1=\"310\" x2=\"437\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"441\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"441\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"441\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"441\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"439\" y=\"336\" width=\"58\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"468\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI AFCI</text><circle cx=\"432\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"432\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C05</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(429 386) rotate(90)\">Cocina 1</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(441 386) rotate(90)\">1,500 VA · 12 m</text></g><g data-circuit=\"C06\"><line x1=\"524\" y1=\"250\" x2=\"524\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"520\" y1=\"266\" x2=\"528\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"520\" y1=\"274\" x2=\"528\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"524\" y1=\"294\" x2=\"514\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"524\" y1=\"294\" x2=\"524\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"519\" y1=\"310\" x2=\"529\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"533\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"533\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"533\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"533\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"531\" y=\"336\" width=\"58\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"560\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI AFCI</text><circle cx=\"524\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"524\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C06</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(521 386) rotate(90)\">Cocina 2</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(533 386) rotate(90)\">1,500 VA · 12 m</text></g><g data-circuit=\"C07\"><line x1=\"616\" y1=\"250\" x2=\"616\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"612\" y1=\"266\" x2=\"620\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"612\" y1=\"274\" x2=\"620\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"616\" y1=\"294\" x2=\"606\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"616\" y1=\"294\" x2=\"616\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"611\" y1=\"310\" x2=\"621\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"625\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"625\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"625\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"625\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"623\" y=\"336\" width=\"58\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"652\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI AFCI</text><circle cx=\"616\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"616\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C07</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(613 386) rotate(90)\">Lavandería</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(625 386) rotate(90)\">1,500 VA · 12 m</text></g><g data-circuit=\"C08\"><line x1=\"708\" y1=\"250\" x2=\"708\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"704\" y1=\"266\" x2=\"712\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"704\" y1=\"274\" x2=\"712\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"708\" y1=\"294\" x2=\"698\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"708\" y1=\"294\" x2=\"708\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"703\" y1=\"310\" x2=\"713\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"717\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"717\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"717\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"717\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"715\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"730\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI</text><circle cx=\"708\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"708\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C08</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(705 386) rotate(90)\">Baños</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(717 386) rotate(90)\">360 VA · 12 m</text></g><g data-circuit=\"C09\"><line x1=\"800\" y1=\"250\" x2=\"800\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"796\" y1=\"266\" x2=\"804\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"796\" y1=\"274\" x2=\"804\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"800\" y1=\"294\" x2=\"790\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"800\" y1=\"294\" x2=\"800\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"795\" y1=\"310\" x2=\"805\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><line x1=\"795\" y1=\"315\" x2=\"805\" y2=\"310\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"809\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >40 A</text><text x=\"809\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >2P AB</text><text x=\"809\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >8 AWG</text><text x=\"809\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 10</text><circle cx=\"800\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"800\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C09</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(797 386) rotate(90)\">Estufa (Cocina)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(809 386) rotate(90)\">8,000 VA · 12 m</text></g><g data-circuit=\"C10\"><line x1=\"892\" y1=\"250\" x2=\"892\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"888\" y1=\"266\" x2=\"896\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"888\" y1=\"274\" x2=\"896\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"892\" y1=\"294\" x2=\"882\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"892\" y1=\"294\" x2=\"892\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"887\" y1=\"310\" x2=\"897\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><line x1=\"887\" y1=\"315\" x2=\"897\" y2=\"310\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"901\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >30 A</text><text x=\"901\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >2P AB</text><text x=\"901\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >10 AWG</text><text x=\"901\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 10</text><circle cx=\"892\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"892\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C10</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(889 386) rotate(90)\">Secadora (Lavandería)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(901 386) rotate(90)\">5,500 VA · 12 m</text></g><g data-circuit=\"C11\"><line x1=\"984\" y1=\"250\" x2=\"984\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"980\" y1=\"266\" x2=\"988\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"980\" y1=\"274\" x2=\"988\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"984\" y1=\"294\" x2=\"974\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"984\" y1=\"294\" x2=\"984\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"979\" y1=\"310\" x2=\"989\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><line x1=\"979\" y1=\"315\" x2=\"989\" y2=\"310\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"993\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >25 A</text><text x=\"993\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >2P AB</text><text x=\"993\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >10 AWG</text><text x=\"993\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 10</text><circle cx=\"984\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"984\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C11</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(981 386) rotate(90)\">Calentador (Lavandería)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(993 386) rotate(90)\">4,500 VA · 12 m</text></g><g data-circuit=\"C12\"><line x1=\"1076\" y1=\"250\" x2=\"1076\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"1072\" y1=\"266\" x2=\"1080\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"1072\" y1=\"274\" x2=\"1080\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"1076\" y1=\"294\" x2=\"1066\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"1076\" y1=\"294\" x2=\"1076\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"1071\" y1=\"310\" x2=\"1081\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"1085\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"1085\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"1085\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"1085\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"1083\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"1098\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"1076\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"1076\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C12</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(1073 386) rotate(90)\">Lavaplatos (Cocina)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(1085 386) rotate(90)\">1,200 VA · 12 m</text></g><line x1=\"40\" y1=\"550\" x2=\"1144\" y2=\"550\" stroke=\"#1f2937\" stroke-width=\"4\"/><line x1=\"40\" y1=\"250\" x2=\"40\" y2=\"550\" stroke=\"#1f2937\" stroke-width=\"4\"/><g data-circuit=\"C13\"><line x1=\"64\" y1=\"550\" x2=\"64\" y2=\"570\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"60\" y1=\"566\" x2=\"68\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"60\" y1=\"574\" x2=\"68\" y2=\"566\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"64\" y1=\"594\" x2=\"54\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"64\" y1=\"594\" x2=\"64\" y2=\"654\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"59\" y1=\"610\" x2=\"69\" y2=\"605\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"73\" y=\"580\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"73\" y=\"593\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"73\" y=\"618\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"73\" y=\"630\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"71\" y=\"636\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"86\" y=\"646\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"64\" cy=\"658\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"64\" y=\"676\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C13</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(61 686) rotate(90)\">Triturador (Cocina)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(73 686) rotate(90)\">900 VA · 12 m</text></g><g data-circuit=\"C14\"><line x1=\"156\" y1=\"550\" x2=\"156\" y2=\"570\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"152\" y1=\"566\" x2=\"160\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"152\" y1=\"574\" x2=\"160\" y2=\"566\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"156\" y1=\"594\" x2=\"146\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"156\" y1=\"594\" x2=\"156\" y2=\"654\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"151\" y1=\"610\" x2=\"161\" y2=\"605\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"165\" y=\"580\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"165\" y=\"593\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"165\" y=\"618\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"165\" y=\"630\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"163\" y=\"636\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"178\" y=\"646\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"156\" cy=\"658\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"156\" y=\"676\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C14</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(153 686) rotate(90)\">Microondas empotrado (Coc…</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(165 686) rotate(90)\">1,500 VA · 12 m</text></g><g data-circuit=\"C15\"><line x1=\"248\" y1=\"550\" x2=\"248\" y2=\"570\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"244\" y1=\"566\" x2=\"252\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"244\" y1=\"574\" x2=\"252\" y2=\"566\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"248\" y1=\"594\" x2=\"238\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"248\" y1=\"594\" x2=\"248\" y2=\"654\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"243\" y1=\"610\" x2=\"253\" y2=\"605\" stroke=\"#1f2937\" stroke-width=\"1\"/><line x1=\"243\" y1=\"615\" x2=\"253\" y2=\"610\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"257\" y=\"580\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"257\" y=\"593\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >2P AB</text><text x=\"257\" y=\"618\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"257\" y=\"630\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><circle cx=\"248\" cy=\"658\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"248\" y=\"676\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C15</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(245 686) rotate(90)\">Aire central 1 (Sala)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(257 686) rotate(90)\">3,500 VA · 12 m</text></g><g data-circuit=\"C16\"><line x1=\"340\" y1=\"550\" x2=\"340\" y2=\"570\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"336\" y1=\"566\" x2=\"344\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"336\" y1=\"574\" x2=\"344\" y2=\"566\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"340\" y1=\"594\" x2=\"330\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"340\" y1=\"594\" x2=\"340\" y2=\"654\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"335\" y1=\"610\" x2=\"345\" y2=\"605\" stroke=\"#1f2937\" stroke-width=\"1\"/><line x1=\"335\" y1=\"615\" x2=\"345\" y2=\"610\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"349\" y=\"580\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"349\" y=\"593\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >2P AB</text><text x=\"349\" y=\"618\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"349\" y=\"630\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><circle cx=\"340\" cy=\"658\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"340\" y=\"676\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C16</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(337 686) rotate(90)\">Aire central 2 (Sala)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(349 686) rotate(90)\">3,500 VA · 12 m</text></g></svg>"
+      "diagram": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1184 870\" width=\"1184\" height=\"870\" font-family=\"Arial, Helvetica, sans-serif\" role=\"img\" aria-label=\"Diagrama unifilar de Vivienda\"><rect width=\"100%\" height=\"100%\" fill=\"#ffffff\"/><text x=\"40\" y=\"28\" font-size=\"16\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >Vivienda</text><text x=\"40\" y=\"46\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Diagrama unifilar · Servicio 120/240 V · 2 fases + N + T · NEC 2023</text><text x=\"100\" y=\"70\" font-size=\"10\" font-weight=\"400\" text-anchor=\"middle\" fill=\"#1f2937\" >Acometida</text><line x1=\"100\" y1=\"76\" x2=\"100\" y2=\"92\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><circle cx=\"100\" cy=\"107\" r=\"15\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"100\" y=\"111\" font-size=\"9\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >kWh</text><line x1=\"100\" y1=\"122\" x2=\"100\" y2=\"146\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"96\" y1=\"142\" x2=\"104\" y2=\"150\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"96\" y1=\"150\" x2=\"104\" y2=\"142\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"100\" y1=\"170\" x2=\"90\" y2=\"150\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"114\" y=\"156\" font-size=\"12\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >Principal 150 A 2P</text><line x1=\"100\" y1=\"170\" x2=\"100\" y2=\"250\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"114\" y=\"190\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Alimentador 1 AWG Cu · N 1 · T 6 · 15 m</text><text x=\"114\" y=\"205\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Demanda 32,708 VA · 136.66 A · caída 0.86 %</text><line x1=\"100\" y1=\"222\" x2=\"55\" y2=\"222\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"55\" y1=\"222\" x2=\"55\" y2=\"232\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"45\" y1=\"232\" x2=\"65\" y2=\"232\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"49\" y1=\"236\" x2=\"61\" y2=\"236\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"53\" y1=\"240\" x2=\"57\" y2=\"240\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"114\" y=\"226\" font-size=\"10\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >Electrodo: 2 varillas, 6 AWG Cu</text><line x1=\"40\" y1=\"250\" x2=\"1144\" y2=\"250\" stroke=\"#1f2937\" stroke-width=\"4\"/><g data-circuit=\"C01\"><line x1=\"64\" y1=\"250\" x2=\"64\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"60\" y1=\"266\" x2=\"68\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"60\" y1=\"274\" x2=\"68\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"64\" y1=\"294\" x2=\"54\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"64\" y1=\"294\" x2=\"64\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"59\" y1=\"310\" x2=\"69\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"73\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >15 A</text><text x=\"73\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"73\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >14 AWG</text><text x=\"73\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 14</text><rect x=\"71\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"86\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"64\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"64\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C01</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(61 386) rotate(90)\">Iluminación 1</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(73 386) rotate(90)\">1,320 VA · 12 m</text></g><g data-circuit=\"C02\"><line x1=\"156\" y1=\"250\" x2=\"156\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"152\" y1=\"266\" x2=\"160\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"152\" y1=\"274\" x2=\"160\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"156\" y1=\"294\" x2=\"146\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"156\" y1=\"294\" x2=\"156\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"151\" y1=\"310\" x2=\"161\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"165\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >15 A</text><text x=\"165\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"165\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >14 AWG</text><text x=\"165\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 14</text><rect x=\"163\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"178\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"156\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"156\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C02</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(153 386) rotate(90)\">Iluminación 2</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(165 386) rotate(90)\">1,155 VA · 12 m</text></g><g data-circuit=\"C03\"><line x1=\"248\" y1=\"250\" x2=\"248\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"244\" y1=\"266\" x2=\"252\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"244\" y1=\"274\" x2=\"252\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"248\" y1=\"294\" x2=\"238\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"248\" y1=\"294\" x2=\"248\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"243\" y1=\"310\" x2=\"253\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"257\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"257\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"257\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"257\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"255\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"270\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"248\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"248\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C03</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(245 386) rotate(90)\">Tomas 1</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(257 386) rotate(90)\">1,440 VA · 12 m</text></g><g data-circuit=\"C04\"><line x1=\"340\" y1=\"250\" x2=\"340\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"336\" y1=\"266\" x2=\"344\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"336\" y1=\"274\" x2=\"344\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"340\" y1=\"294\" x2=\"330\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"340\" y1=\"294\" x2=\"340\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"335\" y1=\"310\" x2=\"345\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"349\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"349\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"349\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"349\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"347\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"362\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"340\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"340\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C04</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(337 386) rotate(90)\">Tomas 2</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(349 386) rotate(90)\">360 VA · 12 m</text></g><g data-circuit=\"C05\"><line x1=\"432\" y1=\"250\" x2=\"432\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"428\" y1=\"266\" x2=\"436\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"428\" y1=\"274\" x2=\"436\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"432\" y1=\"294\" x2=\"422\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"432\" y1=\"294\" x2=\"432\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"427\" y1=\"310\" x2=\"437\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"441\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"441\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"441\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"441\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"439\" y=\"336\" width=\"58\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"468\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI AFCI</text><circle cx=\"432\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"432\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C05</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(429 386) rotate(90)\">Cocina 1</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(441 386) rotate(90)\">1,500 VA · 12 m</text></g><g data-circuit=\"C06\"><line x1=\"524\" y1=\"250\" x2=\"524\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"520\" y1=\"266\" x2=\"528\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"520\" y1=\"274\" x2=\"528\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"524\" y1=\"294\" x2=\"514\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"524\" y1=\"294\" x2=\"524\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"519\" y1=\"310\" x2=\"529\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"533\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"533\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"533\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"533\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"531\" y=\"336\" width=\"58\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"560\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI AFCI</text><circle cx=\"524\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"524\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C06</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(521 386) rotate(90)\">Cocina 2</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(533 386) rotate(90)\">1,500 VA · 12 m</text></g><g data-circuit=\"C07\"><line x1=\"616\" y1=\"250\" x2=\"616\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"612\" y1=\"266\" x2=\"620\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"612\" y1=\"274\" x2=\"620\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"616\" y1=\"294\" x2=\"606\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"616\" y1=\"294\" x2=\"616\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"611\" y1=\"310\" x2=\"621\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"625\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"625\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"625\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"625\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"623\" y=\"336\" width=\"58\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"652\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI AFCI</text><circle cx=\"616\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"616\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C07</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(613 386) rotate(90)\">Lavandería</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(625 386) rotate(90)\">1,500 VA · 12 m</text></g><g data-circuit=\"C08\"><line x1=\"708\" y1=\"250\" x2=\"708\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"704\" y1=\"266\" x2=\"712\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"704\" y1=\"274\" x2=\"712\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"708\" y1=\"294\" x2=\"698\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"708\" y1=\"294\" x2=\"708\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"703\" y1=\"310\" x2=\"713\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"717\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"717\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P A</text><text x=\"717\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"717\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"715\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"730\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >GFCI</text><circle cx=\"708\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"708\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C08</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(705 386) rotate(90)\">Baños</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(717 386) rotate(90)\">360 VA · 12 m</text></g><g data-circuit=\"C09\"><line x1=\"800\" y1=\"250\" x2=\"800\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"796\" y1=\"266\" x2=\"804\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"796\" y1=\"274\" x2=\"804\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"800\" y1=\"294\" x2=\"790\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"800\" y1=\"294\" x2=\"800\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"795\" y1=\"310\" x2=\"805\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><line x1=\"795\" y1=\"315\" x2=\"805\" y2=\"310\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"809\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >40 A</text><text x=\"809\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >2P AB</text><text x=\"809\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >8 AWG</text><text x=\"809\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 10</text><circle cx=\"800\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"800\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C09</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(797 386) rotate(90)\">Estufa (Cocina)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(809 386) rotate(90)\">8,000 VA · 12 m</text></g><g data-circuit=\"C10\"><line x1=\"892\" y1=\"250\" x2=\"892\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"888\" y1=\"266\" x2=\"896\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"888\" y1=\"274\" x2=\"896\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"892\" y1=\"294\" x2=\"882\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"892\" y1=\"294\" x2=\"892\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"887\" y1=\"310\" x2=\"897\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><line x1=\"887\" y1=\"315\" x2=\"897\" y2=\"310\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"901\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >30 A</text><text x=\"901\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >2P AB</text><text x=\"901\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >10 AWG</text><text x=\"901\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 10</text><circle cx=\"892\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"892\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C10</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(889 386) rotate(90)\">Secadora (Lavandería)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(901 386) rotate(90)\">5,500 VA · 12 m</text></g><g data-circuit=\"C11\"><line x1=\"984\" y1=\"250\" x2=\"984\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"980\" y1=\"266\" x2=\"988\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"980\" y1=\"274\" x2=\"988\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"984\" y1=\"294\" x2=\"974\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"984\" y1=\"294\" x2=\"984\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"979\" y1=\"310\" x2=\"989\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><line x1=\"979\" y1=\"315\" x2=\"989\" y2=\"310\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"993\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >25 A</text><text x=\"993\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >2P AB</text><text x=\"993\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >10 AWG</text><text x=\"993\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 10</text><circle cx=\"984\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"984\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C11</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(981 386) rotate(90)\">Calentador (Lavandería)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(993 386) rotate(90)\">4,500 VA · 12 m</text></g><g data-circuit=\"C12\"><line x1=\"1076\" y1=\"250\" x2=\"1076\" y2=\"270\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"1072\" y1=\"266\" x2=\"1080\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"1072\" y1=\"274\" x2=\"1080\" y2=\"266\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"1076\" y1=\"294\" x2=\"1066\" y2=\"274\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"1076\" y1=\"294\" x2=\"1076\" y2=\"354\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"1071\" y1=\"310\" x2=\"1081\" y2=\"305\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"1085\" y=\"280\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"1085\" y=\"293\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"1085\" y=\"318\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"1085\" y=\"330\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"1083\" y=\"336\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"1098\" y=\"346\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"1076\" cy=\"358\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"1076\" y=\"376\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C12</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(1073 386) rotate(90)\">Lavaplatos (Cocina)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(1085 386) rotate(90)\">1,200 VA · 12 m</text></g><line x1=\"40\" y1=\"550\" x2=\"1144\" y2=\"550\" stroke=\"#1f2937\" stroke-width=\"4\"/><line x1=\"40\" y1=\"250\" x2=\"40\" y2=\"550\" stroke=\"#1f2937\" stroke-width=\"4\"/><g data-circuit=\"C13\"><line x1=\"64\" y1=\"550\" x2=\"64\" y2=\"570\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"60\" y1=\"566\" x2=\"68\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"60\" y1=\"574\" x2=\"68\" y2=\"566\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"64\" y1=\"594\" x2=\"54\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"64\" y1=\"594\" x2=\"64\" y2=\"654\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"59\" y1=\"610\" x2=\"69\" y2=\"605\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"73\" y=\"580\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"73\" y=\"593\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"73\" y=\"618\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"73\" y=\"630\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"71\" y=\"636\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"86\" y=\"646\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"64\" cy=\"658\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"64\" y=\"676\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C13</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(61 686) rotate(90)\">Triturador (Cocina)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(73 686) rotate(90)\">900 VA · 12 m</text></g><g data-circuit=\"C14\"><line x1=\"156\" y1=\"550\" x2=\"156\" y2=\"570\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"152\" y1=\"566\" x2=\"160\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"152\" y1=\"574\" x2=\"160\" y2=\"566\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"156\" y1=\"594\" x2=\"146\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"156\" y1=\"594\" x2=\"156\" y2=\"654\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"151\" y1=\"610\" x2=\"161\" y2=\"605\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"165\" y=\"580\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"165\" y=\"593\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >1P B</text><text x=\"165\" y=\"618\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"165\" y=\"630\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><rect x=\"163\" y=\"636\" width=\"30\" height=\"13\" rx=\"2\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"0.7\"/><text x=\"178\" y=\"646\" font-size=\"8\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >AFCI</text><circle cx=\"156\" cy=\"658\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"156\" y=\"676\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C14</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(153 686) rotate(90)\">Microondas empotrado (Coc…</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(165 686) rotate(90)\">1,500 VA · 12 m</text></g><g data-circuit=\"C15\"><line x1=\"248\" y1=\"550\" x2=\"248\" y2=\"570\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"244\" y1=\"566\" x2=\"252\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"244\" y1=\"574\" x2=\"252\" y2=\"566\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"248\" y1=\"594\" x2=\"238\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"248\" y1=\"594\" x2=\"248\" y2=\"654\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"243\" y1=\"610\" x2=\"253\" y2=\"605\" stroke=\"#1f2937\" stroke-width=\"1\"/><line x1=\"243\" y1=\"615\" x2=\"253\" y2=\"610\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"257\" y=\"580\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"257\" y=\"593\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >2P AB</text><text x=\"257\" y=\"618\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"257\" y=\"630\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><circle cx=\"248\" cy=\"658\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"248\" y=\"676\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C15</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(245 686) rotate(90)\">Aire central 1 (Sala)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(257 686) rotate(90)\">3,500 VA · 12 m</text></g><g data-circuit=\"C16\"><line x1=\"340\" y1=\"550\" x2=\"340\" y2=\"570\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"336\" y1=\"566\" x2=\"344\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"336\" y1=\"574\" x2=\"344\" y2=\"566\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"340\" y1=\"594\" x2=\"330\" y2=\"574\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"340\" y1=\"594\" x2=\"340\" y2=\"654\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><line x1=\"335\" y1=\"610\" x2=\"345\" y2=\"605\" stroke=\"#1f2937\" stroke-width=\"1\"/><line x1=\"335\" y1=\"615\" x2=\"345\" y2=\"610\" stroke=\"#1f2937\" stroke-width=\"1\"/><text x=\"349\" y=\"580\" font-size=\"11\" font-weight=\"700\" text-anchor=\"start\" fill=\"#1f2937\" >20 A</text><text x=\"349\" y=\"593\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >2P AB</text><text x=\"349\" y=\"618\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >12 AWG</text><text x=\"349\" y=\"630\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" >T 12</text><circle cx=\"340\" cy=\"658\" r=\"4\" fill=\"none\" stroke=\"#1f2937\" stroke-width=\"1.5\"/><text x=\"340\" y=\"676\" font-size=\"11\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#1f2937\" >C16</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(337 686) rotate(90)\">Aire central 2 (Sala)</text><text x=\"0\" y=\"0\" font-size=\"9\" font-weight=\"400\" text-anchor=\"start\" fill=\"#1f2937\" transform=\"translate(349 686) rotate(90)\">3,500 VA · 12 m</text></g></svg>",
+      "materials": {
+        "lines": [
+          {
+            "code": "breaker-15-1p-afci",
+            "group": "Panel y breakers",
+            "name": "Breaker de 15 A, 1 polo, AFCI",
+            "quantity": 2,
+            "unit": "unidad",
+            "note": "Debe ser de la misma marca que el panel",
+            "low": null,
+            "high": null,
+            "own": null,
+            "reference": null
+          },
+          {
+            "code": "breaker-20-1p-afci",
+            "group": "Panel y breakers",
+            "name": "Breaker de 20 A, 1 polo, AFCI",
+            "quantity": 5,
+            "unit": "unidad",
+            "note": "Debe ser de la misma marca que el panel",
+            "low": null,
+            "high": null,
+            "own": null,
+            "reference": null
+          },
+          {
+            "code": "breaker-20-1p-afci-gfci",
+            "group": "Panel y breakers",
+            "name": "Breaker de 20 A, 1 polo, AFCI y GFCI",
+            "quantity": 3,
+            "unit": "unidad",
+            "note": "Debe ser de la misma marca que el panel",
+            "low": null,
+            "high": null,
+            "own": null,
+            "reference": null
+          },
+          {
+            "code": "breaker-20-1p-gfci",
+            "group": "Panel y breakers",
+            "name": "Breaker de 20 A, 1 polo, GFCI",
+            "quantity": 1,
+            "unit": "unidad",
+            "note": "Debe ser de la misma marca que el panel",
+            "low": null,
+            "high": null,
+            "own": null,
+            "reference": null
+          },
+          {
+            "code": "breaker-20-2p",
+            "group": "Panel y breakers",
+            "name": "Breaker de 20 A, 2 polos",
+            "quantity": 2,
+            "unit": "unidad",
+            "low": 1116.51,
+            "high": 1430,
+            "own": null,
+            "reference": {
+              "low": 1116.51,
+              "high": 1430
+            }
+          },
+          {
+            "code": "breaker-25-2p",
+            "group": "Panel y breakers",
+            "name": "Breaker de 25 A, 2 polos",
+            "quantity": 1,
+            "unit": "unidad",
+            "low": null,
+            "high": null,
+            "own": null,
+            "reference": null
+          },
+          {
+            "code": "breaker-30-2p",
+            "group": "Panel y breakers",
+            "name": "Breaker de 30 A, 2 polos",
+            "quantity": 1,
+            "unit": "unidad",
+            "low": 1131.9,
+            "high": 1334,
+            "own": null,
+            "reference": {
+              "low": 1131.9,
+              "high": 1334
+            }
+          },
+          {
+            "code": "breaker-40-2p",
+            "group": "Panel y breakers",
+            "name": "Breaker de 40 A, 2 polos",
+            "quantity": 1,
+            "unit": "unidad",
+            "low": 1482,
+            "high": 1482,
+            "own": null,
+            "reference": {
+              "low": 1482,
+              "high": 1482
+            }
+          },
+          {
+            "code": "breaker-150-2p-main",
+            "group": "Panel y breakers",
+            "name": "Breaker principal de 150 A, 2 polos",
+            "quantity": 1,
+            "unit": "unidad",
+            "low": null,
+            "high": null,
+            "own": null,
+            "reference": null
+          },
+          {
+            "code": "panel-30",
+            "group": "Panel y breakers",
+            "name": "Panel de 30 espacios, con barras de neutro y tierra",
+            "quantity": 1,
+            "unit": "unidad",
+            "note": "Barras de 150 A o más",
+            "low": null,
+            "high": null,
+            "own": null,
+            "reference": null
+          },
+          {
+            "code": "cable-14",
+            "group": "Cables",
+            "name": "Cable THHN 14 AWG de cobre",
+            "quantity": 1170,
+            "unit": "pie",
+            "low": 9.2,
+            "high": 13,
+            "own": null,
+            "reference": {
+              "low": 9.2,
+              "high": 13
+            }
+          },
+          {
+            "code": "cable-12",
+            "group": "Cables",
+            "name": "Cable THHN 12 AWG de cobre",
+            "quantity": 2280,
+            "unit": "pie",
+            "low": 17.8,
+            "high": 20,
+            "own": null,
+            "reference": {
+              "low": 17.8,
+              "high": 20
+            }
+          },
+          {
+            "code": "cable-8",
+            "group": "Cables",
+            "name": "Cable THHN 8 AWG de cobre",
+            "quantity": 130,
+            "unit": "pie",
+            "low": 36.3,
+            "high": 53,
+            "own": null,
+            "reference": {
+              "low": 36.3,
+              "high": 53
+            }
+          },
+          {
+            "code": "cable-10",
+            "group": "Cables",
+            "name": "Cable THHN 10 AWG de cobre",
+            "quantity": 350,
+            "unit": "pie",
+            "low": 21,
+            "high": 32,
+            "own": null,
+            "reference": {
+              "low": 21,
+              "high": 32
+            }
+          },
+          {
+            "code": "cable-1",
+            "group": "Cables",
+            "name": "Cable THHN 1 AWG de cobre",
+            "quantity": 170,
+            "unit": "pie",
+            "low": null,
+            "high": null,
+            "own": null,
+            "reference": null
+          },
+          {
+            "code": "cable-6",
+            "group": "Cables",
+            "name": "Cable THHN 6 AWG de cobre",
+            "quantity": 90,
+            "unit": "pie",
+            "low": 61,
+            "high": 67.4,
+            "own": null,
+            "reference": {
+              "low": 61,
+              "high": 67.4
+            }
+          },
+          {
+            "code": "conduit-1/2",
+            "group": "Tubería",
+            "name": "Tubo PVC SCH-40 de 1/2\" × 19 pies",
+            "quantity": 64,
+            "unit": "tubo",
+            "low": 315,
+            "high": 315,
+            "own": null,
+            "reference": {
+              "low": 315,
+              "high": 315
+            }
+          },
+          {
+            "code": "coupling-1/2",
+            "group": "Tubería",
+            "name": "Coupling PVC de 1/2\"",
+            "quantity": 64,
+            "unit": "unidad",
+            "low": 10,
+            "high": 10,
+            "own": null,
+            "reference": {
+              "low": 10,
+              "high": 10
+            }
+          },
+          {
+            "code": "elbow-1/2",
+            "group": "Tubería",
+            "name": "Curva PVC de 1/2\"",
+            "quantity": 96,
+            "unit": "unidad",
+            "low": 10,
+            "high": 10,
+            "own": null,
+            "reference": {
+              "low": 10,
+              "high": 10
+            }
+          },
+          {
+            "code": "conduit-3/4",
+            "group": "Tubería",
+            "name": "Tubo PVC SCH-40 de 3/4\" × 19 pies",
+            "quantity": 3,
+            "unit": "tubo",
+            "low": 388,
+            "high": 388,
+            "own": null,
+            "reference": {
+              "low": 388,
+              "high": 388
+            }
+          },
+          {
+            "code": "coupling-3/4",
+            "group": "Tubería",
+            "name": "Coupling PVC de 3/4\"",
+            "quantity": 3,
+            "unit": "unidad",
+            "low": 14,
+            "high": 14,
+            "own": null,
+            "reference": {
+              "low": 14,
+              "high": 14
+            }
+          },
+          {
+            "code": "elbow-3/4",
+            "group": "Tubería",
+            "name": "Curva PVC de 3/4\"",
+            "quantity": 3,
+            "unit": "unidad",
+            "low": 15,
+            "high": 15,
+            "own": null,
+            "reference": {
+              "low": 15,
+              "high": 15
+            }
+          },
+          {
+            "code": "conduit-1-1/4",
+            "group": "Tubería",
+            "name": "Tubo PVC SCH-40 de 1 1/4\" × 19 pies",
+            "quantity": 3,
+            "unit": "tubo",
+            "low": null,
+            "high": null,
+            "own": null,
+            "reference": null
+          },
+          {
+            "code": "coupling-1-1/4",
+            "group": "Tubería",
+            "name": "Coupling PVC de 1 1/4\"",
+            "quantity": 3,
+            "unit": "unidad",
+            "low": null,
+            "high": null,
+            "own": null,
+            "reference": null
+          },
+          {
+            "code": "elbow-1-1/4",
+            "group": "Tubería",
+            "name": "Curva PVC de 1 1/4\"",
+            "quantity": 3,
+            "unit": "unidad",
+            "low": null,
+            "high": null,
+            "own": null,
+            "reference": null
+          },
+          {
+            "code": "box-2x4",
+            "group": "Salidas",
+            "name": "Caja de 2 × 4",
+            "quantity": 49,
+            "unit": "unidad",
+            "low": 33,
+            "high": 59,
+            "own": null,
+            "reference": {
+              "low": 33,
+              "high": 59
+            }
+          },
+          {
+            "code": "box-octagonal",
+            "group": "Salidas",
+            "name": "Caja octagonal",
+            "quantity": 18,
+            "unit": "unidad",
+            "low": 40,
+            "high": 66,
+            "own": null,
+            "reference": {
+              "low": 40,
+              "high": 66
+            }
+          },
+          {
+            "code": "disconnect",
+            "group": "Salidas",
+            "name": "Desconectivo para aire acondicionado",
+            "quantity": 2,
+            "unit": "unidad",
+            "low": null,
+            "high": null,
+            "own": null,
+            "reference": null
+          },
+          {
+            "code": "switch",
+            "group": "Salidas",
+            "name": "Interruptor sencillo con tapa",
+            "quantity": 9,
+            "unit": "unidad",
+            "low": 121,
+            "high": 275,
+            "own": null,
+            "reference": {
+              "low": 121,
+              "high": 275
+            }
+          },
+          {
+            "code": "light",
+            "group": "Salidas",
+            "name": "Luminaria LED de 12 W",
+            "quantity": 18,
+            "unit": "unidad",
+            "low": 338,
+            "high": 567,
+            "own": null,
+            "reference": {
+              "low": 338,
+              "high": 567
+            }
+          },
+          {
+            "code": "plate",
+            "group": "Salidas",
+            "name": "Tapa para tomacorriente",
+            "quantity": 32,
+            "unit": "unidad",
+            "low": 10.07,
+            "high": 49.56,
+            "own": null,
+            "reference": {
+              "low": 10.07,
+              "high": 49.56
+            }
+          },
+          {
+            "code": "receptacle-240",
+            "group": "Salidas",
+            "name": "Tomacorriente de 240 V para estufa o secadora",
+            "quantity": 2,
+            "unit": "unidad",
+            "note": "Del amperaje de su circuito",
+            "low": null,
+            "high": null,
+            "own": null,
+            "reference": null
+          },
+          {
+            "code": "receptacle-15a",
+            "group": "Salidas",
+            "name": "Tomacorriente doble de 120 V",
+            "quantity": 32,
+            "unit": "unidad",
+            "low": 71,
+            "high": 213,
+            "own": null,
+            "reference": {
+              "low": 71,
+              "high": 213
+            }
+          },
+          {
+            "code": "rod-clamp",
+            "group": "Puesta a tierra",
+            "name": "Conector para varilla de 5/8\"",
+            "quantity": 2,
+            "unit": "unidad",
+            "low": 79.34,
+            "high": 171,
+            "own": null,
+            "reference": {
+              "low": 79.34,
+              "high": 171
+            }
+          },
+          {
+            "code": "ground-rod",
+            "group": "Puesta a tierra",
+            "name": "Varilla de tierra de 5/8\" × 8 pies",
+            "quantity": 2,
+            "unit": "unidad",
+            "note": "No sirve la de 5 o 6 pies: deben entrar 8 pies en la tierra (250.52(A)(5))",
+            "low": null,
+            "high": null,
+            "own": null,
+            "reference": null
+          }
+        ],
+        "low": 109027.84,
+        "high": 139156.92,
+        "missing": 14,
+        "assumptions": [
+          "Una luminaria por cada 12 m² y un interruptor por espacio.",
+          "Un tomacorriente por cada 3.6 m de pared, tomando cada espacio como cuadrado. En la cocina, 4 como mínimo.",
+          "Cada circuito va en su tubo: la distancia al panel, más 3 m entre salidas y 10 % de desperdicio.",
+          "El panel deja 20 % de espacios libres.",
+          "No incluye aparatos, medidor, acometida, consumibles menores ni mano de obra."
+        ],
+        "pricesReadOn": "2026-12-27",
+        "priceSources": [
+          "ferreteriacima.com.do",
+          "licoferreteria.com",
+          "altegris.com.do"
+        ]
+      }
     }
   }
 }

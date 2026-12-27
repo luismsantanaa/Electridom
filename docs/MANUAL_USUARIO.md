@@ -45,6 +45,7 @@ Con muchos equipos es más rápido Excel: descarga la plantilla con tus ambiente
 - **Circuitos**: equipos, breaker, cable, caída de tensión y fase de cada uno. El motor usa los menos posibles: las luces y las tomas generales se reparten la carga por área; cocina y baños pueden llegar a su breaker completo con todo encendido, y los demás hasta el 80 %. Un aparato fijo pequeño va con las luces de su piso; si se conecta con enchufe, como algunos extractores, necesita su propio circuito: elige el tipo **De cocina**, para que lleve GFCI, y ponle un nombre propio en **Circuito**.
 - **Protecciones**: GFCI, AFCI y puesta a tierra.
 - **Unifilar**: el diagrama del panel. Se descarga como imagen (SVG) o como datos (JSON) para otros programas; en PDF va dentro del reporte.
+- **Materiales**: qué comprar y cuánto puede costar en pesos. La referencia es el precio más bajo y el más alto publicados por ferreterías dominicanas; lo que ninguna publica aparece «Sin precio» y no entra en el total. Escribe tu precio y pulsa **Guardar**: queda en tu cuenta y se usa en todos tus proyectos. Las cantidades son una estimación: abajo de la lista está cómo se contaron. También sale en los reportes PDF y Excel.
 - **Avisos**: rojo es un incumplimiento; amarillo, algo para revisar.
 
 **Reporte PDF** y **Excel** contienen los mismos datos.
@@ -57,7 +58,7 @@ En **Proyectos**, abre uno para ver sus versiones, compararlas, descargar sus re
 
 Las versiones de antes de diciembre de 2026 aparecen como **motor anterior**: no guardaron circuitos ni protecciones. Con **Completar el cálculo** se abren en la Calculadora; revisa el servicio, los pisos y la conexión de cada equipo, pulsa **Calcular** y **Guardar**. Queda como una versión nueva del mismo proyecto.
 
-La Calculadora dice arriba a qué proyecto y versión pertenecen los datos, y si tienen cambios sin guardar. Desde ahí también puedes abrir otro proyecto.
+La Calculadora dice arriba a qué proyecto y versión pertenecen los datos, y si tienen cambios sin guardar. Desde ahí también puedes abrir otro proyecto. Al entrar empieza vacía. Si dejaste un cálculo sin guardar, pregunta si quieres continuarlo.
 
 ## 5. Ideas de la IA
 

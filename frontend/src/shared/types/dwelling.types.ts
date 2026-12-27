@@ -154,10 +154,32 @@ export interface DwellingResult {
   issues: Issue[];
 }
 
+export interface MaterialLine {
+  /** Same code, same product: prices are kept by it. */
+  code: string;
+  group: string;
+  name: string;
+  quantity: number;
+  unit: 'unidad' | 'pie' | 'tubo';
+  note?: string;
+  /** Price of the user, in Dominican pesos per unit. */
+  own: number | null;
+  /** Published by stores; null when none did. */
+  reference: { low: number; high: number } | null;
+}
+
+export interface Materials {
+  lines: MaterialLine[];
+  assumptions: string[];
+  pricesReadOn: string;
+  priceSources: string[];
+}
+
 export interface Calculation {
   result: DwellingResult;
   /** SVG of the one-line diagram. */
   diagram: string;
+  materials: Materials;
 }
 
 export interface CatalogItem {

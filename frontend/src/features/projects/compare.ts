@@ -10,10 +10,11 @@ export interface Difference {
 type Complete = VersionDetail & {
   input: NonNullable<VersionDetail['input']>;
   result: NonNullable<VersionDetail['result']>;
+  materials: NonNullable<VersionDetail['materials']>;
 };
 
 export const isComplete = (version: VersionDetail): version is Complete =>
-  !!version.input && !!version.result;
+  !!version.input && !!version.result && !!version.materials;
 
 /** What changed between two runs, in the terms the user knows. */
 export function compareVersions(before: Complete, after: Complete): Difference[] {
