@@ -14,7 +14,8 @@ Para un servidor real solo se llena `production.env`: ver [PRODUCCION.md](PRODUC
 | `PLAN_SERVICE_URL` | `http://localhost:8000` | Servicio de planos |
 | `PLAN_SERVICE_KEY` | clave de desarrollo | La misma en ambos servicios |
 | `CORS_ORIGIN` | `*` | Dirección de la aplicación |
-| `RATE_LIMIT_TTL`, `RATE_LIMIT_LIMIT` | `60`, `100` | Solicitudes por periodo |
+| `RATE_LIMIT_TTL`, `RATE_LIMIT_LIMIT` | `60`, `300` | Segundos y solicitudes permitidas por dirección. El inicio de sesión (5), el registro (3) y la renovación (10) tienen su propio límite cada 5 minutos |
+| `TRUST_PROXY` | vacío | Proxies delante del backend. Sin él, todos los usuarios detrás de un proxy comparten el límite. Producción ya lo define |
 | `METRICS_ENABLED`, `METRICS_TOKEN` | apagado | Métricas para Prometheus |
 | `LOG_LEVEL` | `info` | Detalle del registro |
 

@@ -73,6 +73,8 @@ services:
       PLAN_SERVICE_URL: http://plan-service:8000
       PLAN_SERVICE_KEY: ${PLAN_SERVICE_KEY:?missing in production.env}
       CORS_ORIGIN: ${APP_URL:?missing in production.env}
+      # nginx and the HTTPS proxy, which are in private networks
+      TRUST_PROXY: loopback, linklocal, uniquelocal
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
       AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-10}

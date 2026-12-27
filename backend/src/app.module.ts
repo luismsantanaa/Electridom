@@ -2,7 +2,7 @@ import './config/pg-types';
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { ThrottlerModule } from '@nestjs/throttler';
+import { seconds, ThrottlerModule } from '@nestjs/throttler';
 import {
   envConfig,
   jwtConfig,
@@ -69,10 +69,12 @@ import { AppLoggerService } from './common/services/logger.service';
       useFactory: (config: ConfigService) => ({
         throttlers: [
           {
-            ttl: config.get('THROTTLE_TTL', 60),
-            limit: config.get('THROTTLE_LIMIT', 100),
+            ttl: seconds(config.getOrThrow<number>('rateLimit.ttl')),
+            limit: config.getOrThrow<number>('rateLimit.limit'),
           },
         ],
+        errorMessage:
+          'Demasiados intentos. Espera unos minutos y vuelve a intentarlo.',
       }),
     }),
     TypeOrmModule.forRootAsync({

@@ -1,16 +1,31 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { ThrottlerStorage } from '@nestjs/throttler';
 import * as request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../../../src/app.module';
 import { configureApp } from '../../../src/config/app.setup';
 import { userFixtures } from '../fixtures/project-payloads';
 
-/** La aplicación completa, configurada igual que en main.ts. */
-export async function createTestApp(): Promise<INestApplication> {
-  const moduleFixture = await Test.createTestingModule({
-    imports: [AppModule],
-  }).compile();
+/**
+ * La aplicación completa, configurada igual que en main.ts. Los tests entran muchas
+ * veces desde la misma dirección, así que los límites solo cuentan si se piden.
+ */
+export async function createTestApp({
+  limits = false,
+} = {}): Promise<INestApplication> {
+  const builder = Test.createTestingModule({ imports: [AppModule] });
+  if (!limits) {
+    builder.overrideProvider(ThrottlerStorage).useValue({
+      increment: async () => ({
+        totalHits: 1,
+        timeToExpire: 0,
+        isBlocked: false,
+        timeToBlockExpire: 0,
+      }),
+    });
+  }
+  const moduleFixture = await builder.compile();
 
   const app = moduleFixture.createNestApplication();
   configureApp(app);

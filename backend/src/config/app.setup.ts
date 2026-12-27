@@ -1,5 +1,6 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { AppLoggerService } from '../common/services/logger.service';
@@ -9,9 +10,15 @@ import { AppLoggerService } from '../common/services/logger.service';
  * La comparten main.ts y los tests E2E, para que estos prueben la aplicación real.
  */
 export function configureApp(app: INestApplication): void {
-  const corsOrigin = app
-    .get(ConfigService)
-    .get<string>('security.corsOrigin', '*');
+  const config = app.get(ConfigService);
+  const corsOrigin = config.get<string>('security.corsOrigin', '*');
+
+  // Behind a proxy every request comes from it: without this, the attempts of one
+  // person would block everybody
+  const trustProxy = config.get<string>('security.trustProxy');
+  if (trustProxy) {
+    (app as NestExpressApplication).set('trust proxy', trustProxy);
+  }
 
   // Configurar Helmet para seguridad
   app.use(

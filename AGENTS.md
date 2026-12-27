@@ -133,7 +133,6 @@ El detalle, las cifras y los pendientes están en `ESTADO_PROYECTO.md`. Lo que h
 **Pendiente:**
 - Validación de un ingeniero electricista
 - Pruebas de usabilidad con usuarios reales (no-code)
-- El límite de intentos de inicio de sesión no actúa (`@Throttle` usa segundos y la librería espera milisegundos)
 - [OPCIONAL/FUTURO] Entrenar modelo YOLOv8 con dataset etiquetado (solo si se procesan muchas imágenes escaneadas de baja calidad)
 
 ### Formatos de plano

@@ -70,6 +70,10 @@ export class EnvironmentVariables {
   @IsOptional()
   SSL_CERT_PATH?: string;
 
+  @IsString()
+  @IsOptional()
+  TRUST_PROXY?: string;
+
   @IsNumber()
   @IsOptional()
   RATE_LIMIT_TTL?: number;
