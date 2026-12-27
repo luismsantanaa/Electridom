@@ -146,15 +146,41 @@ function Comparison({
 }
 
 /** Versions of the previous engine: only what they saved. */
-function PreviousVersion({ version }: { version: VersionDetail }) {
+function PreviousVersion({
+  version,
+  complete,
+}: {
+  version: VersionDetail;
+  /** The newest one with every result. */
+  complete?: VersionSummary;
+}) {
   const { previous } = version;
   if (!previous) return null;
   return (
     <div className="space-y-4">
       <Alert>
-        <AlertDescription>
-          Esta versión se calculó con el motor anterior. Se conserva como se guardó, pero no tiene
-          circuitos ni se puede reabrir en la Calculadora.
+        <AlertDescription className="space-y-3">
+          <p>
+            Esta versión se calculó con el motor anterior, que no guardó circuitos ni protecciones:
+            solo los espacios, los consumos y la demanda.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {complete && (
+              <Button asChild size="sm">
+                <Link to={`/projects/${version.projectId}?version=${complete.versionNumber}`}>
+                  Ver la versión {complete.versionNumber}, completa
+                </Link>
+              </Button>
+            )}
+            <Button asChild size="sm" variant={complete ? 'outline' : 'default'}>
+              <Link
+                to={`/calculator?projectId=${version.projectId}&versionId=${version.versionId}`}
+              >
+                <Calculator className="size-4" />
+                Completar el cálculo
+              </Link>
+            </Button>
+          </div>
         </AlertDescription>
       </Alert>
       <DataTable
@@ -324,7 +350,10 @@ export default function ProjectDetailPage() {
                     />
                   </>
                 ) : (
-                  <PreviousVersion version={version.data} />
+                  <PreviousVersion
+                    version={version.data}
+                    complete={versions.find((v) => !v.legacy)}
+                  />
                 ))}
             </>
           ) : (

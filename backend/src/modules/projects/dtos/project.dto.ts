@@ -166,7 +166,12 @@ export interface VersionDetail extends VersionSummary {
   /** What the previous engine saved. */
   previous: {
     surfaces: { environment: string; areaM2: number }[];
-    consumptions: { name: string; environment: string; watts: number }[];
+    consumptions: {
+      name: string;
+      environment: string;
+      watts: number;
+      type?: string;
+    }[];
     connectedVA: number;
     demandVA: number;
   } | null;

@@ -1,12 +1,14 @@
 import type { CellValue, Row, Workbook, Worksheet } from 'exceljs';
-import type { Connection, Equipment, EquipmentKind, Room, RoomKind } from '@shared/types/dwelling.types';
+import type { Connection, Equipment, Room } from '@shared/types/dwelling.types';
 import {
   CONNECTION_LABELS,
   EQUIPMENT_LABELS,
   inferRoomKind,
   options,
+  plain,
   ROOM_LABELS,
 } from './dwelling-labels';
+import { oldKind } from './previous-run';
 
 export interface RoomsData {
   rooms: Room[];
@@ -41,15 +43,6 @@ const MIN_AREA_M2 = 0.1;
 const MIN_POWER_W = 1;
 const LISTS_SHEET = 'Listas';
 const HEADER_COLOR = 'FFEA580C';
-
-/** Text without accents, case or extra spaces, to compare what people write. */
-const plain = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase();
 
 /** First word of a header, so that "Área", "area m2" and "Área (m²)" are the same. */
 const headerKey = (text: string) => plain(text).split(/[^a-z]/)[0];
@@ -224,19 +217,6 @@ function filledRows(
     }
   });
   return rows;
-}
-
-/** Types of the first templates, for the files people already filled in. */
-function oldKind(label: string, name: string, room: RoomKind): EquipmentKind | undefined {
-  const inKitchen = room === 'cocina' || room === 'comedor';
-  if (label === 'electrodomestico') {
-    if (/lavadora|secadora/.test(plain(name))) return 'laundry';
-    return inKitchen ? 'kitchen' : 'receptacle';
-  }
-  if (label === 'tomacorriente') return inKitchen ? 'kitchen' : 'receptacle';
-  if (label === 'climatizacion') return 'cooling';
-  if (label === 'especial') return /bomba|motor/.test(plain(name)) ? 'motor' : 'fixed';
-  return undefined;
 }
 
 const find = <T extends string>(list: { value: T; label: string }[], text: string) =>

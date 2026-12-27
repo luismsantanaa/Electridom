@@ -55,7 +55,9 @@ Con muchos equipos es más rápido Excel: descarga la plantilla con tus ambiente
 
 En **Proyectos**, abre uno para ver sus versiones, compararlas, descargar sus reportes o abrir una en la Calculadora y seguir desde ahí.
 
-Las versiones de antes de diciembre de 2026 aparecen como **motor anterior**: solo se consultan. Para tenerlas al día, haz el cálculo de nuevo en la Calculadora y guárdalo en el mismo proyecto.
+Las versiones de antes de diciembre de 2026 aparecen como **motor anterior**: no guardaron circuitos ni protecciones. Con **Completar el cálculo** se abren en la Calculadora; revisa el servicio, los pisos y la conexión de cada equipo, pulsa **Calcular** y **Guardar**. Queda como una versión nueva del mismo proyecto.
+
+La Calculadora dice arriba a qué proyecto y versión pertenecen los datos, y si tienen cambios sin guardar. Desde ahí también puedes abrir otro proyecto.
 
 ## 5. Ideas de la IA
 

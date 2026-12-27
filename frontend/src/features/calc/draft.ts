@@ -11,6 +11,10 @@ export interface Draft {
   planId?: string;
   /** Project it was opened from, to offer saving another version there. */
   project?: { id: string; name: string; version: number };
+  /** Nothing changed since it was opened or saved. */
+  saved?: boolean;
+  /** It comes from the previous engine, which did not ask for everything. */
+  completing?: boolean;
 }
 
 export const DRAFT_KEY = 'dwelling-draft';
@@ -30,6 +34,9 @@ export const emptyDraft = (): Draft => ({
 
 export const hasWork = (draft: Draft | null): draft is Draft =>
   !!draft && (draft.input.rooms.length > 0 || draft.input.equipment.length > 0);
+
+/** Work that would be lost if something else were opened. */
+export const hasUnsavedWork = (draft: Draft) => hasWork(draft) && !draft.saved;
 
 export function readDraft(): Draft | null {
   try {

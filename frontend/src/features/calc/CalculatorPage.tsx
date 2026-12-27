@@ -1,17 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Eraser, Loader2, Save } from 'lucide-react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { dwellingApi } from '@shared/api/dwelling.api';
 import { plansApi } from '@shared/api/plans.api';
 import { projectsApi } from '@shared/api/projects.api';
 import type { Calculation, DwellingInput } from '@shared/types/dwelling.types';
 import { serverMessage } from '@shared/utils/download';
 import { planRooms } from '@shared/utils/plan-rooms';
+import { fromPrevious } from '@shared/utils/previous-run';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { type Draft, emptyDraft, hasWork, readDraft, storeDraft } from './draft';
+import {
+  type Draft,
+  emptyDraft,
+  hasUnsavedWork,
+  hasWork,
+  readDraft,
+  storeDraft,
+} from './draft';
+import DraftSource from './DraftSource';
 import DwellingForm from './DwellingForm';
 import ReportButtons from './ReportButtons';
 import RunResults from './RunResults';
@@ -24,7 +33,8 @@ async function openSource(params: URLSearchParams): Promise<Draft | null> {
   const versionId = params.get('versionId');
   if (projectId && versionId) {
     const version = await projectsApi.getVersion(projectId, versionId);
-    if (!version.input) throw new Error('legacy');
+    const input = version.input ?? (version.previous && fromPrevious(version.previous));
+    if (!input) throw new Error('Nothing saved');
     // The plan still knows where the rooms are
     const places = version.planId
       ? await plansApi
@@ -34,10 +44,12 @@ async function openSource(params: URLSearchParams): Promise<Draft | null> {
       : {};
     return {
       ...emptyDraft(),
-      input: version.input,
+      input,
       places,
       planId: version.planId ?? undefined,
       project: { id: projectId, name: version.projectName, version: version.versionNumber },
+      saved: !!version.input,
+      completing: !version.input,
     };
   }
   if (planId) {
@@ -90,11 +102,21 @@ export default function CalculatorPage() {
     [setParams],
   );
 
+  const change = useCallback(
+    (update: (current: Draft) => Draft) => setDraft((d) => ({ ...update(d), saved: false })),
+    [],
+  );
+
+  const openProject = (projectId: string, versionId: string) => {
+    setResolved(false);
+    setParams({ projectId, versionId }, { replace: true });
+  };
+
   // Nothing to lose: open it without asking
   const opened = source.data;
-  const conflict = !resolved && !!opened && hasWork(draft);
+  const conflict = !resolved && !!opened && hasUnsavedWork(draft);
   useEffect(() => {
-    if (!resolved && opened && !hasWork(draft)) start(opened);
+    if (!resolved && opened && !hasUnsavedWork(draft)) start(opened);
   }, [resolved, opened, draft, start]);
 
   const calculate = useMutation({
@@ -123,19 +145,7 @@ export default function CalculatorPage() {
             Calculadora Eléctrica
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {draft.project ? (
-              <>
-                A partir de{' '}
-                <Link
-                  to={`/projects/${draft.project.id}?version=${draft.project.version}`}
-                  className="text-primary underline-offset-4 hover:underline"
-                >
-                  {draft.project.name}, versión {draft.project.version}
-                </Link>
-              </>
-            ) : (
-              'Instalación completa de una vivienda según el NEC 2023'
-            )}
+            Instalación completa de una vivienda según el NEC 2023
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -170,6 +180,8 @@ export default function CalculatorPage() {
           )}
         </div>
       </div>
+
+      {resolved && <DraftSource draft={draft} onOpen={run ? undefined : openProject} />}
 
       {source.isError && !resolved && (
         <Alert variant="destructive">
@@ -221,14 +233,14 @@ export default function CalculatorPage() {
           )}
           <DwellingForm
             draft={draft}
-            onChange={setDraft}
+            onChange={change}
             onSubmit={() => calculate.mutate(clean(draft.input))}
             calculating={calculate.isPending}
           />
         </>
       )}
 
-      {run && (
+      {resolved && run && (
         <RunResults
           title={title}
           input={run.input}
@@ -245,7 +257,7 @@ export default function CalculatorPage() {
           project={draft.project}
           onSaved={(project) => {
             setSaving(false);
-            setDraft((d) => ({ ...d, project }));
+            setDraft((d) => ({ ...d, project, saved: true, completing: false }));
           }}
         />
       )}

@@ -124,11 +124,19 @@ describe('ProjectDetailPage', () => {
     expect(screen.getByRole('row', { name: /^Estufa, Cocina/ })).toHaveTextContent('1 × 12,000 W');
   });
 
-  it('shows what the previous engine saved, without offering to reopen it', async () => {
+  it('says that a version of the previous engine is incomplete, and how to complete it', async () => {
     open('/projects/p1?version=1');
     expect(await screen.findByText('2,120 VA')).toBeInTheDocument();
-    expect(screen.getByText(/motor anterior/)).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Abrir en la Calculadora' })).not.toBeInTheDocument();
+    expect(screen.getByText(/no guardó circuitos ni protecciones/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Completar el cálculo' })).toHaveAttribute(
+      'href',
+      '/calculator?projectId=p1&versionId=id-1',
+    );
+    // There is a complete one: the page points to it
+    expect(screen.getByRole('link', { name: 'Ver la versión 3, completa' })).toHaveAttribute(
+      'href',
+      '/projects/p1?version=3',
+    );
     expect(screen.queryByRole('button', { name: 'Reporte PDF' })).not.toBeInTheDocument();
   });
 

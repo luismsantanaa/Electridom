@@ -223,6 +223,67 @@ describe('CalculatorPage', () => {
     expect(await screen.findByRole('link', { name: 'Casa azul, versión 4' })).toBeInTheDocument();
   });
 
+  it('says when the data belongs to no project, and lets the user open one', async () => {
+    keep(gasHouse.input);
+    vi.mocked(projectsApi.list).mockResolvedValue({
+      data: [{
+        projectId: 'p1', projectName: 'Casa azul', description: null, status: 'ACTIVE',
+        createdAt: '', updatedAt: '',
+        latestVersion: { versionId: 'v1', versionNumber: 3, createdAt: '', note: null, demandVA: 1, legacy: false },
+      }],
+      total: 1, page: 1, pageSize: 100, totalPages: 1,
+    });
+    vi.mocked(projectsApi.getVersion).mockResolvedValue({
+      versionId: 'v1', versionNumber: 3, createdAt: '', note: null, demandVA: 1, legacy: false,
+      projectId: 'p1', projectName: 'Casa azul', planId: null, input: electricHouse.input,
+      result: electricHouse.calculation.result, diagram: '', aiProposal: null, previous: null,
+    });
+    const user = open();
+    expect(screen.getByText('Sin proyecto')).toBeInTheDocument();
+
+    await user.click(await screen.findByLabelText('Abrir un proyecto'));
+    await user.click(await screen.findByRole('option', { name: 'Casa azul (v3)' }));
+    await user.click(await screen.findByRole('button', { name: 'Abrir el proyecto guardado' }));
+
+    expect(await screen.findByRole('link', { name: 'Casa azul, versión 3' })).toBeInTheDocument();
+    expect(screen.queryByText('Sin proyecto')).not.toBeInTheDocument();
+    expect(screen.getByText('Sin cambios')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver sus cálculos' })).toHaveAttribute(
+      'href',
+      '/projects/p1?version=3',
+    );
+    await user.type(screen.getByLabelText('Área ambiente 1'), '1');
+    expect(screen.getByText('Con cambios sin guardar')).toBeInTheDocument();
+  });
+
+  it('completes a version of the previous engine with the current one', async () => {
+    vi.mocked(projectsApi.getVersion).mockResolvedValue({
+      versionId: 'v1', versionNumber: 1, createdAt: '', note: null, demandVA: 1, legacy: true,
+      projectId: 'p1', projectName: 'Casa azul', planId: null, input: null,
+      result: null, diagram: null, aiProposal: null,
+      previous: {
+        surfaces: [{ environment: 'Sala', areaM2: 20 }],
+        consumptions: [
+          { name: 'Aire 12,000 Btu', environment: 'Sala', watts: 1450, type: 'climatizacion' },
+          { name: 'Luces', environment: 'Sala', watts: 50, type: 'iluminacion' },
+        ],
+        connectedVA: 1, demandVA: 1,
+      },
+    });
+    const user = open('/calculator?projectId=p1&versionId=v1');
+    expect(await screen.findByText(/versión anterior no guardaba/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Calcular' }));
+    await waitFor(() => expect(dwellingApi.calculate).toHaveBeenCalled());
+    expect(vi.mocked(dwellingApi.calculate).mock.calls[0][0]).toMatchObject({
+      service: '120/240',
+      rooms: [{ name: 'Sala', areaM2: 20 }],
+      equipment: [
+        { name: 'Aire 12,000 Btu', room: 'Sala', kind: 'cooling', watts: 1450, connection: '240' },
+        { name: 'Luces', room: 'Sala', kind: 'lighting', watts: 50 },
+      ],
+    });
+  });
+
   it('moves the equipment with its room when it is renamed', async () => {
     keep(gasHouse.input);
     const user = open();

@@ -72,10 +72,13 @@ export const SEVERITY_LABELS: Record<Issue['severity'], string> = {
 export const options = <K extends string>(labels: Record<K, string>) =>
   (Object.entries(labels) as [K, string][]).map(([value, label]) => ({ value, label }));
 
-const plain = (text: string) =>
+/** Text without accents, case or extra spaces, to compare what people write. */
+export const plain = (text: string) =>
   text
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
     .toLowerCase();
 
 /** First match wins. The backend applies the same list when the kind is missing. */
