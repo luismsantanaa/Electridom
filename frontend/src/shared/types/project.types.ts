@@ -41,6 +41,37 @@ export interface ProjectSummary {
   description?: string;
 }
 
+export interface ProjectEnvironmentLoad {
+  environment: string;
+  iluminacionVA: number;
+  tomasVA: number;
+  cargasFijasVA: number;
+  totalVA: number;
+}
+
+export interface ProjectVersionDetail {
+  versionId: string;
+  versionNumber: number;
+  createdAt: string;
+  note?: string | null;
+  input: {
+    surfaces: ProjectSurface[];
+    consumptions: ProjectConsumption[];
+    opciones?: ProjectOptions | null;
+  };
+  output: {
+    cargasPorAmbiente: ProjectEnvironmentLoad[];
+    totales: { totalConectadaVA: number; demandaEstimadaVA: number };
+    warnings: string[];
+  };
+}
+
+/** A project with every saved calculation, oldest version first. */
+export interface ProjectExport {
+  project: ProjectSummary;
+  versions: ProjectVersionDetail[];
+}
+
 export interface ProjectListResponse {
   data: ProjectSummary[];
   total: number;
