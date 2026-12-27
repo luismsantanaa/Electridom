@@ -14,7 +14,7 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
+import { minutes, Throttle } from '@nestjs/throttler';
 import { Response } from 'express';
 import { AuthService } from '../services/auth.service';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
@@ -53,7 +53,7 @@ export class AuthController {
 
   @Public()
   @Post('register')
-  @Throttle({ default: { ttl: 300, limit: 3 } }) // 3 intentos por 5 minutos
+  @Throttle({ default: { ttl: minutes(5), limit: 3 } })
   @ApiOperation({ summary: 'Registrar un nuevo user' })
   @ApiResponse({
     status: 201,
@@ -81,7 +81,7 @@ export class AuthController {
   @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  @Throttle({ default: { ttl: 300, limit: 5 } }) // 5 intentos por 5 minutos
+  @Throttle({ default: { ttl: minutes(5), limit: 5 } })
   @ApiOperation({ summary: 'Iniciar sesión' })
   @ApiResponse({
     status: 200,
@@ -135,7 +135,7 @@ export class AuthController {
   @Public()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
-  @Throttle({ default: { ttl: 300, limit: 10 } }) // 10 intentos por 5 minutos
+  @Throttle({ default: { ttl: minutes(5), limit: 10 } })
   @ApiOperation({ summary: 'Renovar tokens de acceso' })
   @ApiResponse({
     status: 200,

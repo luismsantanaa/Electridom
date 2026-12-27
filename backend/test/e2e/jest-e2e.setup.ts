@@ -27,10 +27,6 @@ process.env.SWAGGER_TITLE = 'Test API';
 process.env.SWAGGER_DESCRIPTION = 'Test API Description';
 process.env.SWAGGER_VERSION = '1.0.0';
 
-// Configuración específica para tests
-process.env.THROTTLE_TTL = '60';
-process.env.THROTTLE_LIMIT = '1000';
-
 // Cargar variables de entorno de test si existe (sobrescribir las anteriores)
 try {
   config({ path: join(__dirname, '.env.test') });

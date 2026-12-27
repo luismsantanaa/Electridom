@@ -24,13 +24,15 @@ export const databaseConfig = registerAs('database', () => ({
 export const securityConfig = registerAs('security', () => ({
   apiKey: process.env.API_KEY,
   corsOrigin: process.env.CORS_ORIGIN || '*',
+  /** Proxies whose word about the address of the client is taken. */
+  trustProxy: process.env.TRUST_PROXY || '',
   sslKeyPath: process.env.SSL_KEY_PATH,
   sslCertPath: process.env.SSL_CERT_PATH,
 }));
 
 export const rateLimitConfig = registerAs('rateLimit', () => ({
   ttl: parseInt(process.env.RATE_LIMIT_TTL || '60', 10),
-  limit: parseInt(process.env.RATE_LIMIT_LIMIT || '100', 10),
+  limit: parseInt(process.env.RATE_LIMIT_LIMIT || '300', 10),
 }));
 
 export const swaggerConfig = registerAs('swagger', () => ({

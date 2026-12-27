@@ -41,7 +41,7 @@ Los datos están en PostgreSQL 16 con PostGIS, Redis y MinIO. El plan-service so
 | Conjunto | Resultado |
 |---|---|
 | Backend, unitarias | 546, con 67 % de las instrucciones cubiertas |
-| Backend, E2E | 65 |
+| Backend, E2E | 69 |
 | Frontend | 104 |
 | Plan-service | 356 |
 | Navegador | Un recorrido completo: cuenta, plano, cálculo, guardado, reapertura y comparación |
@@ -52,7 +52,6 @@ El [CI](docs/CI_CD_PIPELINE.md) corre todo en cada envío a `main`. También lev
 
 ### De código
 
-- **Límite de intentos de inicio de sesión y registro.** No actúa: la librería espera los tiempos en milisegundos y están escritos en segundos. Debe corregirse antes de publicar la aplicación.
 - **Avisos del monitoreo.** Las alertas existen, pero no se envían a ningún correo ni chat.
 
 ### Necesita personas, datos o un servidor

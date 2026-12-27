@@ -70,7 +70,7 @@ services:
       METRICS_ENABLED: 'true'
       CORS_ORIGIN: '*'
       RATE_LIMIT_TTL: 60
-      RATE_LIMIT_LIMIT: 100
+      RATE_LIMIT_LIMIT: 300
       REFRESH_TTL: 30d
       REFRESH_ROTATE: 'true'
       REFRESH_SALT: your-refresh-salt-here-make-it-long-and-random
