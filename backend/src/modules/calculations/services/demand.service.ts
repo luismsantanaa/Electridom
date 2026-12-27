@@ -2,6 +2,7 @@
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { DemandFactor } from '../entities/demand-factor.entity';
+import { CATEGORIA_ILUMINACION } from './calc-engine.service';
 import { MetricsService } from '../../metrics/metrics.service';
 import {
   CalcDemandRequestDto,
@@ -12,6 +13,8 @@ import {
   CargaDiversificadaDto,
   TotalesDiversificadosDto,
 } from '../dtos/calc-demand-response.dto';
+
+const CATEGORIA_TOMAS = 'tomas_generales';
 
 interface FactorAplicado {
   category: string;
@@ -106,33 +109,27 @@ export class DemandService {
     loads: CargaPorCategoriaDto[],
     factores: DemandFactor[],
   ): Promise<FactorAplicado[]> {
-    const factoresAplicados: FactorAplicado[] = [];
+    const tramosDe = (category: string) =>
+      factores
+        .filter((factor) => factor.category === category)
+        .sort((a, b) => a.rangeMin - b.rangeMin);
+    // Las tomas sin tabla propia se suman a la iluminación (NEC 220.52)
+    const tablaDe = (category: string) =>
+      category === CATEGORIA_TOMAS && tramosDe(category).length === 0
+        ? CATEGORIA_ILUMINACION
+        : category;
 
-    for (const load of loads) {
-      const factor = this.findApplicableFactor(
-        load.category,
-        load.carga_va,
-        factores,
-      );
+    return loads.map((load) => {
+      const tabla = tablaDe(load.category);
+      const tramos = tramosDe(tabla);
 
-      if (factor) {
-        const cargaDiversificada = load.carga_va * factor.factor;
-
-        factoresAplicados.push({
-          category: load.category,
-          carga_original: load.carga_va,
-          factor: factor.factor,
-          carga_diversificada: Math.round(cargaDiversificada * 100) / 100,
-          rango: `${factor.rangeMin}-${factor.rangeMax} VA`,
-          observaciones: factor.notes || `Factor ${factor.factor} aplicado`,
-        });
-      } else {
+      if (tramos.length === 0) {
         // Si no se encuentra factor, aplicar factor 1.0 (sin diversificación)
         this.logger.warn(
           `No se encontró factor de demanda para categoría '${load.category}'`,
         );
 
-        factoresAplicados.push({
+        return {
           category: load.category,
           carga_original: load.carga_va,
           factor: 1.0,
@@ -140,40 +137,53 @@ export class DemandService {
           rango: 'Sin factor definido',
           observaciones:
             'Factor por defecto 1.0 aplicado - sin diversificación',
-        });
+        };
       }
-    }
 
-    return factoresAplicados;
+      const cargaDeLaTabla = loads
+        .filter((other) => tablaDe(other.category) === tabla)
+        .reduce((total, other) => total + other.carga_va, 0);
+      const factor = this.factorEfectivo(cargaDeLaTabla, tramos);
+
+      return {
+        category: load.category,
+        carga_original: load.carga_va,
+        factor: Math.round(factor * 10000) / 10000,
+        carga_diversificada: Math.round(load.carga_va * factor * 100) / 100,
+        rango: this.describirTramos(tramos),
+        observaciones: tramos[0].notes || `Factor ${factor} aplicado`,
+      };
+    });
   }
 
   /**
-   * Encontrar factor de demanda aplicable para una categoría y load específica
+   * Factor promedio al cobrar cada parte de la load con el factor de su tramo,
+   * como la tabla 220.45 del NEC. El último tramo cubre todo lo que sobre.
    */
-  private findApplicableFactor(
-    category: string,
-    load: number,
-    factores: DemandFactor[],
-  ): DemandFactor | null {
-    // Buscar factores que coincidan con la categoría y rango
-    const factoresCategoria = factores.filter(
-      (factor) =>
-        factor.category === category &&
-        load >= factor.rangeMin &&
-        load <= factor.rangeMax,
-    );
+  private factorEfectivo(load: number, tramos: DemandFactor[]): number {
+    let desde = 0;
+    let demanda = 0;
 
-    if (factoresCategoria.length === 0) {
-      // Si no hay coincidencia exacta, buscar factores genéricos para la categoría
-      const factoresGenericos = factores.filter(
-        (factor) => factor.category === category,
-      );
+    tramos.forEach((tramo, index) => {
+      const hasta =
+        index === tramos.length - 1 ? load : Math.min(load, tramo.rangeMax);
+      demanda += Math.max(0, hasta - desde) * tramo.factor;
+      desde = Math.max(desde, hasta);
+    });
 
-      return factoresGenericos.length > 0 ? factoresGenericos[0] : null;
+    return load > 0 ? demanda / load : tramos[0].factor;
+  }
+
+  private describirTramos(tramos: DemandFactor[]): string {
+    if (tramos.length === 1) {
+      return `${tramos[0].rangeMin}-${tramos[0].rangeMax} VA`;
     }
-
-    // Retornar el primer factor que coincida (el de menor rango por el ORDER BY)
-    return factoresCategoria[0];
+    return tramos
+      .map(
+        ({ rangeMin, rangeMax, factor }) =>
+          `${rangeMin}-${rangeMax} VA: ${Math.round(factor * 100)}%`,
+      )
+      .join('; ');
   }
 
   /**

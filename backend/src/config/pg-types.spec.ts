@@ -9,23 +9,12 @@ const parse = types.getTypeParser(types.builtins.TIMESTAMP) as (
 ) => Date;
 
 describe('pg-types', () => {
-  const originalTz = process.env.TZ;
-
-  // Un servidor en República Dominicana (UTC-4)
-  beforeAll(() => {
-    process.env.TZ = 'America/Santo_Domingo';
-  });
-
-  afterAll(() => {
-    if (originalTz === undefined) delete process.env.TZ;
-    else process.env.TZ = originalTz;
-  });
-
   it('lee las columnas NUMERIC como número', () => {
     expect(types.getTypeParser(types.builtins.NUMERIC)('10.00')).toBe(10);
   });
 
   it('lee las columnas TIMESTAMP como UTC, igual que las guarda la base de datos', () => {
+    // jest.config.js fija la zona horaria: en UTC esta prueba no probaría nada
     expect(new Date().getTimezoneOffset()).toBe(240);
     expect(parse('2026-12-27 01:00:54.35922').toISOString()).toBe(
       '2026-12-27T01:00:54.359Z',

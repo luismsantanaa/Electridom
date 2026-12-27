@@ -65,7 +65,8 @@ export class SistemaElectricoDto {
 export class CalcCircuitsRequestDto {
   @ApiProperty({
     type: [CargaDiversificadaInputDto],
-    description: 'loads diversificadas desde CE-02',
+    description:
+      'loads de cada circuit. Sin factor de demanda: ese solo aplica al feeder',
   })
   @IsArray()
   @ValidateNested({ each: true })

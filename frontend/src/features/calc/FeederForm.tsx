@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useFeederCalc } from './useCalculations';
 import type { RoomPlaces } from './RoomsForm';
-import type { CircuitResult, CircuitsResponse, FeederResponse, FeederRequest } from '@shared/types/calc.types';
+import type { CircuitResult, CircuitsResponse, DemandResponse, FeederResponse, FeederRequest } from '@shared/types/calc.types';
 import { estimateLength } from '@shared/utils/circuit-length';
 import { categoryLabel } from '@shared/utils/demand-categories';
 import { Button } from '@/components/ui/button';
@@ -23,6 +23,8 @@ import { useClientPagination } from '@/shared/hooks/useClientPagination';
 const DEFAULT_LENGTH_M = 20;
 
 interface FeederFormProps {
+  /** The feeder carries the demand, not the sum of the branch circuits. */
+  demandResult: DemandResponse | null;
   /** Where the rooms are, when they come from a plan. */
   places?: RoomPlaces;
   circuitsResult: CircuitsResponse | null;
@@ -32,6 +34,7 @@ interface FeederFormProps {
 }
 
 export default function FeederForm({
+  demandResult,
   places = {},
   circuitsResult,
   voltage,
@@ -73,8 +76,8 @@ export default function FeederForm({
     pageItems,
   } = useClientPagination(circuitos, 10);
 
-  const totalVA = circuitsResult?.resumen.carga_total_va || 0;
-  const totalA = circuitsResult?.resumen.corriente_total_a || 0;
+  const totalVA = demandResult?.totales_diversificados.carga_total_diversificada_va || 0;
+  const totalA = Math.round((totalVA / (voltage * (phases === 3 ? Math.sqrt(3) : 1))) * 100) / 100;
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();

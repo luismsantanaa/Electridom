@@ -277,22 +277,33 @@ export class SeedsService {
 
   private async seedDemandFactor(): Promise<void> {
     const demandFactors = [
+      // Las tomas no tienen fila propia: se suman a la iluminación (NEC 220.52)
       {
         category: 'lighting_general',
         rangeMin: 0,
-        rangeMax: 999999,
+        rangeMax: 3000,
         factor: 1.0,
-        notes: 'TODO_RIE: Factor base para iluminación general',
+        notes: 'NEC 220.45: viviendas, iluminación más tomas',
         usrCreate: 'SEED',
         usrUpdate: 'SEED',
         active: true,
       },
       {
-        category: 'tomas_generales',
-        rangeMin: 0,
-        rangeMax: 999999,
-        factor: 1.0,
-        notes: 'TODO_RIE: Factor base para tomacorrientes generales',
+        category: 'lighting_general',
+        rangeMin: 3000,
+        rangeMax: 120000,
+        factor: 0.35,
+        notes: 'NEC 220.45: viviendas, iluminación más tomas',
+        usrCreate: 'SEED',
+        usrUpdate: 'SEED',
+        active: true,
+      },
+      {
+        category: 'lighting_general',
+        rangeMin: 120000,
+        rangeMax: 99999999,
+        factor: 0.25,
+        notes: 'NEC 220.45: viviendas, iluminación más tomas',
         usrCreate: 'SEED',
         usrUpdate: 'SEED',
         active: true,

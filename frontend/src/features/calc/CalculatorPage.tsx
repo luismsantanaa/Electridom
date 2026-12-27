@@ -213,6 +213,7 @@ export default function CalculatorPage() {
         )}
         {step === 3 && (
           <FeederForm
+            demandResult={demandResult}
             circuitsResult={circuitsResult}
             places={places}
             voltage={voltage}
