@@ -32,6 +32,11 @@ export const dwellingApi = {
     (await apiClient.put<{ edition: string; rules: NormRule[] }>('/v1/dwelling/rules', change))
       .data,
 
+  /** Without a price, the reference one is used again. */
+  setMaterialPrice: async (code: string, price: number | null): Promise<void> => {
+    await apiClient.put('/v1/dwelling/material-price', { code, price });
+  },
+
   catalog: async (): Promise<CatalogItem[]> =>
     (await apiClient.get<CatalogItem[]>('/v1/dwelling/equipment')).data,
 

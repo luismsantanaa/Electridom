@@ -11,9 +11,11 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  Matches,
   Max,
   MaxLength,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { Material, RuleCode, RULES } from '../engine/nec-2023';
@@ -223,6 +225,23 @@ export class ReportRequestDto {
   @ValidateNested()
   @Type(() => DwellingInputDto)
   input: DwellingInputDto;
+}
+
+export class MaterialPriceDto {
+  @ApiProperty({ example: 'cable-12' })
+  @Matches(/^[a-z0-9/-]{1,60}$/)
+  code: string;
+
+  @ApiProperty({
+    example: 18.5,
+    nullable: true,
+    description: 'En pesos por unidad. Sin precio vuelve al de referencia',
+  })
+  @ValidateIf((dto: MaterialPriceDto) => dto.price !== null)
+  @IsNumber()
+  @Min(0)
+  @Max(100_000_000)
+  price: number | null;
 }
 
 export class RuleValueDto {

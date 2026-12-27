@@ -7,6 +7,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, DataSource, IsNull, Repository } from 'typeorm';
 import { DwellingService } from '../../dwelling/dwelling.service';
+import { MaterialsService } from '../../dwelling/materials/materials.service';
 import { oneLineDiagram } from '../../dwelling/report/one-line-diagram';
 import { ReportService } from '../../dwelling/report/report.service';
 import type { ReportFormat } from '../../dwelling/dtos/dwelling-input.dto';
@@ -49,6 +50,7 @@ export class ProjectsAppService {
     private readonly versions: Repository<ProjectVersion>,
     private readonly dwellingService: DwellingService,
     private readonly reportService: ReportService,
+    private readonly materialsService: MaterialsService,
     private readonly dataSource: DataSource,
   ) {}
 
@@ -222,6 +224,10 @@ export class ProjectsAppService {
         input && result
           ? oneLineDiagram(project.name, input.service, result)
           : null,
+      materials:
+        input && result
+          ? await this.materialsService.of(ownerId, input, result)
+          : null,
       aiProposal: version.aiProposal,
       previous: version.outputTotales
         ? {
@@ -256,6 +262,11 @@ export class ProjectsAppService {
         subtitle: `Versión ${version.versionNumber}${version.note ? `: ${version.note}` : ''}`,
         input: version.input,
         result: version.result,
+        materials: await this.materialsService.of(
+          ownerId,
+          version.input,
+          version.result,
+        ),
       },
       format,
     );

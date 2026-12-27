@@ -38,6 +38,7 @@ const detail = (number: number, run: typeof gasHouse): VersionDetail => ({
   input: run.input,
   result: run.calculation.result,
   diagram: run.calculation.diagram,
+  materials: run.calculation.materials,
   aiProposal: null,
   previous: null,
 });
@@ -50,6 +51,7 @@ const old: VersionDetail = {
   input: null,
   result: null,
   diagram: null,
+  materials: null,
   aiProposal: null,
   previous: {
     surfaces: [{ environment: 'Sala', areaM2: 20 }],

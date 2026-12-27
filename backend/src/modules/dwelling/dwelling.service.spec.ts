@@ -10,6 +10,8 @@ import { DwellingService } from './dwelling.service';
 import { DwellingInputDto } from './dtos/dwelling-input.dto';
 import { RULES } from './engine/nec-2023';
 import { EquipmentItem } from './entities/equipment-item.entity';
+import { MaterialPrice } from './entities/material-price.entity';
+import { MaterialsService } from './materials/materials.service';
 import { ReportService } from './report/report.service';
 import { oneLineDiagram } from './report/one-line-diagram';
 
@@ -160,8 +162,16 @@ describe('dwelling', () => {
   it('writes a workbook with one row for each circuit', async () => {
     const input = await parse(house);
     const result = await setup().service.calculate(input);
+    const prices = {
+      find: async () => [{ code: 'panel-20', price: 5000 }],
+    } as unknown as Repository<MaterialPrice>;
+    const materials = await new MaterialsService(prices).of(
+      'u1',
+      input,
+      result,
+    );
     const { data, filename } = await new ReportService().create(
-      { title: 'Casa Ñandú', input, result },
+      { title: 'Casa Ñandú', input, result, materials },
       'xlsx',
     );
     expect(filename).toBe('casa-nandu.xlsx');
@@ -169,5 +179,10 @@ describe('dwelling', () => {
     await book.xlsx.load(data as unknown as ArrayBuffer);
     const ids = book.getWorksheet('Circuitos')!.getColumn(1).values.slice(2);
     expect(ids).toEqual(result.circuits.map((c) => c.id));
+
+    const sheet = book.getWorksheet('Materiales')!;
+    expect(sheet.rowCount).toBe(materials.lines.length + 2);
+    expect(sheet.lastRow!.getCell(7).value).toBe(materials.low);
+    expect(sheet.getColumn(5).values).toContain('Sin precio');
   });
 });

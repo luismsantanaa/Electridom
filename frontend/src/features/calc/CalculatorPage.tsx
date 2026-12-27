@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Eraser, Loader2, Save } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { dwellingApi } from '@shared/api/dwelling.api';
 import { plansApi } from '@shared/api/plans.api';
 import { projectsApi } from '@shared/api/projects.api';
@@ -72,7 +72,15 @@ const clean = (input: DwellingInput): DwellingInput => ({
 
 export default function CalculatorPage() {
   const [params, setParams] = useSearchParams();
-  const [draft, setDraft] = useState<Draft>(() => readDraft() ?? emptyDraft());
+  const { state } = useLocation() as { state: { resume?: boolean } | null };
+  const [draft, setDraft] = useState<Draft>(
+    () => (state?.resume && readDraft()) || emptyDraft(),
+  );
+  /** Work left from another visit: it is offered, never shown as if it were chosen. */
+  const [pending, setPending] = useState<Draft | null>(() => {
+    const left = state?.resume ? null : readDraft();
+    return left && hasUnsavedWork(left) ? left : null;
+  });
   const [run, setRun] = useState<{ input: DwellingInput; calculation: Calculation } | null>(null);
   const [saving, setSaving] = useState(false);
   const [resolved, setResolved] = useState(() => !params.toString());
@@ -87,13 +95,16 @@ export default function CalculatorPage() {
     retry: false,
   });
 
-  useEffect(() => storeDraft(draft), [draft]);
+  useEffect(() => {
+    if (!pending) storeDraft(draft);
+  }, [draft, pending]);
 
   const start = useCallback(
     (next: Draft | null) => {
       if (next) {
         setDraft(next);
         setRun(null);
+        setPending(null);
       }
       setResolved(true);
       // Reloading the page must continue the draft, not open the source again
@@ -114,10 +125,11 @@ export default function CalculatorPage() {
 
   // Nothing to lose: open it without asking
   const opened = source.data;
-  const conflict = !resolved && !!opened && hasUnsavedWork(draft);
+  const work = pending ?? draft;
+  const conflict = !resolved && !!opened && hasUnsavedWork(work);
   useEffect(() => {
-    if (!resolved && opened && !hasUnsavedWork(draft)) start(opened);
-  }, [resolved, opened, draft, start]);
+    if (!resolved && opened && !hasUnsavedWork(work)) start(opened);
+  }, [resolved, opened, work, start]);
 
   const calculate = useMutation({
     mutationFn: async (input: DwellingInput) => {
@@ -208,12 +220,12 @@ export default function CalculatorPage() {
           </CardHeader>
           <CardContent className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              {draft.project ? `Viene de ${draft.project.name}. ` : ''}Tiene{' '}
-              {draft.input.rooms.length} ambientes y {draft.input.equipment.length} equipos. Si
+              {work.project ? `Viene de ${work.project.name}. ` : ''}Tiene{' '}
+              {work.input.rooms.length} ambientes y {work.input.equipment.length} equipos. Si
               abres {sourceName(params)}, se pierde.
             </p>
             <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => start(null)}>
+              <Button type="button" variant="outline" size="sm" onClick={() => start(pending)}>
                 Seguir con lo que tenía
               </Button>
               <Button type="button" size="sm" onClick={() => start(opened)}>
@@ -224,7 +236,32 @@ export default function CalculatorPage() {
         </Card>
       )}
 
-      {resolved && !run && (
+      {resolved && pending && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Dejaste un cálculo sin guardar</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              {pending.project
+                ? `Es de ${pending.project.name}, con cambios. `
+                : 'No es de ningún proyecto. '}
+              Tiene {pending.input.rooms.length} ambientes y {pending.input.equipment.length}{' '}
+              equipos.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" size="sm" onClick={() => start(pending)}>
+                Continuarlo
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => setPending(null)}>
+                Descartarlo y empezar de nuevo
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {resolved && !pending && !run && (
         <>
           {calculate.isError && (
             <Alert variant="destructive">
@@ -246,6 +283,7 @@ export default function CalculatorPage() {
           input={run.input}
           result={run.calculation.result}
           diagram={run.calculation.diagram}
+          materials={run.calculation.materials}
         />
       )}
 

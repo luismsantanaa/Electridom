@@ -13,17 +13,20 @@ import CalculatorPage from './CalculatorPage';
 import { DRAFT_KEY, emptyDraft } from './draft';
 
 vi.mock('@shared/api/dwelling.api', () => ({
-  dwellingApi: { calculate: vi.fn(), report: vi.fn(), catalog: vi.fn(), addToCatalog: vi.fn() },
+  dwellingApi: { calculate: vi.fn(), report: vi.fn(), catalog: vi.fn(), addToCatalog: vi.fn(), setMaterialPrice: vi.fn() },
 }));
 vi.mock('@shared/api/plans.api', () => ({ plansApi: { getResult: vi.fn() } }));
 vi.mock('@shared/api/projects.api', () => ({
   projectsApi: { list: vi.fn(), create: vi.fn(), addVersion: vi.fn(), getVersion: vi.fn() },
 }));
 
-const open = (url = '/calculator') => {
+/** `resume`: another page of the application left the work ready to go on. */
+const open = (url = '/calculator', resume = false) => {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={[url]}>
+      <MemoryRouter
+        initialEntries={[resume ? { pathname: url, state: { resume } } : url]}
+      >
         <CalculatorPage />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -67,7 +70,7 @@ describe('CalculatorPage', () => {
   });
 
   it('asks for the room of an item when there are several', async () => {
-    const user = open();
+    const user = open(undefined, true);
     for (const [n, name] of ['Sala', 'Cocina'].entries()) {
       await user.click(screen.getByRole('button', { name: 'Agregar ambiente' }));
       await user.type(screen.getByLabelText(`Nombre ambiente ${n + 1}`), name);
@@ -84,7 +87,7 @@ describe('CalculatorPage', () => {
   });
 
   it('goes from an empty page to the results, and saves them as a project', async () => {
-    const user = open();
+    const user = open(undefined, true);
     expect(screen.getByRole('button', { name: 'Calcular' })).toBeDisabled();
 
     await user.click(screen.getByRole('button', { name: 'Agregar ambiente' }));
@@ -128,7 +131,7 @@ describe('CalculatorPage', () => {
   it('shows every part of the results from the same calculation', async () => {
     keep(electricHouse.input);
     vi.mocked(dwellingApi.calculate).mockResolvedValue(electricHouse.calculation);
-    const user = open();
+    const user = open(undefined, true);
     await user.click(await screen.findByRole('button', { name: 'Calcular' }));
 
     expect(await screen.findByText('32,708 VA')).toBeInTheDocument();
@@ -166,7 +169,7 @@ describe('CalculatorPage', () => {
         issues: [{ severity: 'error', code: 'X', message: 'Muy cargado.', circuit: first.id }],
       },
     });
-    const user = open();
+    const user = open(undefined, true);
     await user.click(await screen.findByRole('button', { name: 'Calcular' }));
     await user.click(await screen.findByRole('button', { name: `Ver ${first.id}` }));
 
@@ -191,24 +194,80 @@ describe('CalculatorPage', () => {
     expect(distance(3)).toBe(0);
   });
 
-  it('keeps the work when the page is closed, and asks before replacing it', async () => {
+  it('shows no rooms until the user goes on with what was left', async () => {
     keep(gasHouse.input);
-    vi.mocked(plansApi.getResult).mockResolvedValue(plan as never);
-    open();
-    expect(await screen.findByLabelText('Nombre ambiente 1')).toHaveValue('Sala');
+    const user = open();
+    expect(await screen.findByText('Dejaste un cálculo sin guardar')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Nombre ambiente 1')).not.toBeInTheDocument();
+    expect(localStorage.getItem(DRAFT_KEY)).not.toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Continuarlo' }));
+    expect(screen.getByLabelText('Nombre ambiente 1')).toHaveValue('Sala');
     cleanup();
 
+    const again = open();
+    await again.click(
+      await screen.findByRole('button', { name: 'Descartarlo y empezar de nuevo' }),
+    );
+    expect(screen.queryByLabelText('Nombre ambiente 1')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Agregar ambiente' })).toBeInTheDocument();
+    expect(localStorage.getItem(DRAFT_KEY)).toBeNull();
+  });
+
+  it('starts empty when what was open is already saved in its project', () => {
+    localStorage.setItem(
+      DRAFT_KEY,
+      JSON.stringify({ ...emptyDraft(), input: gasHouse.input, saved: true }),
+    );
+    open();
+    expect(screen.queryByText('Dejaste un cálculo sin guardar')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Nombre ambiente 1')).not.toBeInTheDocument();
+  });
+
+  it('asks before replacing the work with a plan', async () => {
+    keep(gasHouse.input);
+    vi.mocked(plansApi.getResult).mockResolvedValue(plan as never);
     const user = open('/calculator?planId=plan-1');
     expect(await screen.findByText('Tienes un cálculo sin guardar')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Seguir con lo que tenía' }));
     expect(screen.getByLabelText('Nombre ambiente 1')).toHaveValue('Sala');
   });
 
+  it('estimates the materials, and takes the price of the user', async () => {
+    keep(electricHouse.input);
+    vi.mocked(dwellingApi.calculate).mockResolvedValue(electricHouse.calculation);
+    vi.mocked(dwellingApi.setMaterialPrice).mockResolvedValue();
+    const user = open(undefined, true);
+    await user.click(await screen.findByRole('button', { name: 'Calcular' }));
+    await user.click(await screen.findByRole('tab', { name: 'Materiales' }));
+
+    const rod = () => screen.getByRole('row', { name: /Varilla de tierra/ });
+    expect(rod()).toHaveTextContent('2 unidades');
+    expect(rod()).toHaveTextContent('Sin precio');
+    const { lines } = electricHouse.calculation.materials;
+    const missing = lines.filter((l) => !l.reference).length;
+    expect(screen.getByText(new RegExp(`Faltan ${missing} materiales`))).toBeInTheDocument();
+
+    const price = within(rod()).getByRole('spinbutton');
+    await user.type(price, '1200{Enter}');
+    await waitFor(() => expect(rod()).toHaveTextContent('2,400'));
+    expect(dwellingApi.setMaterialPrice).toHaveBeenCalledWith('ground-rod', 1200);
+    expect(screen.getByText(new RegExp(`Faltan ${missing - 1} materiales`))).toBeInTheDocument();
+
+    // The other tabs do not lose it
+    await user.click(screen.getByRole('tab', { name: 'Demanda' }));
+    await user.click(screen.getByRole('tab', { name: 'Materiales' }));
+    expect(within(rod()).getByRole('spinbutton')).toHaveValue(1200);
+    await user.clear(within(rod()).getByRole('spinbutton'));
+    await user.tab();
+    await waitFor(() => expect(rod()).toHaveTextContent('—'));
+    expect(dwellingApi.setMaterialPrice).toHaveBeenLastCalledWith('ground-rod', null);
+  });
+
   it('reopens a saved version and saves the change as another one', async () => {
     vi.mocked(projectsApi.getVersion).mockResolvedValue({
       versionId: 'v1', versionNumber: 3, createdAt: '', note: null, demandVA: 1, legacy: false,
       projectId: 'p1', projectName: 'Casa azul', planId: null, input: gasHouse.input,
-      result: gasHouse.calculation.result, diagram: '', aiProposal: null, previous: null,
+      result: gasHouse.calculation.result, diagram: '', materials: gasHouse.calculation.materials, aiProposal: null, previous: null,
     });
     vi.mocked(projectsApi.addVersion).mockResolvedValue({ projectName: 'Casa azul', versionNumber: 4 } as never);
     const user = open('/calculator?projectId=p1&versionId=v1');
@@ -242,9 +301,9 @@ describe('CalculatorPage', () => {
     vi.mocked(projectsApi.getVersion).mockResolvedValue({
       versionId: 'v1', versionNumber: 3, createdAt: '', note: null, demandVA: 1, legacy: false,
       projectId: 'p1', projectName: 'Casa azul', planId: null, input: electricHouse.input,
-      result: electricHouse.calculation.result, diagram: '', aiProposal: null, previous: null,
+      result: electricHouse.calculation.result, diagram: '', materials: gasHouse.calculation.materials, aiProposal: null, previous: null,
     });
-    const user = open();
+    const user = open(undefined, true);
     expect(screen.getByText('Sin proyecto')).toBeInTheDocument();
 
     await user.click(await screen.findByLabelText('Abrir un proyecto'));
@@ -266,7 +325,7 @@ describe('CalculatorPage', () => {
     vi.mocked(projectsApi.getVersion).mockResolvedValue({
       versionId: 'v1', versionNumber: 1, createdAt: '', note: null, demandVA: 1, legacy: true,
       projectId: 'p1', projectName: 'Casa azul', planId: null, input: null,
-      result: null, diagram: null, aiProposal: null,
+      result: null, diagram: null, materials: null, aiProposal: null,
       previous: {
         surfaces: [{ environment: 'Sala', areaM2: 20 }, { environment: 'Cocina', areaM2: 9 }],
         consumptions: [
@@ -295,7 +354,7 @@ describe('CalculatorPage', () => {
 
   it('moves the equipment with its room when it is renamed', async () => {
     keep(gasHouse.input);
-    const user = open();
+    const user = open(undefined, true);
     const name = await screen.findByLabelText('Nombre ambiente 10');
     expect(name).toHaveValue('Marquesina');
     await user.clear(name);
@@ -308,7 +367,7 @@ describe('CalculatorPage', () => {
     vi.mocked(dwellingApi.calculate).mockRejectedValue({
       response: { data: { message: 'El espacio "Sala" está repetido' } },
     });
-    const user = open();
+    const user = open(undefined, true);
     await user.click(await screen.findByRole('button', { name: 'Calcular' }));
     expect(await screen.findByText('El espacio "Sala" está repetido')).toBeInTheDocument();
   });

@@ -1,4 +1,4 @@
-import type { DwellingInput, DwellingResult, Issue } from './dwelling.types';
+import type { DwellingInput, DwellingResult, Issue, Materials } from './dwelling.types';
 
 /** Changes the AI suggested, already checked by the engine. */
 export interface AiProposal {
@@ -57,6 +57,7 @@ export interface VersionDetail extends VersionSummary {
   input: DwellingInput | null;
   result: DwellingResult | null;
   diagram: string | null;
+  materials: Materials | null;
   aiProposal: AiProposal | null;
   previous: {
     surfaces: { environment: string; areaM2: number }[];

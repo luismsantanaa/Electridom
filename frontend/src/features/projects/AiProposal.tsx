@@ -78,7 +78,7 @@ export default function AiProposal({ version }: AiProposalProps) {
       },
     };
     storeDraft(draft);
-    navigate('/calculator');
+    navigate('/calculator', { state: { resume: true } });
   };
 
   return (

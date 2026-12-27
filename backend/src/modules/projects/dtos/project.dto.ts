@@ -21,6 +21,7 @@ import type {
   DwellingInput,
   DwellingResult,
 } from '../../dwelling/engine/types';
+import type { Materials } from '../../dwelling/materials/materials.service';
 import type { AiProposal } from '../ai-proposal';
 import { ProjectStatus } from '../entities/project.entity';
 
@@ -162,6 +163,7 @@ export interface VersionDetail extends VersionSummary {
   input: DwellingInput | null;
   result: DwellingResult | null;
   diagram: string | null;
+  materials: Materials | null;
   aiProposal: AiProposal | null;
   /** What the previous engine saved. */
   previous: {
