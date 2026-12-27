@@ -13,7 +13,7 @@ from sqlalchemy.orm import selectinload
 from starlette.concurrency import run_in_threadpool
 from starlette.responses import Response, StreamingResponse
 
-from app.api.deps import get_db, get_storage
+from app.api.deps import current_user_id, get_db, get_storage, visible_to
 from app.core.config import settings
 from app.core.storage import StorageService
 from app.models.plan import Plan
@@ -66,6 +66,7 @@ def _validate_file(filename: str, content_length: int) -> tuple[str, str]:
 async def upload_plan(
     file: UploadFile,
     project_id: uuid.UUID | None = None,
+    user_id: uuid.UUID = Depends(current_user_id),
     db: AsyncSession = Depends(get_db),
     storage_service: StorageService = Depends(get_storage),
 ) -> PlanUploadResponse:
@@ -95,6 +96,7 @@ async def upload_plan(
     plan = Plan(
         id=plan_id,
         project_id=project_id,
+        owner_id=user_id,
         file_type=file_type,
         storage_key=storage_key,
         original_filename=file.filename,
@@ -129,10 +131,11 @@ async def list_plans(
     page_size: int = 20,
     project_id: uuid.UUID | None = None,
     status: str | None = None,
+    user_id: uuid.UUID = Depends(current_user_id),
     db: AsyncSession = Depends(get_db),
 ) -> PlanListResponse:
     """List plans with pagination and optional filters."""
-    query = select(Plan)
+    query = select(Plan).where(visible_to(user_id))
 
     if project_id:
         query = query.where(Plan.project_id == project_id)

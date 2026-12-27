@@ -29,6 +29,12 @@ class Plan(Base):
         nullable=True,
         index=True,
     )
+    # Null for plans uploaded before owners existed: every user sees them
+    owner_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        nullable=True,
+        index=True,
+    )
     file_type: Mapped[str] = mapped_column(
         String(10),
         nullable=False,

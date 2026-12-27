@@ -3,9 +3,10 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.deps import require_plan_access
 from app.core.storage import storage
 
 
@@ -36,8 +37,7 @@ def create_app() -> FastAPI:
     # CORS middleware
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],  # TODO: restrict in production
-        allow_credentials=True,
+        allow_origins=[],  # only the backend calls this service, never a browser
         allow_methods=["*"],
         allow_headers=["*"],
     )
@@ -49,9 +49,11 @@ def create_app() -> FastAPI:
     from app.api.routes.processing import router as processing_router
 
     app.include_router(health_router)
-    app.include_router(plans_router)
-    app.include_router(processing_router)
-    app.include_router(drawings_router)
+    # Only health is open: the rest needs the backend's key and an owner check
+    protected = [Depends(require_plan_access)]
+    app.include_router(plans_router, dependencies=protected)
+    app.include_router(processing_router, dependencies=protected)
+    app.include_router(drawings_router, dependencies=protected)
 
     return app
 
