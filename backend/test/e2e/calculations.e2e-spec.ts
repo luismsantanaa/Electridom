@@ -118,7 +118,7 @@ describe('Calculations E2E Tests', () => {
           const sala = res.body.data.cargasPorAmbiente.find(
             (c) => c.environment === 'Sala',
           );
-          expect(sala.tomasVA).toBe(96); // 120 * 0.8
+          expect(sala.tomasVA).toBe(106.67); // 120 * 0.8 / 0.9 (fp)
         });
     });
 
