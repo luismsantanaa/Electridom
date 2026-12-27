@@ -252,7 +252,7 @@ export default function ProjectsPage() {
             </div>
           ) : (
             <>
-              <div className="overflow-x-auto rounded-lg border border-border">
+              <div className="relative overflow-x-auto rounded-lg border border-border">
                 <table className="w-full min-w-[640px] text-sm">
                   <thead>
                     <tr className="border-b border-border bg-muted/40 text-muted-foreground">

@@ -54,7 +54,7 @@ def load(storage: StorageService, plan_id: str, spaces: Sequence[Space]) -> dict
         stored = json.loads(gzip.decompress(storage.download_file(_key(plan_id))))
     except Exception:  # noqa: BLE001  any problem only means building it again
         return None
-    if stored.get("of") != fingerprint(spaces):
+    if stored.get("of") != fingerprint(spaces) or not stored["model"]["levels"]:
         return None
     model: dict[str, Any] = stored["model"]
     _rename(model, spaces)

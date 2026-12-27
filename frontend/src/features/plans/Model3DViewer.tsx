@@ -374,7 +374,9 @@ export default function Model3DViewer({ planId, height = 'min(88vh, 960px)' }: M
     plansApi
       .getModel3D(planId)
       .then((data) => {
-        if (!cancelled) setModel(data);
+        if (cancelled) return;
+        if (data.levels.length) setModel(data);
+        else setError('Este plano no tiene espacios detectados: sin ellos no hay modelo 3D.');
       })
       .catch((err: unknown) => {
         if (!cancelled) setError(err instanceof Error ? err.message : 'No se pudo generar el modelo 3D');

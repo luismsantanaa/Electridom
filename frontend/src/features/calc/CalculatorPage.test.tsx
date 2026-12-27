@@ -65,6 +65,23 @@ describe('CalculatorPage', () => {
     vi.mocked(projectsApi.list).mockResolvedValue({ data: [], total: 0, page: 1, pageSize: 100, totalPages: 0 });
   });
 
+  it('asks for the room of an item when there are several', async () => {
+    const user = open();
+    for (const [n, name] of ['Sala', 'Cocina'].entries()) {
+      await user.click(screen.getByRole('button', { name: 'Agregar ambiente' }));
+      await user.type(screen.getByLabelText(`Nombre ambiente ${n + 1}`), name);
+      await user.type(screen.getByLabelText(`Área ambiente ${n + 1}`), '12');
+    }
+    await user.click(screen.getByRole('button', { name: 'Agregar equipo' }));
+    await user.type(screen.getByLabelText('Equipo 1'), 'Estufa eléctrica');
+    expect(screen.getByText('Elige el ambiente de: Estufa eléctrica.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Calcular' })).toBeDisabled();
+
+    await user.click(screen.getByLabelText('Ambiente del equipo 1'));
+    await user.click(await screen.findByRole('option', { name: 'Cocina' }));
+    expect(screen.getByRole('button', { name: 'Calcular' })).toBeEnabled();
+  });
+
   it('goes from an empty page to the results, and saves them as a project', async () => {
     const user = open();
     expect(screen.getByRole('button', { name: 'Calcular' })).toBeDisabled();
@@ -77,10 +94,8 @@ describe('CalculatorPage', () => {
     // Its typical data comes from the catalog
     expect(screen.getByLabelText('Watts del equipo 1')).toHaveValue(12000);
     expect(screen.getByLabelText('Conexión del equipo 1')).toHaveTextContent('240 V');
-    expect(screen.getByText('Elige el ambiente de: Estufa eléctrica.')).toBeInTheDocument();
-
-    await user.click(screen.getByLabelText('Ambiente del equipo 1'));
-    await user.click(await screen.findByRole('option', { name: 'Cocina' }));
+    // There is only one room it can be in
+    expect(screen.getByLabelText('Ambiente del equipo 1')).toHaveTextContent('Cocina');
     await user.click(screen.getByRole('button', { name: 'Calcular' }));
 
     expect(await screen.findByText('7,221 VA')).toBeInTheDocument();

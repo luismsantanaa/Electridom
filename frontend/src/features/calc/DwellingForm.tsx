@@ -278,7 +278,7 @@ export default function DwellingForm({
       </Card>
 
       <Card>
-        <CardHeader className="flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle className="text-base">Ambientes</CardTitle>
           <Button
             type="button"
@@ -404,7 +404,7 @@ export default function DwellingForm({
       </Card>
 
       <Card>
-        <CardHeader className="flex-row items-center justify-between space-y-0">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <div className="space-y-1">
             <CardTitle className="text-base">Equipos</CardTitle>
             <CardDescription>
@@ -423,7 +423,9 @@ export default function DwellingForm({
                   // Usually several of the same room are listed one after another
                   {
                     name: '',
-                    room: i.equipment[i.equipment.length - 1]?.room ?? '',
+                    room:
+                      i.equipment[i.equipment.length - 1]?.room ??
+                      (roomNames.length === 1 ? roomNames[0] : ''),
                     kind: 'receptacle',
                     watts: 0,
                   },

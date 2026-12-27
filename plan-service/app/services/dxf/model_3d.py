@@ -50,6 +50,8 @@ def _round(value: float) -> float:
 
 
 def _in_title_block(x1: float, x2: float, sheet: ArchitecturalSheet) -> bool:
+    if not sheet.has_title_block:
+        return False
     limit = (sheet.bounds[2] - sheet.bounds[0]) - TITLE_BLOCK_WIDTH_M
     return min(x1, x2) - sheet.bounds[0] >= limit
 
@@ -66,6 +68,8 @@ FURNITURE_HEIGHT_M = {
 }
 # Blocks drawn over a wall are windows or symbols, not furniture.
 _ROOM_TOLERANCE_M = 0.1
+# Walls, doors and windows drawn around the outermost rooms.
+_ROOM_MARGIN_M = 0.5
 
 
 def _furniture_items(
@@ -218,6 +222,17 @@ def _wall_segments(
     return walls
 
 
+def _whole_drawing(spaces: list[dict[str, Any]]) -> list[ArchitecturalSheet]:
+    """A drawing without titled sheets is one level: the part that holds its rooms."""
+    points = [v for space in spaces for v in space.get("vertices") or []]
+    if not points:
+        return []
+    xs, ys = [float(v["x"]) for v in points], [float(v["y"]) for v in points]
+    m = _ROOM_MARGIN_M
+    bounds = (min(xs) - m, min(ys) - m, max(xs) + m, max(ys) + m)
+    return [ArchitecturalSheet(1, "Plano completo", bounds, has_title_block=False)]
+
+
 def build_model(
     entities: DxfEntities,
     spaces: list[dict[str, Any]],
@@ -228,7 +243,8 @@ def build_model(
     ``spaces`` items need ``name``, ``space_type`` and ``vertices`` ([{x, y}]) in
     drawing coordinates.
     """
-    sheets = sorted(find_architectural_sheets(entities), key=lambda s: s.level)
+    named_sheets = sorted(find_architectural_sheets(entities), key=lambda s: s.level)
+    sheets = named_sheets or _whole_drawing(spaces)
     sheet_entities = [restrict_to_sheet(entities, s) for s in sheets]
     sheet_doors = [find_doors(e) for e in sheet_entities]
     sheet_segments = [
@@ -335,6 +351,14 @@ def build_model(
         "levels": levels,
         "stairs": stairs,
         "limitations": [
+            *(
+                []
+                if named_sheets
+                else [
+                    "El plano no nombra sus niveles (\"PLANTA ARQUITECTONICA NIVEL 1\"): "
+                    "todo se muestra como un solo piso."
+                ]
+            ),
             "Altura libre y espesor de losa son valores estandar, no leidos del plano.",
             "Muros: lineas sobre el contorno de cada espacio detectado; "
             "muros sin espacio asociado no se dibujan.",

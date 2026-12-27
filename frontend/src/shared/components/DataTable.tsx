@@ -24,7 +24,7 @@ export default function DataTable({
   const align = (index: number) =>
     columns[index].numeric ? 'px-3 py-2.5 text-right tabular-nums' : 'px-3 py-2.5 text-left';
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
+    <div className="relative overflow-x-auto rounded-lg border border-border">
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-border bg-muted/50">

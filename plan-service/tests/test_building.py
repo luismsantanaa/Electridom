@@ -1,15 +1,18 @@
 """Walls, windows, stairs and openings of the 3D model."""
 
+import io
 import json
 import math
 from unittest.mock import MagicMock
 
+import ezdxf
 import pytest
 from shapely.geometry import LineString, box
 
 from app.services.building import stored_model
 from app.services.building.openings import finish_model
 from app.services.building.stairs import build_steps
+from app.services.building.stored_model import build
 from app.services.building.walls import cut, join_faces
 from app.services.building.windows import find_windows
 
@@ -195,3 +198,36 @@ class TestStoredModel:
         stored_model.model_of(storage, "p", "plan.dxf", "dxf", self.spaces)
         stored_model.model_of(storage, "p", "plan.dxf", "dxf", moved)
         assert build.call_count == 2
+
+
+def test_a_drawing_without_named_levels_is_one_floor():
+    rooms = [("Sala", 0, 0, 5, 4), ("Cocina", 5, 0, 9, 4), ("Baño", 5, 4, 7, 6)]
+    doc = ezdxf.new(units=6)
+    spaces = []
+    for name, x0, y0, x1, y1 in rooms:
+        corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+        doc.modelspace().add_lwpolyline(corners, close=True)
+        vertices = [{"x": x + 100, "y": y} for x, y in corners]
+        spaces.append({"name": name, "space_type": name.lower(), "vertices": vertices})
+    # The drawing need not start at the origin
+    for polyline in doc.modelspace():
+        polyline.translate(100, 0, 0)
+
+    stream = io.StringIO()
+    doc.write(stream)
+    model = build(stream.getvalue().encode(), ".dxf", spaces)
+
+    [level] = model["levels"]
+    assert [s["name"] for s in level["spaces"]] == ["Sala", "Cocina", "Baño"]
+    xs = [w[k] for w in level["walls"] for k in ("x1", "x2")]
+    # Up to the last room: there is no title block to leave out
+    assert max(xs) - min(xs) == pytest.approx(9, abs=0.2)
+    assert any("un solo piso" in text for text in model["limitations"])
+
+
+def test_a_drawing_without_rooms_has_no_levels():
+    doc = ezdxf.new(units=6)
+    doc.modelspace().add_line((0, 0), (1, 1))
+    stream = io.StringIO()
+    doc.write(stream)
+    assert build(stream.getvalue().encode(), ".dxf", [])["levels"] == []
