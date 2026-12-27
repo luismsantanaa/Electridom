@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { test, expect, Page } from '@playwright/test';
 
 // ============================================================================
@@ -63,6 +64,9 @@ async function waitForPlanProcessing(page: Page, timeout = 120000): Promise<void
 // ============================================================================
 
 test.describe('DrawingViewer E2E', () => {
+  // This plan is not in the repository: these tests only run where it exists
+  test.skip(!existsSync(DXF_FILE_PATH), 'The plan is not on this computer');
+
   test.beforeEach(async ({ page }) => {
     await login(page);
   });

@@ -1,6 +1,6 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import * as puppeteer from 'puppeteer';
-import * as XLSX from 'xlsx';
+import { Workbook } from 'exceljs';
 import type { ReportFormat } from '../dtos/dwelling-input.dto';
 import type { DwellingInput, DwellingResult } from '../engine/types';
 import {
@@ -250,25 +250,29 @@ export class ReportService implements OnModuleDestroy {
           filename: `${name}.pdf`,
         }
       : {
-          data: this.workbook(source),
+          data: await this.workbook(source),
           type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
           filename: `${name}.xlsx`,
         };
   }
 
-  private workbook(source: ReportSource): Buffer {
-    const book = XLSX.utils.book_new();
+  private async workbook(source: ReportSource): Promise<Buffer> {
+    const book = new Workbook();
     for (const { title, headers, rows } of reportTables(source)) {
-      const sheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-      sheet['!cols'] = headers.map((header, i) => ({
-        wch: Math.min(
-          60,
-          Math.max(header.length, ...rows.map((r) => String(r[i]).length)) + 2,
-        ),
-      }));
-      XLSX.utils.book_append_sheet(book, sheet, title);
+      const sheet = book.addWorksheet(title, {
+        views: [{ state: 'frozen', ySplit: 1 }],
+      });
+      sheet.addRow(headers).font = { bold: true };
+      sheet.addRows(rows);
+      headers.forEach((header, index) => {
+        const longest = Math.max(
+          header.length,
+          ...rows.map((row) => String(row[index]).length),
+        );
+        sheet.getColumn(index + 1).width = Math.min(60, longest + 2);
+      });
     }
-    return XLSX.write(book, { type: 'buffer', bookType: 'xlsx' });
+    return Buffer.from(await book.xlsx.writeBuffer());
   }
 
   private async pdf(source: ReportSource): Promise<Buffer> {

@@ -2,10 +2,11 @@
  * Changes the role of a user. Registration always creates a "cliente", so the first
  * administrator is named here, by whoever runs the server.
  *
- *   npm run user:role -- someone@example.com admin
+ *   npm run user:role -- someone@example.com admin          (development)
+ *   node dist/database/set-user-role.js someone@example.com admin   (production image)
  */
-import dataSource from '../src/config/typeorm.config';
-import { UserRole } from '../src/modules/users/entities/user.entity';
+import dataSource from '../config/typeorm.config';
+import { UserRole } from '../modules/users/entities/user.entity';
 
 async function setUserRole(): Promise<void> {
   const [email, role] = process.argv.slice(2);

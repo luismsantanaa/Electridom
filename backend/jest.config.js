@@ -20,6 +20,7 @@ module.exports = {
     '!**/scripts/**',
     '!**/migrations/**',
     '!**/seeds/**',
+    '!**/database/*.ts',
     '!**/main.ts',
     '!**/index.ts',
   ],
@@ -27,16 +28,17 @@ module.exports = {
   coverageReporters: ['text', 'lcov', 'html'],
   coverageThreshold: {
     global: {
-      branches: 15,
-      functions: 30,
-      lines: 40,
-      statements: 40,
+      branches: 50,
+      functions: 55,
+      lines: 60,
+      statements: 60,
     },
   },
   testEnvironment: 'node',
   setupFilesAfterEnv: ['<rootDir>/../test/jest.setup.js'],
   moduleNameMapper: {
     '^src/(.*)$': '<rootDir>/$1',
+    '^puppeteer$': '<rootDir>/../test/puppeteer.js',
   },
   testTimeout: 30000,
 };

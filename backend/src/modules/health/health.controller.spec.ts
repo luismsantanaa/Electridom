@@ -1,5 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { HealthCheckService, HealthCheckResult } from '@nestjs/terminus';
+import { HealthCheckService, TerminusModule } from '@nestjs/terminus';
+import { ServiceUnavailableException } from '@nestjs/common';
+import { DataSource } from 'typeorm';
 import { HealthController } from './health.controller';
 import { HealthService } from './health.service';
 
@@ -49,7 +51,9 @@ describe('HealthController', () => {
     });
 
     it('should propagate errors', async () => {
-      mockHealthService.check.mockRejectedValue(new Error('Health check failed'));
+      mockHealthService.check.mockRejectedValue(
+        new Error('Health check failed'),
+      );
 
       await expect(controller.check()).rejects.toThrow('Health check failed');
     });
@@ -57,45 +61,30 @@ describe('HealthController', () => {
 });
 
 describe('HealthService', () => {
-  let service: HealthService;
-  let healthCheckService: HealthCheckService;
-
-  const mockHealthCheckService = {
-    check: jest.fn(),
-  };
-
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
+  const setup = async (query: () => Promise<unknown>) => {
+    const module = await Test.createTestingModule({
+      imports: [TerminusModule],
       providers: [
         HealthService,
-        { provide: HealthCheckService, useValue: mockHealthCheckService },
+        {
+          provide: DataSource,
+          useValue: { options: { type: 'postgres' }, query },
+        },
       ],
     }).compile();
+    module.useLogger(false);
+    return module.resolve(HealthService);
+  };
 
-    service = module.get<HealthService>(HealthService);
-    healthCheckService = module.get<HealthCheckService>(HealthCheckService);
+  it('is healthy when the database answers', async () => {
+    const service = await setup(async () => [{ 1: 1 }]);
+    await expect(service.check()).resolves.toMatchObject({ status: 'ok' });
   });
 
-  afterEach(() => jest.clearAllMocks());
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
-  describe('check', () => {
-    it('should return healthy result', async () => {
-      const expected = { status: 'ok' };
-      mockHealthCheckService.check.mockResolvedValue(expected);
-
-      const result = await service.check();
-
-      expect(result).toEqual(expected);
+  it('is not healthy when the database is down', async () => {
+    const service = await setup(async () => {
+      throw new Error('ECONNREFUSED');
     });
-
-    it('should throw on failure', async () => {
-      mockHealthCheckService.check.mockRejectedValue(new Error('Failed'));
-
-      await expect(service.check()).rejects.toThrow();
-    });
+    await expect(service.check()).rejects.toThrow(ServiceUnavailableException);
   });
 });

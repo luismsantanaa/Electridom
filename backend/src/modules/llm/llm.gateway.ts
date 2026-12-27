@@ -4,7 +4,6 @@ import {
   ProviderStrategy,
   PromptInput,
   PromptResponse,
-  StreamResponse,
 } from './interfaces/provider.interface';
 import { OllamaProvider } from './providers/ollama.provider';
 import { OpenAiProvider } from './providers/openai.provider';
@@ -61,7 +60,7 @@ export class LlmGateway {
     }
   }
 
-  async generate<T = any>(prompt: PromptInput): Promise<PromptResponse> {
+  async generate(prompt: PromptInput): Promise<PromptResponse> {
     await this.ensureProvider();
 
     const startTime = Date.now();
@@ -99,28 +98,6 @@ export class LlmGateway {
     }
   }
 
-  async *generateStream(prompt: PromptInput): AsyncGenerator<StreamResponse> {
-    await this.ensureProvider();
-
-    const correlationId = this.generateCorrelationId();
-    this.logger.log(
-      `[${correlationId}] Starting stream generation with ${this.currentProvider.getProviderName()}`,
-    );
-
-    try {
-      for await (const chunk of this.currentProvider.generateStream(prompt)) {
-        yield chunk;
-      }
-
-      this.logger.log(`[${correlationId}] Stream generation completed`);
-    } catch (error) {
-      this.logger.error(
-        `[${correlationId}] Stream generation failed: ${error.message}`,
-      );
-      throw error;
-    }
-  }
-
   /** Whether there is a provider, and if the data leaves this server to reach it. */
   async status(): Promise<{ available: boolean; external: boolean }> {
     const available = await this.tryEnsureProvider();
@@ -128,38 +105,6 @@ export class LlmGateway {
       available,
       // The gateway turns to OpenAI when the local model fails
       external: available && (await this.openaiProvider.isAvailable()),
-    };
-  }
-
-  async getAvailableProviders(): Promise<
-    { name: string; available: boolean; models: string[] }[]
-  > {
-    const providers: { name: string; available: boolean; models: string[] }[] =
-      [];
-
-    for (const [name, provider] of this.providers) {
-      const available = await provider.isAvailable();
-      const models = available ? await provider.getModels() : [];
-
-      providers.push({
-        name,
-        available,
-        models,
-      });
-    }
-
-    return providers;
-  }
-
-  async getCurrentProvider(): Promise<{ name: string; models: string[] }> {
-    const hasProvider = await this.tryEnsureProvider();
-    if (!hasProvider) {
-      return { name: 'none', models: [] };
-    }
-
-    return {
-      name: this.currentProvider.getProviderName(),
-      models: await this.currentProvider.getModels(),
     };
   }
 

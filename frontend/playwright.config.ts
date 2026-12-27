@@ -1,14 +1,17 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// An address of a running application, such as the one CI starts with Docker
+const baseURL = process.env.E2E_BASE_URL ?? 'http://localhost:4200';
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
   forbidOnly: true,
   retries: 1,
   workers: 1,
-  reporter: 'html',
+  reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: 'http://localhost:4200',
+    baseURL,
     trace: 'on-first-retry',
     screenshot: 'on',
     video: 'on-first-retry',
@@ -19,10 +22,12 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
   ],
-  webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:4200',
-    reuseExistingServer: true,
-    timeout: 30000,
-  },
+  webServer: process.env.E2E_BASE_URL
+    ? undefined
+    : {
+        command: 'npm run dev',
+        url: baseURL,
+        reuseExistingServer: true,
+        timeout: 30000,
+      },
 });

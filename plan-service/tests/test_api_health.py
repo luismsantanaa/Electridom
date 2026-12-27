@@ -94,3 +94,14 @@ def test_health_degraded(client, mock_db, mock_storage):
     assert "error" in data["checks"]["database"]
     assert "error" in data["checks"]["minio"]
     assert data["checks"]["redis"] == "ok"
+
+
+def test_metrics_count_the_plans_by_status(client, override_deps, mock_db):
+    mock_db.execute.return_value.all = lambda: [("completed", 7), ("failed", 2)]
+
+    lines = client.get("/metrics").text.splitlines()
+
+    assert 'plans{status="completed"} 7' in lines
+    assert 'plans{status="failed"} 2' in lines
+    # A status without plans is a zero, not a gap in the chart
+    assert 'plans{status="pending"} 0' in lines

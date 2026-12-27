@@ -10,7 +10,6 @@ import {
   securityConfig,
   rateLimitConfig,
   swaggerConfig,
-  healthConfig,
   metricsConfig,
   loggerConfig,
 } from './config/env.config';
@@ -59,7 +58,6 @@ import { AppLoggerService } from './common/services/logger.service';
         securityConfig,
         rateLimitConfig,
         swaggerConfig,
-        healthConfig,
         metricsConfig,
         loggerConfig,
       ],
@@ -123,15 +121,18 @@ import { AppLoggerService } from './common/services/logger.service';
             pinoHttp: {
               redact: PINO_REDACT,
               level: 'info',
-              transport: process.env.NODE_ENV === 'development' ? {
-                target: 'pino-pretty',
-                options: {
-                  colorize: true,
-                  levelFirst: true,
-                  translateTime: 'SYS:standard',
-                  ignore: 'pid,hostname',
-                },
-              } : undefined,
+              transport:
+                process.env.NODE_ENV === 'development'
+                  ? {
+                      target: 'pino-pretty',
+                      options: {
+                        colorize: true,
+                        levelFirst: true,
+                        translateTime: 'SYS:standard',
+                        ignore: 'pid,hostname',
+                      },
+                    }
+                  : undefined,
             },
           };
         }
@@ -143,12 +144,17 @@ import { AppLoggerService } from './common/services/logger.service';
             formatters: loggerConfig.pino.formatters,
             serializers: loggerConfig.pino.serializers,
             // Configuración de archivos si está habilitado
-            ...(loggerConfig.pino.file && loggerConfig.pino.file.enabled && {
-              streams: [
-                { stream: require('pino').destination(loggerConfig.pino.file.path) },
-                { stream: process.stdout }
-              ]
-            })
+            ...(loggerConfig.pino.file &&
+              loggerConfig.pino.file.enabled && {
+                streams: [
+                  {
+                    stream: require('pino').destination(
+                      loggerConfig.pino.file.path,
+                    ),
+                  },
+                  { stream: process.stdout },
+                ],
+              }),
           },
         };
       },

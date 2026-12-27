@@ -1,7 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
 import { DataSource } from 'typeorm';
-import * as XLSX from 'xlsx';
+import { Workbook } from 'exceljs';
 import { REFERENCE_DWELLINGS } from '../../src/modules/dwelling/engine/reference-dwellings';
 import { NormRule } from '../../src/modules/rules/entities/norm-rule.entity';
 import { RuleSet } from '../../src/modules/rules/entities/rule-set.entity';
@@ -81,12 +81,11 @@ describe('Dwelling calculation', () => {
         res.on('end', () => done(null, Buffer.concat(chunks)));
       })
       .expect(200);
-    const book = XLSX.read(xlsx.body);
+    const book = new Workbook();
+    await book.xlsx.load(xlsx.body);
     const { body } = await post('calculate', input).expect(200);
-    const rows = XLSX.utils.sheet_to_json<Record<string, string>>(
-      book.Sheets.Circuitos,
-    );
-    expect(rows.map((r) => r['No.'])).toEqual(
+    const ids = book.getWorksheet('Circuitos')!.getColumn(1).values.slice(2);
+    expect(ids).toEqual(
       body.data.result.circuits.map((c: { id: string }) => c.id),
     );
   });

@@ -17,17 +17,8 @@ export interface PromptResponse {
   provider: string;
 }
 
-export interface StreamResponse {
-  content: string;
-  done: boolean;
-  model: string;
-  provider: string;
-}
-
 export interface ProviderStrategy {
   generate(prompt: PromptInput): Promise<PromptResponse>;
-  generateStream(prompt: PromptInput): AsyncGenerator<StreamResponse>;
   isAvailable(): Promise<boolean>;
-  getModels(): Promise<string[]>;
   getProviderName(): string;
 }

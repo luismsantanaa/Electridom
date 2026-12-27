@@ -41,11 +41,16 @@ export class HttpExceptionFilter implements ExceptionFilter {
       errors = [exception.message];
     }
 
+    const hidden =
+      process.env.NODE_ENV === 'production' &&
+      !(exception instanceof HttpException);
     const errorResponse = {
       traceId,
       requestId,
-      message,
-      errors,
+      // En producción, los detalles de un fallo inesperado solo van al registro
+      ...(hidden
+        ? { message: 'Internal server error', errors: [] }
+        : { message, errors }),
       timestamp: new Date().toISOString(),
       path: request.url,
     };
@@ -62,8 +67,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
         method: request.method,
         ip: request.ip,
         userAgent: request.get('User-Agent'),
-        type: 'http_exception'
-      }
+        type: 'http_exception',
+      },
     );
 
     // Evita ERR_HTTP_HEADERS_SENT cuando la respuesta ya se envió (p.ej. proxy @Res)

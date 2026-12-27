@@ -105,9 +105,9 @@ export class ErrorInterceptor implements NestInterceptor {
             statusCode: error.getStatus(),
             path: request?.url,
             method: request?.method,
-            type: 'http_exception_passed'
+            type: 'http_exception_passed',
           });
-          
+
           // Re-lanzar el error original sin modificación
           return throwError(() => error);
         }
@@ -139,8 +139,9 @@ export class ErrorInterceptor implements NestInterceptor {
         });
 
         const errorResponse = this.createErrorResponse(
-          errorCode,
-          message,
+          // Un error de la base de datos nombra tablas y valores: solo va al registro
+          isProduction ? 'INTERNAL_SERVER_ERROR' : errorCode,
+          isProduction ? 'Error interno del servidor' : message,
           details,
           request,
           location,
