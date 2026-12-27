@@ -53,6 +53,16 @@ describe('projectsApi', () => {
     expect(result).toEqual(mockResponse.data);
   });
 
+  it('should export a project with all its versions', async () => {
+    const mockResponse = { data: { project: { projectId: '123' }, versions: [] } };
+    mockGet.mockResolvedValueOnce(mockResponse);
+
+    const result = await projectsApi.export('123');
+
+    expect(mockGet).toHaveBeenCalledWith('/v1/projects/123/export');
+    expect(result).toEqual(mockResponse.data);
+  });
+
   it('should create a project', async () => {
     const mockResponse = { data: { projectId: '123', projectName: 'New Project' } };
     mockPost.mockResolvedValueOnce(mockResponse);

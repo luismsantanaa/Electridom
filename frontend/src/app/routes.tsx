@@ -9,6 +9,7 @@ import DashboardPage from '@features/calc/DashboardPage';
 
 const CalculatorPage = lazy(() => import('@features/calc/CalculatorPage'));
 const ProjectsPage = lazy(() => import('@features/projects/ProjectsPage'));
+const ProjectDetailPage = lazy(() => import('@features/projects/ProjectDetailPage'));
 const PlansPage = lazy(() => import('@features/plans/PlansPage'));
 const UnifilarPage = lazy(() => import('@features/calc/UnifilarPage'));
 
@@ -59,6 +60,14 @@ export default function AppRoutes() {
               element={
                 <LazyPage>
                   <ProjectsPage />
+                </LazyPage>
+              }
+            />
+            <Route
+              path="/projects/:projectId"
+              element={
+                <LazyPage>
+                  <ProjectDetailPage />
                 </LazyPage>
               }
             />

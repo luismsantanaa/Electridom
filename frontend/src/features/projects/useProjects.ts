@@ -24,6 +24,15 @@ export function useProject(projectId: string) {
   });
 }
 
+/** The project with every saved calculation. */
+export function useProjectExport(projectId: string) {
+  return useQuery({
+    queryKey: ['projects', projectId, 'export'],
+    queryFn: () => projectsApi.export(projectId),
+    enabled: !!projectId,
+  });
+}
+
 export function useCreateProject() {
   const queryClient = useQueryClient();
   return useMutation({

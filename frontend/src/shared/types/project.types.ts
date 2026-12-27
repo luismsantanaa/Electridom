@@ -1,3 +1,5 @@
+import type { Consumption } from './calc.types';
+
 export interface ProjectSurface {
   environment: string;
   areaM2: number;
@@ -8,6 +10,10 @@ export interface ProjectConsumption {
   environment: string;
   watts: number;
   factorUso?: number;
+  /** Sets the demand factor; a household appliance when missing. */
+  type?: Consumption['type'];
+  /** Power factor; 0.9 when missing. */
+  fp?: number;
 }
 
 export interface ProjectOptions {
@@ -39,6 +45,37 @@ export interface ProjectSummary {
   updatedAt: string;
   latestVersion?: ProjectLatestVersion;
   description?: string;
+}
+
+export interface ProjectEnvironmentLoad {
+  environment: string;
+  iluminacionVA: number;
+  tomasVA: number;
+  cargasFijasVA: number;
+  totalVA: number;
+}
+
+export interface ProjectVersionDetail {
+  versionId: string;
+  versionNumber: number;
+  createdAt: string;
+  note?: string | null;
+  input: {
+    surfaces: ProjectSurface[];
+    consumptions: ProjectConsumption[];
+    opciones?: ProjectOptions | null;
+  };
+  output: {
+    cargasPorAmbiente: ProjectEnvironmentLoad[];
+    totales: { totalConectadaVA: number; demandaEstimadaVA: number };
+    warnings: string[];
+  };
+}
+
+/** A project with every saved calculation, oldest version first. */
+export interface ProjectExport {
+  project: ProjectSummary;
+  versions: ProjectVersionDetail[];
 }
 
 export interface ProjectListResponse {

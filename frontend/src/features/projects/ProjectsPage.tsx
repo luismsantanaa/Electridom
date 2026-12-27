@@ -5,6 +5,7 @@ import {
   ArrowUpDown,
   ChevronLeft,
   ChevronRight,
+  Eye,
   FolderKanban,
   Loader2,
   MoreHorizontal,
@@ -12,6 +13,7 @@ import {
   Search,
   Trash2,
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
   useProjects,
@@ -299,7 +301,12 @@ export default function ProjectsPage() {
                         className="border-b border-border/60 last:border-0 hover:bg-muted/30 transition-colors"
                       >
                         <td className="px-4 py-3 font-medium text-foreground">
-                          {project.projectName}
+                          <Link
+                            to={`/projects/${project.projectId}`}
+                            className="text-primary underline-offset-4 hover:underline"
+                          >
+                            {project.projectName}
+                          </Link>
                         </td>
                         <td className="hidden max-w-[240px] truncate px-4 py-3 text-muted-foreground md:table-cell">
                           {project.description || '—'}
@@ -331,6 +338,12 @@ export default function ProjectsPage() {
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
+                              <DropdownMenuItem asChild>
+                                <Link to={`/projects/${project.projectId}`}>
+                                  <Eye className="size-4" />
+                                  Ver cálculos
+                                </Link>
+                              </DropdownMenuItem>
                               <DropdownMenuItem
                                 variant="destructive"
                                 onClick={() => setDeleteTarget(project)}

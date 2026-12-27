@@ -5,6 +5,7 @@ import type {
   ProjectListParams,
   CreateProjectRequest,
   ProjectStats,
+  ProjectExport,
 } from '../types/project.types';
 
 export const projectsApi = {
@@ -31,6 +32,11 @@ export const projectsApi = {
 
   get: async (projectId: string): Promise<ProjectSummary> => {
     const response = await apiClient.get<ProjectSummary>(`/v1/projects/${projectId}`);
+    return response.data;
+  },
+
+  export: async (projectId: string): Promise<ProjectExport> => {
+    const response = await apiClient.get<ProjectExport>(`/v1/projects/${projectId}/export`);
     return response.data;
   },
 

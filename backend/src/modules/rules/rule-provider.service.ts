@@ -28,15 +28,11 @@ export class RuleProviderService {
     this.cacheTtl = this.configService.get<number>('RULE_CACHE_TTL_MS', 60000);
   }
 
-  async getNumber(
+  /** Valor de una rule configurada, o undefined si nadie la configuró. */
+  async findNumber(
     code: string,
-    opts?: {
-      fallback?: number;
-      warnings: string[];
-      ruleSetId?: string;
-      effectiveDate?: string;
-    },
-  ): Promise<number> {
+    opts?: { ruleSetId?: string; effectiveDate?: string },
+  ): Promise<number | undefined> {
     const cacheKey = this.getCacheKey(
       code,
       opts?.ruleSetId,
@@ -101,6 +97,22 @@ export class RuleProviderService {
         timestamp: Date.now(),
         ruleSetId: opts?.ruleSetId,
       });
+    }
+
+    return ruleValue;
+  }
+
+  async getNumber(
+    code: string,
+    opts?: {
+      fallback?: number;
+      warnings: string[];
+      ruleSetId?: string;
+      effectiveDate?: string;
+    },
+  ): Promise<number> {
+    const ruleValue = await this.findNumber(code, opts);
+    if (ruleValue !== undefined) {
       return ruleValue;
     }
 
