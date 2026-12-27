@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '@features/auth/useAuth';
-import { useNavigate, NavLink } from 'react-router-dom';
-import { LogOut, Menu, Zap } from 'lucide-react';
+import { Link, useNavigate, NavLink } from 'react-router-dom';
+import { CircleUserRound, LogOut, Menu, Zap } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 import { NAV_ITEMS } from './nav-items';
 import { Button } from '@/components/ui/button';
@@ -44,10 +44,15 @@ export default function Header() {
       </div>
       <div className="flex shrink-0 items-center gap-1 sm:gap-2">
         {user && (
-          <span className="hidden text-sm text-foreground sm:inline">
+          <span className="hidden text-sm text-foreground lg:inline">
             {user.name} {user.apellido}
           </span>
         )}
+        <Button asChild variant="ghost" size="icon" className="text-muted-foreground">
+          <Link to="/account" aria-label="Mi cuenta">
+            <CircleUserRound className="size-4" />
+          </Link>
+        </Button>
         <ThemeToggle />
         <Separator orientation="vertical" className="mx-1 hidden h-6 sm:block" />
         <Button

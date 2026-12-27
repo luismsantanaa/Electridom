@@ -11,7 +11,8 @@ const CalculatorPage = lazy(() => import('@features/calc/CalculatorPage'));
 const ProjectsPage = lazy(() => import('@features/projects/ProjectsPage'));
 const ProjectDetailPage = lazy(() => import('@features/projects/ProjectDetailPage'));
 const PlansPage = lazy(() => import('@features/plans/PlansPage'));
-const UnifilarPage = lazy(() => import('@features/calc/UnifilarPage'));
+const RulesPage = lazy(() => import('@features/rules/RulesPage'));
+const AccountPage = lazy(() => import('@features/account/AccountPage'));
 
 function PageFallback() {
   return (
@@ -80,16 +81,26 @@ export default function AppRoutes() {
               }
             />
             <Route
-              path="/unifilar"
+              path="/rules"
               element={
                 <LazyPage>
-                  <UnifilarPage />
+                  <RulesPage />
+                </LazyPage>
+              }
+            />
+            <Route
+              path="/account"
+              element={
+                <LazyPage>
+                  <AccountPage />
                 </LazyPage>
               }
             />
           </Route>
 
           {/* Redirects */}
+          {/* The diagram is now part of each project */}
+          <Route path="/unifilar" element={<Navigate to="/projects" replace />} />
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>

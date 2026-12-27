@@ -53,14 +53,24 @@ describe('projectsApi', () => {
     expect(result).toEqual(mockResponse.data);
   });
 
-  it('should export a project with all its versions', async () => {
-    const mockResponse = { data: { project: { projectId: '123' }, versions: [] } };
-    mockGet.mockResolvedValueOnce(mockResponse);
+  it('should save another version of a project', async () => {
+    const version = { input: { rooms: [] } } as never;
+    mockPost.mockResolvedValueOnce({ data: { versionNumber: 2 } });
 
-    const result = await projectsApi.export('123');
+    const result = await projectsApi.addVersion('123', version);
 
-    expect(mockGet).toHaveBeenCalledWith('/v1/projects/123/export');
-    expect(result).toEqual(mockResponse.data);
+    expect(mockPost).toHaveBeenCalledWith('/v1/projects/123/versions', version);
+    expect(result).toEqual({ versionNumber: 2 });
+  });
+
+  it('should download the report of a version as a file', async () => {
+    const blob = new Blob(['%PDF']);
+    mockGet.mockResolvedValueOnce({ data: blob });
+
+    expect(await projectsApi.versionReport('123', '9', 'pdf')).toBe(blob);
+    expect(mockGet).toHaveBeenCalledWith('/v1/projects/123/versions/9/report?format=pdf', {
+      responseType: 'blob',
+    });
   });
 
   it('should create a project', async () => {
@@ -69,8 +79,6 @@ describe('projectsApi', () => {
 
     const requestData = {
       projectName: 'New Project',
-      surfaces: [],
-      consumptions: [],
     };
 
     const result = await projectsApi.create(requestData);

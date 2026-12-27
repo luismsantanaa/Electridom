@@ -6,7 +6,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { RulesAdminService } from '../rules-admin/services/rules-admin.service';
-import { CatalogItemDto } from './dtos/dwelling-input.dto';
+import { CatalogItemDto, ChangeRulesDto } from './dtos/dwelling-input.dto';
 import { calculateDwelling, InvalidDwellingError } from './engine/engine';
 import { EDITION, RuleCode, RULES, RuleValues } from './engine/nec-2023';
 import type { DwellingInput, DwellingResult } from './engine/types';
@@ -46,6 +46,25 @@ export class DwellingService {
         defaultValue: rule.value,
       })),
     };
+  }
+
+  /** Only what differs from the code is stored; saved versions keep their own values. */
+  async changeRules(actor: string, { reason, rules }: ChangeRulesDto) {
+    const changed = rules.filter(({ code, value }) => RULES[code].value !== value);
+    await this.rulesAdminService.replaceActive(
+      reason,
+      actor,
+      changed.map(({ code, value }) => ({
+        code,
+        description: RULES[code].description,
+        numericValue: value,
+        unit: RULES[code].unit,
+        category: RULES[code].article,
+        source: EDITION,
+        isDefault: false,
+      })),
+    );
+    return this.rules();
   }
 
   async catalog(ownerId: string) {

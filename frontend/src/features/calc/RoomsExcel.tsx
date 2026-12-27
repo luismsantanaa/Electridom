@@ -8,6 +8,8 @@ import {
   type ExcelReading,
   type RoomsData,
 } from '@shared/utils/rooms-excel';
+import { downloadBlob } from '@shared/utils/download';
+import { wholeNumber } from '@shared/utils/dwelling-labels';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -41,12 +43,7 @@ export default function RoomsExcel({ current, onLoad }: RoomsExcelProps) {
   const download = async () => {
     setBusy('download');
     try {
-      const url = URL.createObjectURL(await buildRoomsExcel(current));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = FILE_NAME;
-      link.click();
-      URL.revokeObjectURL(url);
+      downloadBlob(await buildRoomsExcel(current), FILE_NAME);
     } catch {
       toast.error('No se pudo crear el archivo de Excel');
     } finally {
@@ -69,7 +66,7 @@ export default function RoomsExcel({ current, onLoad }: RoomsExcelProps) {
     }
   };
 
-  const nothing = !reading?.surfaces.length;
+  const nothing = !reading?.rooms.length;
 
   return (
     <Card>
@@ -81,9 +78,9 @@ export default function RoomsExcel({ current, onLoad }: RoomsExcelProps) {
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-sm text-muted-foreground">
-          {current.surfaces.length
-            ? 'La plantilla ya trae los ambientes de esta página. Agrega los consumos y súbela.'
-            : 'Descarga la plantilla, llena los espacios y los consumos, y súbela.'}
+          {current.rooms.length
+            ? 'La plantilla ya trae los ambientes de esta página. Agrega los equipos y súbela.'
+            : 'Descarga la plantilla, llena los espacios y los equipos, y súbela.'}
         </p>
         <div className="flex flex-wrap gap-2">
           <Button
@@ -135,10 +132,10 @@ export default function RoomsExcel({ current, onLoad }: RoomsExcelProps) {
             <DialogHeader>
               <DialogTitle>{nothing ? 'No hay ambientes que cargar' : 'Revisa antes de cargar'}</DialogTitle>
               <DialogDescription>
-                {reading.file}: {count(reading.surfaces.length, 'ambiente', 'ambientes')} (
-                {reading.surfaces.reduce((sum, s) => sum + s.area_m2, 0).toFixed(2)} m²) y{' '}
-                {count(reading.consumptions.length, 'consumo', 'consumos')} (
-                {reading.consumptions.reduce((sum, c) => sum + c.power_w, 0)} W).
+                {reading.file}: {count(reading.rooms.length, 'ambiente', 'ambientes')} (
+                {reading.rooms.reduce((sum, r) => sum + r.areaM2, 0).toFixed(2)} m²) y{' '}
+                {count(reading.equipment.length, 'equipo', 'equipos')} (
+                {wholeNumber(reading.equipment.reduce((sum, e) => sum + e.watts * (e.quantity ?? 1), 0))} W).
               </DialogDescription>
             </DialogHeader>
 
@@ -159,7 +156,7 @@ export default function RoomsExcel({ current, onLoad }: RoomsExcelProps) {
             )}
             {!nothing && (
               <p className="text-sm text-muted-foreground">
-                Reemplaza los ambientes y consumos que hay ahora en la página.
+                Reemplaza los ambientes y equipos que hay ahora en la página.
               </p>
             )}
 
@@ -171,8 +168,8 @@ export default function RoomsExcel({ current, onLoad }: RoomsExcelProps) {
                 <Button
                   type="button"
                   onClick={() => {
-                    const { surfaces, consumptions } = reading;
-                    onLoad({ surfaces, consumptions });
+                    const { rooms, equipment } = reading;
+                    onLoad({ rooms, equipment });
                     setReading(null);
                     toast.success('Datos cargados desde Excel');
                   }}

@@ -8,13 +8,18 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   StreamableFile,
+  UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { Roles, UserRole } from '../../common/decorators/roles.decorator';
+import { RolesGuard } from '../../common/guards/roles.guard';
 import { User } from '../users/entities/user.entity';
 import {
   CatalogItemDto,
+  ChangeRulesDto,
   DwellingInputDto,
   ReportRequestDto,
 } from './dtos/dwelling-input.dto';
@@ -67,6 +72,16 @@ export class DwellingController {
   })
   rules() {
     return this.dwellingService.rules();
+  }
+
+  @Put('rules')
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.INGENIERO)
+  @ApiOperation({
+    summary: 'Cambiar valores de la norma para los cálculos nuevos',
+  })
+  changeRules(@CurrentUser() user: User, @Body() dto: ChangeRulesDto) {
+    return this.dwellingService.changeRules(user.email, dto);
   }
 
   @Get('equipment')

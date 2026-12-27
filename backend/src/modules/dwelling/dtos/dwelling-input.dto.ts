@@ -16,7 +16,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import type { Material } from '../engine/nec-2023';
+import { Material, RuleCode, RULES } from '../engine/nec-2023';
 import {
   Connection,
   CONNECTIONS,
@@ -223,6 +223,36 @@ export class ReportRequestDto {
   @ValidateNested()
   @Type(() => DwellingInputDto)
   input: DwellingInputDto;
+}
+
+export class RuleValueDto {
+  @ApiProperty({ enum: Object.keys(RULES) })
+  @IsIn(Object.keys(RULES))
+  code: RuleCode;
+
+  @ApiProperty()
+  @IsNumber()
+  @Min(0.0001)
+  @Max(1_000_000)
+  value: number;
+}
+
+export class ChangeRulesDto {
+  @ApiProperty({ example: 'Valores del reglamento local' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(200)
+  reason: string;
+
+  @ApiProperty({
+    type: [RuleValueDto],
+    description: 'Las que cambian. Las demás vuelven al valor de la norma',
+  })
+  @IsArray()
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => RuleValueDto)
+  rules: RuleValueDto[];
 }
 
 export class CatalogItemDto {

@@ -25,7 +25,9 @@ import type {
   CreateProjectRequest,
   ProjectSummary,
 } from '@shared/types/project.types';
+import { serverMessage } from '@shared/utils/download';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
@@ -105,9 +107,6 @@ export default function ProjectsPage() {
   const [form, setForm] = useState<CreateProjectRequest>({
     projectName: '',
     description: '',
-    surfaces: [],
-    consumptions: [],
-    computeNow: false,
   });
 
   const { data, isLoading, isError, isFetching } = useProjects(params);
@@ -151,13 +150,12 @@ export default function ProjectsPage() {
         setForm({
           projectName: '',
           description: '',
-          surfaces: [],
-          consumptions: [],
-          computeNow: false,
         });
         toast.success('Proyecto creado');
       },
-      onError: () => toast.error('No se pudo crear el proyecto'),
+      onError: (error) => {
+        void serverMessage(error, 'No se pudo crear el proyecto').then((text) => toast.error(text));
+      },
     });
   };
 
@@ -194,7 +192,18 @@ export default function ProjectsPage() {
       <Card>
         <CardHeader className="pb-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <CardTitle className="text-base">Listado</CardTitle>
+            <div className="flex flex-wrap items-center gap-4">
+              <CardTitle className="text-base">Listado</CardTitle>
+              <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Checkbox
+                  checked={params.includeArchived ?? false}
+                  onCheckedChange={(checked) =>
+                    setParams((prev) => ({ ...prev, page: 1, includeArchived: checked === true }))
+                  }
+                />
+                Mostrar archivados
+              </label>
+            </div>
             <form onSubmit={handleSearch} className="flex w-full gap-2 sm:max-w-sm">
               <div className="relative flex-1">
                 <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />

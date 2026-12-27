@@ -1,274 +1,254 @@
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
-import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
-import RoomsForm, { type RoomPlaces } from './RoomsForm';
-import DemandForm from './DemandForm';
-import CircuitsForm from './CircuitsForm';
-import FeederForm from './FeederForm';
-import GroundingForm from './GroundingForm';
-import ResultsView from './ResultsView';
-import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { ArrowLeft, Eraser, Loader2, Save } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { dwellingApi } from '@shared/api/dwelling.api';
 import { plansApi } from '@shared/api/plans.api';
+import { projectsApi } from '@shared/api/projects.api';
+import type { Calculation, DwellingInput } from '@shared/types/dwelling.types';
+import { serverMessage } from '@shared/utils/download';
 import { planRooms } from '@shared/utils/plan-rooms';
-import type {
-  RoomsResponse,
-  DemandResponse,
-  CircuitsResponse,
-  FeederResponse,
-  GroundingResponse,
-  ReportSteps,
-} from '@shared/types/calc.types';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { type Draft, emptyDraft, hasWork, readDraft, storeDraft } from './draft';
+import DwellingForm from './DwellingForm';
+import ReportButtons from './ReportButtons';
+import RunResults from './RunResults';
+import SaveRunDialog from './SaveRunDialog';
 
-const steps = [
-  { key: 'rooms', label: 'Habitaciones', code: 'CE-01' },
-  { key: 'demand', label: 'Demanda', code: 'CE-02' },
-  { key: 'circuits', label: 'Circuitos', code: 'CE-03' },
-  { key: 'feeder', label: 'Alimentador', code: 'CE-04' },
-  { key: 'grounding', label: 'Puesta a Tierra', code: 'CE-05' },
-  { key: 'results', label: 'Resultados', code: 'Fin' },
-];
+/** What the address asks to open: a plan or a saved version. */
+async function openSource(params: URLSearchParams): Promise<Draft | null> {
+  const planId = params.get('planId');
+  const projectId = params.get('projectId');
+  const versionId = params.get('versionId');
+  if (projectId && versionId) {
+    const version = await projectsApi.getVersion(projectId, versionId);
+    if (!version.input) throw new Error('legacy');
+    // The plan still knows where the rooms are
+    const places = version.planId
+      ? await plansApi
+          .getResult(version.planId)
+          .then((plan) => planRooms(plan.spaces).places)
+          .catch(() => ({}))
+      : {};
+    return {
+      ...emptyDraft(),
+      input: version.input,
+      places,
+      planId: version.planId ?? undefined,
+      project: { id: projectId, name: version.projectName, version: version.versionNumber },
+    };
+  }
+  if (planId) {
+    const { rooms, excluded, places } = planRooms((await plansApi.getResult(planId)).spaces);
+    const draft = emptyDraft();
+    return { ...draft, input: { ...draft.input, rooms }, excluded, places, planId };
+  }
+  return null;
+}
 
-const REQUEST_KEYS = [
-  'roomsData',
-  'demandData',
-  'circuitsData',
-  'feederData',
-  'groundingData',
-] as const;
+const sourceName = (params: URLSearchParams) =>
+  params.get('planId') ? 'el plano' : 'el proyecto guardado';
+
+/** Names and spaces at the ends do not matter to the user, but they do to the server. */
+const clean = (input: DwellingInput): DwellingInput => ({
+  ...input,
+  rooms: input.rooms.map((r) => ({ ...r, name: r.name.trim() })),
+  equipment: input.equipment.map((e) => ({ ...e, name: e.name.trim() })),
+});
 
 export default function CalculatorPage() {
-  const [step, setStep] = useState(0);
-  const [roomsResult, setRoomsResult] = useState<RoomsResponse | null>(null);
-  const [demandResult, setDemandResult] = useState<DemandResponse | null>(null);
-  const [circuitsResult, setCircuitsResult] = useState<CircuitsResponse | null>(null);
-  const [feederResult, setFeederResult] = useState<FeederResponse | null>(null);
-  const [groundingResult, setGroundingResult] = useState<GroundingResponse | null>(null);
+  const [params, setParams] = useSearchParams();
+  const [draft, setDraft] = useState<Draft>(() => readDraft() ?? emptyDraft());
+  const [run, setRun] = useState<{ input: DwellingInput; calculation: Calculation } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [resolved, setResolved] = useState(() => !params.toString());
+  const top = useRef<HTMLDivElement>(null);
 
-  const [searchParams] = useSearchParams();
-  const planId = searchParams.get('planId');
-  const plan = useQuery({
-    queryKey: ['plan-rooms', planId],
-    queryFn: async () => planRooms((await plansApi.getResult(planId!)).spaces),
-    enabled: !!planId,
-    // Never replace the form while the user is filling it in
+  const source = useQuery({
+    queryKey: ['calculator-source', params.toString()],
+    queryFn: () => openSource(params),
+    enabled: !resolved,
     staleTime: Infinity,
     gcTime: 0,
+    retry: false,
   });
-  const [places, setPlaces] = useState<RoomPlaces>({});
-  const [requests, setRequests] = useState<Partial<ReportSteps>>({});
 
-  // Later steps are built on earlier ones, so recalculating a step discards them
-  const completeStep = (done: number, request: Partial<ReportSteps>) => {
-    const setters = [
-      setRoomsResult,
-      setDemandResult,
-      setCircuitsResult,
-      setFeederResult,
-      setGroundingResult,
-    ];
-    setters.slice(done + 1).forEach((clear) => clear(null));
-    const keep = REQUEST_KEYS.slice(0, done);
-    setRequests((prev) => ({
-      ...Object.fromEntries(keep.map((key) => [key, prev[key]])),
-      ...request,
-    }));
-    goNext();
-  };
+  useEffect(() => storeDraft(draft), [draft]);
 
-  const voltage = roomsResult?.totales.voltage_v || 120;
-  const phases = roomsResult?.totales.phases || 1;
-  const totalVA = demandResult?.totales_diversificados.carga_total_diversificada_va || 0;
-  const totalA = demandResult?.totales_diversificados.corriente_total_diversificada_a || 0;
+  const start = useCallback(
+    (next: Draft | null) => {
+      if (next) {
+        setDraft(next);
+        setRun(null);
+      }
+      setResolved(true);
+      // Reloading the page must continue the draft, not open the source again
+      setParams({}, { replace: true });
+    },
+    [setParams],
+  );
 
-  const completed = [
-    !!roomsResult,
-    !!demandResult,
-    !!circuitsResult,
-    !!feederResult,
-    !!groundingResult,
-    !!(roomsResult || demandResult || circuitsResult || feederResult || groundingResult),
-  ];
+  // Nothing to lose: open it without asking
+  const opened = source.data;
+  const conflict = !resolved && !!opened && hasWork(draft);
+  useEffect(() => {
+    if (!resolved && opened && !hasWork(draft)) start(opened);
+  }, [resolved, opened, draft, start]);
 
-  const progressPct = ((step + 1) / steps.length) * 100;
+  const calculate = useMutation({
+    mutationFn: async (input: DwellingInput) => {
+      try {
+        return { input, calculation: await dwellingApi.calculate(input) };
+      } catch (error) {
+        throw new Error(await serverMessage(error, 'No se pudo calcular. Intenta de nuevo.'), {
+          cause: error,
+        });
+      }
+    },
+    onSuccess: (result) => {
+      setRun(result);
+      top.current?.scrollIntoView?.({ block: 'start' });
+    },
+  });
 
-  const goNext = () => setStep((s) => Math.min(steps.length - 1, s + 1));
+  const title = draft.project?.name ?? 'Vivienda';
 
   return (
-    <div className="space-y-6 motion-safe:animate-[fadeIn_200ms_ease-out]">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          Calculadora Eléctrica
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Flujo NEC 2023 — paso {step + 1} de {steps.length}: {steps[step].label}
-        </p>
-      </div>
-
-      {/* Progress bar */}
-      <div
-        className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
-        role="progressbar"
-        aria-valuenow={step + 1}
-        aria-valuemin={1}
-        aria-valuemax={steps.length}
-        aria-label="Progreso del cálculo"
-      >
-        <div
-          className="h-full rounded-full bg-primary transition-all duration-300 motion-reduce:transition-none"
-          style={{ width: `${progressPct}%` }}
-        />
-      </div>
-
-      {/* Step tabs */}
-      <nav
-        className="flex gap-1 overflow-x-auto rounded-lg border border-border bg-muted/50 p-1"
-        aria-label="Pasos de la calculadora"
-      >
-        {steps.map((s, i) => {
-          const isActive = step === i;
-          const isDone = completed[i] && i < step;
-          return (
-            <button
-              key={s.key}
-              type="button"
-              onClick={() => setStep(i)}
-              className={cn(
-                'flex min-w-0 shrink-0 items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors duration-150',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                isActive
-                  ? 'bg-card text-primary shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              <span
-                className={cn(
-                  'flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold',
-                  isActive && 'bg-primary text-primary-foreground',
-                  isDone && !isActive && 'bg-primary/15 text-primary',
-                  !isActive && !isDone && 'bg-muted-foreground/15 text-muted-foreground',
-                )}
+    <div ref={top} className="space-y-6 motion-safe:animate-[fadeIn_200ms_ease-out]">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            Calculadora Eléctrica
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {draft.project ? (
+              <>
+                A partir de{' '}
+                <Link
+                  to={`/projects/${draft.project.id}?version=${draft.project.version}`}
+                  className="text-primary underline-offset-4 hover:underline"
+                >
+                  {draft.project.name}, versión {draft.project.version}
+                </Link>
+              </>
+            ) : (
+              'Instalación completa de una vivienda según el NEC 2023'
+            )}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {run ? (
+            <>
+              <Button type="button" variant="outline" size="sm" onClick={() => setRun(null)}>
+                <ArrowLeft className="size-4" />
+                Cambiar datos
+              </Button>
+              <ReportButtons
+                title={title}
+                request={(format) => dwellingApi.report(title, format, run.input)}
+              />
+              <Button type="button" size="sm" onClick={() => setSaving(true)}>
+                <Save className="size-4" />
+                Guardar
+              </Button>
+            </>
+          ) : (
+            hasWork(draft) &&
+            resolved && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setDraft(emptyDraft())}
               >
-                {isDone ? <Check className="size-3" aria-hidden /> : i + 1}
-              </span>
-              <span className="hidden sm:inline">{s.code}</span>
-              <span className="truncate">{s.label}</span>
-            </button>
-          );
-        })}
-      </nav>
+                <Eraser className="size-4" />
+                Empezar de nuevo
+              </Button>
+            )
+          )}
+        </div>
+      </div>
 
-      {step === 0 && planId && (
-        <Alert variant={plan.isError ? 'destructive' : 'default'}>
-          <AlertDescription>
-            {plan.isError
-              ? 'No se pudieron cargar los espacios del plano. Puedes escribirlos a mano.'
-              : plan.data
-                ? `${plan.data.surfaces.length} ambientes cargados del plano. Revisa sus áreas y agrega los consumos.`
-                : 'Cargando los espacios del plano…'}
+      {source.isError && !resolved && (
+        <Alert variant="destructive">
+          <AlertDescription className="flex flex-wrap items-center gap-3">
+            No se pudo abrir {sourceName(params)}.
+            <Button type="button" variant="outline" size="sm" onClick={() => start(null)}>
+              Continuar sin él
+            </Button>
           </AlertDescription>
         </Alert>
       )}
 
-      {/* Step content */}
-      <div
-        key={step}
-        className="motion-safe:animate-[fadeIn_200ms_ease-out]"
-      >
-        {step === 0 && !plan.isLoading && (
-          <RoomsForm
-            initial={
-              requests.roomsData ??
-              (plan.data && { surfaces: plan.data.surfaces, consumptions: [] })
-            }
-            excluded={plan.data?.excluded}
-            places={{ ...plan.data?.places, ...places }}
-            onComplete={(data, request, onPlan) => {
-              setPlaces(onPlan);
-              setRoomsResult(data);
-              completeStep(0, { roomsData: request });
-            }}
-          />
-        )}
-        {step === 1 && (
-          <DemandForm
-            roomsResult={roomsResult}
-            onComplete={(data, request) => {
-              setDemandResult(data);
-              completeStep(1, { demandData: request });
-            }}
-          />
-        )}
-        {step === 2 && (
-          <CircuitsForm
-            roomsResult={roomsResult}
-            demandResult={demandResult}
-            onComplete={(data, request) => {
-              setCircuitsResult(data);
-              completeStep(2, { circuitsData: request });
-            }}
-          />
-        )}
-        {step === 3 && (
-          <FeederForm
-            demandResult={demandResult}
-            circuitsResult={circuitsResult}
-            places={places}
-            voltage={voltage}
-            phases={phases}
-            onComplete={(data, request) => {
-              setFeederResult(data);
-              completeStep(3, { feederData: request });
-            }}
-          />
-        )}
-        {step === 4 && (
-          <GroundingForm
-            feederResult={feederResult}
-            voltage={voltage}
-            phases={phases}
-            totalVA={totalVA}
-            totalA={totalA}
-            onComplete={(data, request) => {
-              setGroundingResult(data);
-              completeStep(4, { groundingData: request });
-            }}
-          />
-        )}
-        {step === 5 && (
-          <ResultsView
-            rooms={roomsResult}
-            demand={demandResult}
-            circuits={circuitsResult}
-            feeder={feederResult}
-            grounding={groundingResult}
-            requests={requests}
-          />
-        )}
-      </div>
+      {!resolved && source.isLoading && (
+        <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
+          <Loader2 className="size-4 animate-spin" />
+          Abriendo {sourceName(params)}…
+        </p>
+      )}
 
-      {/* Navigation */}
-      <div className="flex justify-between gap-3 border-t border-border pt-4">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => setStep(Math.max(0, step - 1))}
-          disabled={step === 0}
-        >
-          <ChevronLeft className="size-4" />
-          Anterior
-        </Button>
-        <Button
-          type="button"
-          onClick={() => setStep(Math.min(steps.length - 1, step + 1))}
-          disabled={step === steps.length - 1}
-        >
-          Siguiente
-          <ChevronRight className="size-4" />
-        </Button>
-      </div>
+      {conflict && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Tienes un cálculo sin guardar</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              {draft.project ? `Viene de ${draft.project.name}. ` : ''}Tiene{' '}
+              {draft.input.rooms.length} ambientes y {draft.input.equipment.length} equipos. Si
+              abres {sourceName(params)}, se pierde.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => start(null)}>
+                Seguir con lo que tenía
+              </Button>
+              <Button type="button" size="sm" onClick={() => start(opened)}>
+                Abrir {sourceName(params)}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {resolved && !run && (
+        <>
+          {calculate.isError && (
+            <Alert variant="destructive">
+              <AlertDescription>{calculate.error.message}</AlertDescription>
+            </Alert>
+          )}
+          <DwellingForm
+            draft={draft}
+            onChange={setDraft}
+            onSubmit={() => calculate.mutate(clean(draft.input))}
+            calculating={calculate.isPending}
+          />
+        </>
+      )}
+
+      {run && (
+        <RunResults
+          title={title}
+          input={run.input}
+          result={run.calculation.result}
+          diagram={run.calculation.diagram}
+        />
+      )}
+
+      {run && saving && (
+        <SaveRunDialog
+          open
+          onClose={() => setSaving(false)}
+          version={{ input: run.input, planId: draft.planId }}
+          project={draft.project}
+          onSaved={(project) => {
+            setSaving(false);
+            setDraft((d) => ({ ...d, project }));
+          }}
+        />
+      )}
     </div>
   );
 }

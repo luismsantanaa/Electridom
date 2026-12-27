@@ -1,62 +1,74 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { projectsApi } from '@shared/api/projects.api';
-import type { ProjectExport, ProjectVersionDetail } from '@shared/types/project.types';
+import type { ProjectDetail, VersionDetail, VersionSummary } from '@shared/types/project.types';
+import { electricHouse, gasHouse } from '@/test/fixtures/runs';
+import { compareVersions, isComplete } from './compare';
 import ProjectDetailPage from './ProjectDetailPage';
 
-vi.mock('@shared/api/projects.api', () => ({ projectsApi: { export: vi.fn() } }));
+vi.mock('@shared/api/projects.api', () => ({
+  projectsApi: { get: vi.fn(), getVersion: vi.fn(), update: vi.fn(), versionReport: vi.fn() },
+}));
 
-const mockExport = vi.mocked(projectsApi.export);
-const DEFAULT_RULE = 'rule LUZ_VA_POR_M2 usa value por defecto (100). TODO validar con RIE RD.';
+const summary = (versionNumber: number, extra: Partial<VersionSummary> = {}): VersionSummary => ({
+  versionId: `id-${versionNumber}`,
+  versionNumber,
+  createdAt: '2026-12-26T12:00:00.000Z',
+  note: null,
+  demandVA: 1000,
+  legacy: false,
+  ...extra,
+});
 
-function version(versionNumber: number, totalVA: number, note?: string): ProjectVersionDetail {
-  return {
-    versionId: `version-${versionNumber}`,
-    versionNumber,
-    createdAt: '2026-12-26T12:00:00.000Z',
-    note,
-    input: {
-      surfaces: [
-        { environment: 'Cocina', areaM2: 10.5 },
-        { environment: 'Sala', areaM2: 20 },
-      ],
-      consumptions: [
-        { name: 'Nevera', environment: 'Cocina', watts: 600 },
-        { name: 'TV', environment: 'Sala', watts: 120 },
-      ],
-      opciones: { tensionV: 120, monofasico: true },
-    },
-    output: {
-      cargasPorAmbiente: [
-        { environment: 'Cocina', iluminacionVA: 1050.0000000000002, tomasVA: 600, cargasFijasVA: 0, totalVA: 1650 },
-        { environment: 'Sala', iluminacionVA: 2000, tomasVA: 120, cargasFijasVA: 0, totalVA: 2120 },
-      ],
-      totales: { totalConectadaVA: totalVA, demandaEstimadaVA: totalVA - 70 },
-      warnings: [DEFAULT_RULE, DEFAULT_RULE],
-    },
-  };
-}
+const detail = (number: number, run: typeof gasHouse): VersionDetail => ({
+  ...summary(number),
+  projectId: 'p1',
+  projectName: 'Casa',
+  planId: null,
+  input: run.input,
+  result: run.calculation.result,
+  diagram: run.calculation.diagram,
+  previous: null,
+});
 
-function project(versions: ProjectVersionDetail[]): ProjectExport {
-  return {
-    project: {
-      projectId: 'p1',
-      projectName: 'Casa de prueba',
-      status: 'ACTIVE',
-      createdAt: '2026-12-26T12:00:00.000Z',
-      updatedAt: '2026-12-26T12:00:00.000Z',
-    },
-    versions,
-  };
-}
+const old: VersionDetail = {
+  ...summary(1, { legacy: true }),
+  projectId: 'p1',
+  projectName: 'Casa',
+  planId: null,
+  input: null,
+  result: null,
+  diagram: null,
+  previous: {
+    surfaces: [{ environment: 'Sala', areaM2: 20 }],
+    consumptions: [{ name: 'TV', environment: 'Sala', watts: 120 }],
+    connectedVA: 2120,
+    demandVA: 2050,
+  },
+};
 
-function renderPage(url = '/projects/p1') {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const VERSIONS: Record<string, VersionDetail> = {
+  'id-3': detail(3, electricHouse),
+  'id-2': detail(2, gasHouse),
+  'id-1': old,
+};
+
+const project: ProjectDetail = {
+  projectId: 'p1',
+  projectName: 'Casa',
+  description: 'Dos niveles',
+  status: 'ACTIVE',
+  createdAt: '2026-12-26T12:00:00.000Z',
+  updatedAt: '2026-12-26T12:00:00.000Z',
+  versions: [summary(3, { note: 'Con estufa' }), summary(2), summary(1, { legacy: true })],
+};
+
+const open = (url = '/projects/p1') => {
   render(
-    <QueryClientProvider client={client}>
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={[url]}>
         <Routes>
           <Route path="/projects/:projectId" element={<ProjectDetailPage />} />
@@ -64,82 +76,86 @@ function renderPage(url = '/projects/p1') {
       </MemoryRouter>
     </QueryClientProvider>,
   );
-}
+  return userEvent.setup();
+};
 
 describe('ProjectDetailPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(projectsApi.get).mockResolvedValue(project);
+    vi.mocked(projectsApi.getVersion).mockImplementation(async (_, id) => VERSIONS[id]);
   });
 
-  it('opens the latest version with its totals and loads by space', async () => {
-    mockExport.mockResolvedValueOnce(project([version(1, 3000), version(2, 3770, 'Corregidos')]));
-    renderPage();
-
-    expect(await screen.findByRole('heading', { name: 'Casa de prueba' })).toBeInTheDocument();
-    expect(mockExport).toHaveBeenCalledWith('p1');
-    expect(screen.getByText('Corregidos')).toBeInTheDocument();
-    expect(screen.getByText('3,770 VA')).toBeInTheDocument();
-    expect(screen.getByText('3,700 VA')).toBeInTheDocument();
-    expect(screen.getByText('30.50 m²')).toBeInTheDocument();
-
-    const kitchen = screen.getByRole('row', { name: /Cocina/ });
-    expect(within(kitchen).getByText('10.50')).toBeInTheDocument();
-    expect(within(kitchen).getByText('1,050')).toBeInTheDocument();
-    expect(within(kitchen).getByText('1,650')).toBeInTheDocument();
+  it('opens the latest version, ready to go on in the calculator', async () => {
+    open();
+    expect(await screen.findByText('32,708 VA')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Abrir en la Calculadora' })).toHaveAttribute(
+      'href',
+      '/calculator?projectId=p1&versionId=id-3',
+    );
   });
 
   it('opens the version named in the address', async () => {
-    mockExport.mockResolvedValueOnce(project([version(1, 3000), version(2, 3770)]));
-    renderPage('/projects/p1?version=1');
-
-    expect(await screen.findByText('3,000 VA')).toBeInTheDocument();
-    expect(screen.queryByText('3,770 VA')).not.toBeInTheDocument();
+    open('/projects/p1?version=2');
+    expect(await screen.findByText('7,221 VA')).toBeInTheDocument();
   });
 
-  it('lists the appliances saved with the version', async () => {
-    mockExport.mockResolvedValueOnce(project([version(1, 3770)]));
-    renderPage();
+  it('compares two versions', async () => {
+    const user = open();
+    await user.click(await screen.findByLabelText('Versión para comparar'));
+    // The one of the previous engine cannot be compared
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    await user.click(screen.getByRole('option', { name: 'v2' }));
 
-    await userEvent.click(await screen.findByRole('tab', { name: /Aparatos/ }));
-
-    const fridge = screen.getByRole('row', { name: /Nevera/ });
-    expect(within(fridge).getByText('Cocina')).toBeInTheDocument();
-    expect(within(fridge).getByText('600')).toBeInTheDocument();
+    expect(await screen.findByRole('row', { name: /^Demanda/ })).toHaveTextContent(
+      'Demanda7,221 VA32,708 VA',
+    );
+    expect(screen.getByRole('row', { name: /^Estufa, Cocina/ })).toHaveTextContent('1 × 12,000 W');
   });
 
-  it('shows a repeated warning once, in plain words', async () => {
-    mockExport.mockResolvedValueOnce(project([version(1, 3770)]));
-    renderPage();
-
-    expect(await screen.findAllByText(/LUZ_VA_POR_M2/)).toHaveLength(1);
-    expect(screen.queryByText(/TODO/)).not.toBeInTheDocument();
+  it('shows what the previous engine saved, without offering to reopen it', async () => {
+    open('/projects/p1?version=1');
+    expect(await screen.findByText('2,120 VA')).toBeInTheDocument();
+    expect(screen.getByText(/motor anterior/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Abrir en la Calculadora' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reporte PDF' })).not.toBeInTheDocument();
   });
 
-  it('marks only the versions saved with the old formula', async () => {
-    const current = version(2, 3770);
-    current.output.warnings = [];
-    mockExport.mockResolvedValue(project([version(1, 3000), current]));
-
-    renderPage('/projects/p1?version=1');
-    expect(await screen.findByText(/fórmula anterior/)).toBeInTheDocument();
-    cleanup();
-
-    renderPage();
-    expect(await screen.findByText('3,770 VA')).toBeInTheDocument();
-    expect(screen.queryByText(/fórmula anterior/)).not.toBeInTheDocument();
+  it('renames and archives', async () => {
+    vi.mocked(projectsApi.update).mockResolvedValue(project);
+    const user = open();
+    await user.click(await screen.findByRole('button', { name: 'Editar' }));
+    await user.clear(screen.getByLabelText('Nombre'));
+    await user.type(screen.getByLabelText('Nombre'), 'Casa azul');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() =>
+      expect(projectsApi.update).toHaveBeenCalledWith('p1', {
+        projectName: 'Casa azul',
+        description: 'Dos niveles',
+      }),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Archivar' }));
+    await waitFor(() =>
+      expect(projectsApi.update).toHaveBeenLastCalledWith('p1', { status: 'ARCHIVED' }),
+    );
   });
 
-  it('says so when the project has no calculations', async () => {
-    mockExport.mockResolvedValueOnce(project([]));
-    renderPage();
+  it('explains an empty project and one that cannot be loaded', async () => {
+    vi.mocked(projectsApi.get).mockResolvedValueOnce({ ...project, versions: [] });
+    open();
+    expect(
+      await screen.findByText('Este proyecto no tiene cálculos guardados'),
+    ).toBeInTheDocument();
 
-    expect(await screen.findByText('Este proyecto no tiene cálculos guardados')).toBeInTheDocument();
-  });
-
-  it('says so when the project cannot be loaded', async () => {
-    mockExport.mockRejectedValueOnce(new Error('404'));
-    renderPage();
-
+    vi.mocked(projectsApi.get).mockRejectedValueOnce(new Error('404'));
+    open();
     expect(await screen.findByText('No se pudo cargar el proyecto.')).toBeInTheDocument();
+  });
+});
+
+describe('compareVersions', () => {
+  it('finds nothing between equal runs', () => {
+    const version = VERSIONS['id-2'];
+    expect(isComplete(version) && compareVersions(version, version)).toEqual([]);
   });
 });

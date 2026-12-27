@@ -1,59 +1,62 @@
 import apiClient from './client';
+import type { ReportFormat } from './dwelling.api';
 import type {
-  ProjectSummary,
-  ProjectListResponse,
-  ProjectListParams,
   CreateProjectRequest,
+  NewVersion,
+  ProjectDetail,
+  ProjectListParams,
+  ProjectListResponse,
   ProjectStats,
-  ProjectExport,
+  UpdateProjectRequest,
+  VersionDetail,
 } from '../types/project.types';
 
+const BASE = '/v1/projects';
+
 export const projectsApi = {
-  stats: async (): Promise<ProjectStats> => {
-    const response = await apiClient.get<ProjectStats>('/v1/projects/stats');
-    return response.data;
-  },
+  stats: async (): Promise<ProjectStats> =>
+    (await apiClient.get<ProjectStats>(`${BASE}/stats`)).data,
 
   list: async (params?: ProjectListParams): Promise<ProjectListResponse> => {
-    const searchParams = new URLSearchParams();
-    if (params?.page) searchParams.set('page', String(params.page));
-    if (params?.pageSize) searchParams.set('pageSize', String(params.pageSize));
-    if (params?.q) searchParams.set('q', params.q);
-    if (params?.sort) searchParams.set('sort', params.sort);
-    if (params?.order) searchParams.set('order', params.order);
-    if (params?.includeArchived) searchParams.set('includeArchived', 'true');
-
-    const qs = searchParams.toString();
-    const response = await apiClient.get<ProjectListResponse>(
-      `/v1/projects${qs ? `?${qs}` : ''}`,
-    );
-    return response.data;
+    const search = new URLSearchParams();
+    if (params?.page) search.set('page', String(params.page));
+    if (params?.pageSize) search.set('pageSize', String(params.pageSize));
+    if (params?.q) search.set('q', params.q);
+    if (params?.sort) search.set('sort', params.sort);
+    if (params?.order) search.set('order', params.order);
+    if (params?.includeArchived) search.set('includeArchived', 'true');
+    const query = search.toString();
+    return (await apiClient.get<ProjectListResponse>(`${BASE}${query ? `?${query}` : ''}`)).data;
   },
 
-  get: async (projectId: string): Promise<ProjectSummary> => {
-    const response = await apiClient.get<ProjectSummary>(`/v1/projects/${projectId}`);
-    return response.data;
-  },
+  get: async (projectId: string): Promise<ProjectDetail> =>
+    (await apiClient.get<ProjectDetail>(`${BASE}/${projectId}`)).data,
 
-  export: async (projectId: string): Promise<ProjectExport> => {
-    const response = await apiClient.get<ProjectExport>(`/v1/projects/${projectId}/export`);
-    return response.data;
-  },
+  create: async (data: CreateProjectRequest): Promise<ProjectDetail> =>
+    (await apiClient.post<ProjectDetail>(BASE, data)).data,
 
-  create: async (data: CreateProjectRequest): Promise<ProjectSummary> => {
-    const response = await apiClient.post<ProjectSummary>('/v1/projects', data);
-    return response.data;
-  },
-
-  update: async (
-    projectId: string,
-    data: Partial<CreateProjectRequest>,
-  ): Promise<ProjectSummary> => {
-    const response = await apiClient.patch<ProjectSummary>(`/v1/projects/${projectId}`, data);
-    return response.data;
-  },
+  update: async (projectId: string, data: UpdateProjectRequest): Promise<ProjectDetail> =>
+    (await apiClient.patch<ProjectDetail>(`${BASE}/${projectId}`, data)).data,
 
   delete: async (projectId: string): Promise<void> => {
-    await apiClient.delete(`/v1/projects/${projectId}`);
+    await apiClient.delete(`${BASE}/${projectId}`);
   },
+
+  addVersion: async (projectId: string, version: NewVersion): Promise<VersionDetail> =>
+    (await apiClient.post<VersionDetail>(`${BASE}/${projectId}/versions`, version)).data,
+
+  getVersion: async (projectId: string, versionId: string): Promise<VersionDetail> =>
+    (await apiClient.get<VersionDetail>(`${BASE}/${projectId}/versions/${versionId}`)).data,
+
+  versionReport: async (
+    projectId: string,
+    versionId: string,
+    format: ReportFormat,
+  ): Promise<Blob> =>
+    (
+      await apiClient.get<Blob>(
+        `${BASE}/${projectId}/versions/${versionId}/report?format=${format}`,
+        { responseType: 'blob' },
+      )
+    ).data,
 };

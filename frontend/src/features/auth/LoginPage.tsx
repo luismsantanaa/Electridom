@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation, type Location } from 'react-router-dom';
 import { useAuth } from './useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,6 +10,15 @@ import { PasswordInput } from '@/shared/components/PasswordInput';
 import { ThemeToggle } from '@/shared/components/ThemeToggle';
 import { Zap } from 'lucide-react';
 
+/** Page to go back to. Only addresses of this application are accepted. */
+function nextPage(location: Location): string {
+  const { from } = (location.state ?? {}) as { from?: Location };
+  const next = from
+    ? from.pathname + from.search
+    : (new URLSearchParams(location.search).get('next') ?? '');
+  return /^\/(?![/\\]|login)/.test(next) ? next : '/dashboard';
+}
+
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -17,7 +26,7 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/dashboard';
+  const from = nextPage(location);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();

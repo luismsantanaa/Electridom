@@ -8,6 +8,7 @@ import {
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
+import { DataSource } from 'typeorm';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/config/app.setup';
 import { resetDatabase, signIn } from './utils/test-app';
@@ -82,15 +83,43 @@ describe('Access', () => {
     expect(open.filter((route) => !PUBLIC.includes(route))).toEqual([]);
   });
 
-  it('keeps the rules for administrators and engineers', async () => {
+  it('lets only administrators and engineers change the rules', async () => {
     const auth = await signIn(app, 'cliente');
     const http = request(app.getHttpServer());
+    const change = (value: number) =>
+      http
+        .put('/api/v1/dwelling/rules')
+        .set(auth)
+        .send({ reason: 'Prueba', rules: [{ code: 'LIGHTING_VA_PER_M2', value }] });
+    const current = async () =>
+      (
+        await http.get('/api/v1/dwelling/rules').set(auth).expect(200)
+      ).body.data.rules.find((r: { code: string }) => r.code === 'LIGHTING_VA_PER_M2').value;
 
-    await http.get('/api/v1/rulesets').set(auth).expect(200);
-    await http
-      .post('/api/v1/rulesets')
-      .set(auth)
-      .send({ name: 'Mías' })
-      .expect(403);
+    await change(40).expect(403);
+    expect(await current()).toBe(33);
+
+    await app
+      .get(DataSource)
+      .query(`UPDATE users SET role = 'ingeniero' WHERE email = 'cliente@e2e.test'`);
+    await change(40).expect(200);
+    await change(45).expect(200);
+    expect(await current()).toBe(45);
+    // Back to the value of the code
+    await change(33).expect(200);
+    expect(await current()).toBe(33);
+    await change(-1).expect(400);
+
+    const { body } = await http.get('/api/v1/rulesets').set(auth).expect(200);
+    expect(body.data.data.every((r: { status: string }) => r.status === 'RETIRED')).toBe(true);
+    expect(body.data.total).toBe(3);
+    const log = await app
+      .get(DataSource)
+      .query('SELECT "changeType", "beforeValue", "afterValue" FROM rule_change_logs ORDER BY creation_date');
+    expect(log).toEqual([
+      { changeType: 'CREATE', beforeValue: null, afterValue: 40 },
+      { changeType: 'UPDATE', beforeValue: 40, afterValue: 45 },
+      { changeType: 'DELETE', beforeValue: 45, afterValue: null },
+    ]);
   });
 });

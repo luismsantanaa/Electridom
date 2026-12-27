@@ -1,211 +1,176 @@
-import type { ReactNode } from 'react';
-import { ArrowLeft, Calculator } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { Archive, ArchiveRestore, ArrowLeft, Calculator, Loader2, Pencil } from 'lucide-react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { toast } from 'sonner';
+import ReportButtons from '@features/calc/ReportButtons';
+import RunResults from '@features/calc/RunResults';
+import Pick from '@features/calc/Pick';
+import { projectsApi } from '@shared/api/projects.api';
+import DataTable from '@shared/components/DataTable';
+import type { ProjectDetail, VersionDetail, VersionSummary } from '@shared/types/project.types';
+import { serverMessage } from '@shared/utils/download';
+import { wholeNumber } from '@shared/utils/dwelling-labels';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import type { ProjectVersionDetail } from '@shared/types/project.types';
-import { useProjectExport } from './useProjects';
+import { compareVersions, isComplete } from './compare';
+import { useProject, useUpdateProject, useVersion } from './useProjects';
 
-const DEFAULT_RULE_WARNING = /^rule (\S+) usa value por defecto \((.+?)\)/;
+const when = (date: string) =>
+  new Date(date).toLocaleString('es-DO', { dateStyle: 'medium', timeStyle: 'short' });
 
-/** Only versions saved before projects shared the calculator's formulas carry it. */
-const OLD_LIGHTING_WARNING = /^rule LUZ_VA_POR_M2 usa value por defecto/;
+function EditDialog({ project, onClose }: { project: ProjectDetail; onClose: () => void }) {
+  const [name, setName] = useState(project.projectName);
+  const [description, setDescription] = useState(project.description ?? '');
+  const [error, setError] = useState('');
+  const update = useUpdateProject();
 
-const whole = (value: number) => value.toLocaleString('es-DO', { maximumFractionDigits: 0 });
-const area = (value: number) =>
-  value.toLocaleString('es-DO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const sum = (values: number[]) => values.reduce((total, value) => total + Number(value), 0);
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    try {
+      await update.mutateAsync({
+        id: project.projectId,
+        data: { projectName: name.trim(), description: description.trim() },
+      });
+      toast.success('Proyecto actualizado');
+      onClose();
+    } catch (failure) {
+      setError(await serverMessage(failure, 'No se pudo actualizar el proyecto'));
+    }
+  };
 
-/** The engine repeats each warning once per space; one line per rule is enough. */
-function readableWarnings(warnings: string[]): string[] {
-  const lines = warnings.map((warning) => {
-    const match = DEFAULT_RULE_WARNING.exec(warning);
-    return match
-      ? `La regla ${match[1]} usó su valor por defecto (${match[2]}); falta validarla con el RIE RD.`
-      : warning;
-  });
-  return [...new Set(lines)];
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent aria-describedby={undefined}>
+        <form onSubmit={(event) => void submit(event)} className="space-y-4">
+          <DialogHeader>
+            <DialogTitle>Editar proyecto</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="edit-name">Nombre</Label>
+            <Input
+              id="edit-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={120}
+              required
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="edit-description">Descripción</Label>
+            <Input
+              id="edit-description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              maxLength={500}
+            />
+          </div>
+          {error && (
+            <Alert variant="destructive">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={update.isPending || !name.trim()}>
+              {update.isPending && <Loader2 className="size-4 animate-spin" />}
+              Guardar
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Comparison({
+  version,
+  others,
+}: {
+  version: VersionDetail;
+  others: VersionSummary[];
+}) {
+  const [otherId, setOtherId] = useState('');
+  const { data: other, isFetching } = useVersion(version.projectId, otherId || undefined);
+  if (!isComplete(version) || !others.length) return null;
+  const differences = other && isComplete(other) ? compareVersions(other, version) : null;
+
   return (
     <Card>
-      <CardContent>
-        <p className="text-sm text-muted-foreground">{label}</p>
-        <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">{value}</p>
+      <CardHeader>
+        <CardTitle className="text-base">Comparar con otra versión</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <Pick
+          label="Versión para comparar"
+          className="w-full sm:w-80"
+          value={otherId}
+          placeholder="Elige una versión"
+          options={others.map((v) => ({
+            value: v.versionId,
+            label: `v${v.versionNumber}${v.note ? `: ${v.note}` : ''}`,
+          }))}
+          onChange={setOtherId}
+        />
+        {isFetching && <Skeleton className="h-24 w-full" />}
+        {differences &&
+          (differences.length ? (
+            <DataTable
+              columns={[
+                { label: 'Concepto' },
+                { label: `v${other!.versionNumber}` },
+                { label: `v${version.versionNumber}` },
+              ]}
+              rows={differences.map((d) => [d.concept, d.before, d.after])}
+            />
+          ) : (
+            <p className="text-sm text-muted-foreground">No hay diferencias entre las dos.</p>
+          ))}
       </CardContent>
     </Card>
   );
 }
 
-interface Column {
-  label: string;
-  numeric?: boolean;
-}
-
-function DataTable({
-  columns,
-  rows,
-  footer,
-}: {
-  columns: Column[];
-  rows: ReactNode[][];
-  footer: ReactNode[];
-}) {
-  const align = (index: number) =>
-    columns[index].numeric ? 'px-4 py-3 text-right tabular-nums' : 'px-4 py-3 text-left';
+/** Versions of the previous engine: only what they saved. */
+function PreviousVersion({ version }: { version: VersionDetail }) {
+  const { previous } = version;
+  if (!previous) return null;
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b border-border bg-muted/50">
-            {columns.map((column, index) => (
-              <th key={column.label} scope="col" className={`${align(index)} font-medium`}>
-                {column.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((cells, row) => (
-            <tr key={row} className="border-b border-border/60 last:border-0 hover:bg-muted/30">
-              {cells.map((cell, index) => (
-                <td key={index} className={align(index)}>
-                  {cell}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr className="border-t border-border bg-muted/50 font-medium">
-            {footer.map((cell, index) => (
-              <td key={index} className={align(index)}>
-                {cell}
-              </td>
-            ))}
-          </tr>
-        </tfoot>
-      </table>
-    </div>
-  );
-}
-
-function VersionResults({ version }: { version: ProjectVersionDetail }) {
-  const { surfaces, consumptions, opciones } = version.input;
-  const { cargasPorAmbiente: loads, totales } = version.output;
-  const areas = new Map(surfaces.map((s) => [s.environment, Number(s.areaM2)]));
-  const totalArea = sum(surfaces.map((s) => s.areaM2));
-  const totalWatts = sum(consumptions.map((c) => c.watts));
-  const usesOldFormula = (version.output.warnings ?? []).some((w) => OLD_LIGHTING_WARNING.test(w));
-  const warnings = readableWarnings(version.output.warnings ?? []);
-
-  return (
-    <div className="space-y-6">
-      <p className="text-sm text-muted-foreground">
-        Calculado el {new Date(version.createdAt).toLocaleString('es-DO')}
-        {opciones?.tensionV ? ` · ${opciones.tensionV} V` : ''}
-        {version.note && (
-          <>
-            {' · '}
-            <span>{version.note}</span>
-          </>
-        )}
-      </p>
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Área total" value={`${area(totalArea)} m²`} />
-        <Stat label="Potencia de aparatos" value={`${whole(totalWatts)} W`} />
-        <Stat label="Carga conectada" value={`${whole(totales.totalConectadaVA)} VA`} />
-        <Stat label="Demanda estimada" value={`${whole(totales.demandaEstimadaVA)} VA`} />
-      </div>
-
-      {usesOldFormula && (
-        <Alert>
-          <AlertDescription>
-            Esta versión se guardó con la fórmula anterior, que cuenta más iluminación. Su total no
-            coincide con el de la Calculadora.
-          </AlertDescription>
-        </Alert>
-      )}
-
-      {warnings.length > 0 && (
-        <Alert>
-          <AlertDescription>
-            <ul className="space-y-1">
-              {warnings.map((warning) => (
-                <li key={warning}>{warning}</li>
-              ))}
-            </ul>
-          </AlertDescription>
-        </Alert>
-      )}
-
-      <Tabs defaultValue="spaces">
-        <TabsList>
-          <TabsTrigger value="spaces">Por espacio ({loads.length})</TabsTrigger>
-          <TabsTrigger value="appliances">Aparatos ({consumptions.length})</TabsTrigger>
-        </TabsList>
-        <TabsContent value="spaces">
-          <DataTable
-            columns={[
-              { label: 'Espacio' },
-              { label: 'Área (m²)', numeric: true },
-              { label: 'Iluminación (VA)', numeric: true },
-              { label: 'Tomas y aparatos (VA)', numeric: true },
-              { label: 'Cargas fijas (VA)', numeric: true },
-              { label: 'Total (VA)', numeric: true },
-            ]}
-            rows={loads.map((load) => {
-              const loadArea = areas.get(load.environment);
-              return [
-                load.environment,
-                loadArea === undefined ? '—' : area(loadArea),
-                whole(load.iluminacionVA),
-                whole(load.tomasVA),
-                whole(load.cargasFijasVA),
-                whole(load.totalVA),
-              ];
-            })}
-            footer={[
-              'Total',
-              area(totalArea),
-              whole(sum(loads.map((l) => l.iluminacionVA))),
-              whole(sum(loads.map((l) => l.tomasVA))),
-              whole(sum(loads.map((l) => l.cargasFijasVA))),
-              whole(sum(loads.map((l) => l.totalVA))),
-            ]}
-          />
-        </TabsContent>
-        <TabsContent value="appliances">
-          <DataTable
-            columns={[
-              { label: 'Aparato' },
-              { label: 'Espacio' },
-              { label: 'Potencia (W)', numeric: true },
-            ]}
-            rows={consumptions.map((c) => [c.name, c.environment, whole(Number(c.watts))])}
-            footer={['Total', '', whole(totalWatts)]}
-          />
-        </TabsContent>
-      </Tabs>
-
-      <p className="text-sm text-muted-foreground">
-        El proyecto guarda cargas y demanda. Los circuitos, el alimentador y la puesta a tierra se
-        calculan en la Calculadora.
-      </p>
+    <div className="space-y-4">
+      <Alert>
+        <AlertDescription>
+          Esta versión se calculó con el motor anterior. Se conserva como se guardó, pero no tiene
+          circuitos ni se puede reabrir en la Calculadora.
+        </AlertDescription>
+      </Alert>
+      <DataTable
+        columns={[{ label: 'Dato' }, { label: 'Valor' }]}
+        rows={[
+          ['Carga conectada', `${wholeNumber(previous.connectedVA)} VA`],
+          ['Demanda estimada', `${wholeNumber(previous.demandVA)} VA`],
+        ]}
+      />
+      <DataTable
+        columns={[{ label: 'Espacio' }, { label: 'Área (m²)', numeric: true }]}
+        rows={previous.surfaces.map((s) => [s.environment, Number(s.areaM2).toFixed(2)])}
+      />
+      <DataTable
+        columns={[{ label: 'Aparato' }, { label: 'Espacio' }, { label: 'Watts', numeric: true }]}
+        rows={previous.consumptions.map((c) => [c.name, c.environment, wholeNumber(c.watts)])}
+      />
     </div>
   );
 }
@@ -213,12 +178,28 @@ function VersionResults({ version }: { version: ProjectVersionDetail }) {
 export default function ProjectDetailPage() {
   const { projectId = '' } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { data, isLoading, isError } = useProjectExport(projectId);
+  const [editing, setEditing] = useState(false);
+  const { data: project, isLoading, isError } = useProject(projectId);
+  const update = useUpdateProject();
 
-  // Latest first; the address can name an older one
-  const versions = [...(data?.versions ?? [])].sort((a, b) => b.versionNumber - a.versionNumber);
+  // Newest first; the address can name an older one
+  const versions = project?.versions ?? [];
   const selected =
     versions.find((v) => String(v.versionNumber) === searchParams.get('version')) ?? versions[0];
+  const version = useVersion(projectId, selected?.versionId);
+  const archived = project?.status === 'ARCHIVED';
+
+  const toggleArchived = async () => {
+    try {
+      await update.mutateAsync({
+        id: projectId,
+        data: { status: archived ? 'ACTIVE' : 'ARCHIVED' },
+      });
+      toast.success(archived ? 'Proyecto restaurado' : 'Proyecto archivado');
+    } catch {
+      toast.error('No se pudo cambiar el estado del proyecto');
+    }
+  };
 
   return (
     <div className="space-y-6 motion-safe:animate-[fadeIn_200ms_ease-out]">
@@ -243,47 +224,116 @@ export default function ProjectDetailPage() {
         </Alert>
       )}
 
-      {data && (
+      {project && (
         <>
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                {data.project.projectName}
-              </h1>
-              <Badge variant={data.project.status === 'ACTIVE' ? 'default' : 'secondary'}>
-                {data.project.status === 'ACTIVE' ? 'Activo' : 'Archivado'}
-              </Badge>
-            </div>
-            {selected && (
-              <div className="flex items-center gap-2">
-                <Label htmlFor="project-version">Versión</Label>
-                <Select
-                  value={String(selected.versionNumber)}
-                  onValueChange={(value) => setSearchParams({ version: value }, { replace: true })}
-                >
-                  <SelectTrigger id="project-version" className="w-28">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {versions.map((v) => (
-                      <SelectItem key={v.versionId} value={String(v.versionNumber)}>
-                        v{v.versionNumber}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                  {project.projectName}
+                </h1>
+                <Badge variant={archived ? 'secondary' : 'default'}>
+                  {archived ? 'Archivado' : 'Activo'}
+                </Badge>
               </div>
-            )}
+              {project.description && (
+                <p className="text-sm text-muted-foreground">{project.description}</p>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>
+                <Pencil className="size-4" />
+                Editar
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={update.isPending}
+                onClick={() => void toggleArchived()}
+              >
+                {archived ? <ArchiveRestore className="size-4" /> : <Archive className="size-4" />}
+                {archived ? 'Restaurar' : 'Archivar'}
+              </Button>
+            </div>
           </div>
 
           {selected ? (
-            <VersionResults key={selected.versionId} version={selected} />
+            <>
+              <div className="flex flex-col gap-3 rounded-lg border border-border p-4 lg:flex-row lg:items-end lg:justify-between">
+                <div className="space-y-2">
+                  <Label htmlFor="project-version">Versión</Label>
+                  <Pick
+                    id="project-version"
+                    className="w-full sm:w-96"
+                    value={String(selected.versionNumber)}
+                    options={versions.map((v) => ({
+                      value: String(v.versionNumber),
+                      label: `v${v.versionNumber}${v.note ? `: ${v.note}` : ''}`,
+                    }))}
+                    onChange={(value) => setSearchParams({ version: value }, { replace: true })}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Guardada el {when(selected.createdAt)}
+                  </p>
+                </div>
+                {!selected.legacy && (
+                  <div className="flex flex-wrap gap-2">
+                    <ReportButtons
+                      title={`${project.projectName} v${selected.versionNumber}`}
+                      request={(format) =>
+                        projectsApi.versionReport(projectId, selected.versionId, format)
+                      }
+                    />
+                    <Button asChild size="sm">
+                      <Link
+                        to={`/calculator?projectId=${projectId}&versionId=${selected.versionId}`}
+                      >
+                        <Calculator className="size-4" />
+                        Abrir en la Calculadora
+                      </Link>
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              {version.isLoading && <Skeleton className="h-64 w-full" />}
+              {version.isError && (
+                <Alert variant="destructive">
+                  <AlertDescription>No se pudo cargar esta versión.</AlertDescription>
+                </Alert>
+              )}
+              {version.data &&
+                (isComplete(version.data) ? (
+                  <>
+                    <RunResults
+                      key={version.data.versionId}
+                      title={project.projectName}
+                      input={version.data.input}
+                      result={version.data.result}
+                      diagram={version.data.diagram ?? ''}
+                    />
+                    <Comparison
+                      key={`compare-${version.data.versionId}`}
+                      version={version.data}
+                      others={versions.filter(
+                        (v) => !v.legacy && v.versionId !== selected.versionId,
+                      )}
+                    />
+                  </>
+                ) : (
+                  <PreviousVersion version={version.data} />
+                ))}
+            </>
           ) : (
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">Este proyecto no tiene cálculos guardados</CardTitle>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-3">
+                <p className="text-sm text-muted-foreground">
+                  Haz un cálculo en la Calculadora y guárdalo en este proyecto.
+                </p>
                 <Button asChild variant="outline">
                   <Link to="/calculator">
                     <Calculator className="size-4" />
@@ -293,6 +343,7 @@ export default function ProjectDetailPage() {
               </CardContent>
             </Card>
           )}
+          {editing && <EditDialog project={project} onClose={() => setEditing(false)} />}
         </>
       )}
     </div>

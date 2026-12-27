@@ -23,6 +23,10 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
+/** Login page that comes back to where the user was. */
+const loginAddress = () =>
+  `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+
 // Response interceptor: handle 401 with token refresh
 let isRefreshing = false;
 let failedQueue: Array<{
@@ -53,7 +57,9 @@ apiClient.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    // A wrong password is an answer, not a session that ended
+    const signingIn = originalRequest?.url?.startsWith('/auth/login');
+    if (error.response?.status === 401 && !originalRequest._retry && !signingIn) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
@@ -74,7 +80,7 @@ apiClient.interceptors.response.use(
         isRefreshing = false;
         localStorage.removeItem('access_token');
         localStorage.removeItem('refresh_token');
-        window.location.href = '/login';
+        window.location.href = loginAddress();
         return Promise.reject(error);
       }
 
@@ -94,7 +100,7 @@ apiClient.interceptors.response.use(
         processQueue(refreshError, null);
         localStorage.removeItem('access_token');
         localStorage.removeItem('refresh_token');
-        window.location.href = '/login';
+        window.location.href = loginAddress();
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;
