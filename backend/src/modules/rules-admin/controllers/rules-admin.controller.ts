@@ -19,10 +19,10 @@ import {
   ApiBody,
   ApiParam,
   ApiQuery,
-  ApiSecurity,
 } from '@nestjs/swagger';
 import { RulesAdminService } from '../services/rules-admin.service';
-import { ApiKeyGuard } from '../../../common/guards/api-key.guard';
+import { Roles, UserRole } from '../../../common/decorators/roles.decorator';
+import { RolesGuard } from '../../../common/guards/roles.guard';
 import {
   CreateRuleSetDto,
   BulkUpsertRulesDto,
@@ -41,8 +41,8 @@ export class RulesAdminController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  @UseGuards(ApiKeyGuard)
-  @ApiSecurity('api-key')
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.INGENIERO)
   @ApiOperation({
     summary: 'Crear un nuevo conjunto de rules',
     description: 'Crea un nuevo RuleSet en estado DRAFT',
@@ -83,8 +83,8 @@ export class RulesAdminController {
 
   @Put(':ruleSetId/rules')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(ApiKeyGuard)
-  @ApiSecurity('api-key')
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.INGENIERO)
   @ApiOperation({
     summary: 'Cargar/actualizar rules en un RuleSet',
     description: 'Realiza bulk upsert de rules en un RuleSet DRAFT',
@@ -149,8 +149,8 @@ export class RulesAdminController {
 
   @Post(':ruleSetId/publish')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(ApiKeyGuard)
-  @ApiSecurity('api-key')
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.INGENIERO)
   @ApiOperation({
     summary: 'Publicar un RuleSet',
     description: 'Cambia el estado de DRAFT a ACTIVE',
@@ -189,8 +189,8 @@ export class RulesAdminController {
 
   @Post(':ruleSetId/retire')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(ApiKeyGuard)
-  @ApiSecurity('api-key')
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.INGENIERO)
   @ApiOperation({
     summary: 'Retirar un RuleSet',
     description: 'Cambia el estado de ACTIVE a RETIRED',
@@ -363,8 +363,8 @@ export class RulesAdminController {
 
   @Post('import')
   @HttpCode(HttpStatus.CREATED)
-  @UseGuards(ApiKeyGuard)
-  @ApiSecurity('api-key')
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.INGENIERO)
   @ApiOperation({
     summary: 'Importar un RuleSet',
     description: 'Importa un RuleSet desde formato JSON',

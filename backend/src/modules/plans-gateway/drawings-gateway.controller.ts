@@ -8,6 +8,8 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Request, Response } from 'express';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { User } from '../users/entities/user.entity';
 import { PlansGatewayService } from './plans-gateway.service';
 
 /**
@@ -29,6 +31,7 @@ export class DrawingsGatewayController {
     @Req() req: Request,
     @Res() res: Response,
     @Headers() headers: Record<string, string>,
+    @CurrentUser() user: User,
   ): Promise<void> {
     const raw = req.params.path;
     const path = Array.isArray(raw) ? raw.join('/') : raw || '';
@@ -44,6 +47,7 @@ export class DrawingsGatewayController {
         req,
         res,
         fullPath,
+        user.id,
         '/api/drawings',
       );
       return;
@@ -53,6 +57,7 @@ export class DrawingsGatewayController {
       req.method,
       fullPath,
       req.body,
+      user.id,
       headers,
       req.query as Record<string, unknown>,
       '/api/drawings',

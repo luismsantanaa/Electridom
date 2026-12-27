@@ -23,19 +23,16 @@ import { HealthModule } from './modules/health/health.module';
 import { InstallationTypesModule } from './modules/installation-types/installation-types.module';
 import { EnvironmentTypesModule } from './modules/environment-types/environment-types.module';
 import { ArtifactTypesModule } from './modules/artifact-types/artifact-types.module';
-import { RulesModule } from './modules/rules/rules.module';
-import { CalculationsModule } from './modules/calculations/calculations.module';
 import { EnvironmentModule } from './modules/environments/environment.module';
 import { LoadsModule } from './modules/loads/loads.module';
+import { DwellingModule } from './modules/dwelling/dwelling.module';
 import { ProjectsModule } from './modules/projects/projects.module';
 import { RulesAdminModule } from './modules/rules-admin/rules-admin.module';
 import { JwksModule } from './modules/jwks/jwks.module';
-import { AiModule } from './modules/ai/ai.module';
 import { LlmModule } from './modules/llm/llm.module';
 import { CommonModule } from './common/common.module';
 import { NormativesModule } from './modules/normatives/normatives.module';
-import { ExportsModule } from './modules/exports/exports.module';
-import { ModeladoModule } from './modules/modelado/modelado.module';
+import { SessionGuard } from './common/guards/session.guard';
 import { APP_INTERCEPTOR, APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
 import { ErrorInterceptor } from './common/interceptors/error.interceptor';
@@ -91,7 +88,10 @@ import { AppLoggerService } from './common/services/logger.service';
         password: configService.get('database.password'),
         database: configService.get('database.database'),
         entities: [__dirname + '/**/*.entity{.ts,.js}'],
-        synchronize: configService.get('env.nodeEnv') === 'development',
+        // The schema only changes through migrations, applied when the server starts
+        synchronize: false,
+        migrations: [__dirname + '/database/migrations/*{.ts,.js}'],
+        migrationsRun: true,
         logging: configService.get('env.nodeEnv') === 'development',
       }),
     }),
@@ -101,19 +101,15 @@ import { AppLoggerService } from './common/services/logger.service';
     InstallationTypesModule,
     EnvironmentTypesModule,
     ArtifactTypesModule,
-    RulesModule,
-    CalculationsModule,
+    DwellingModule,
     EnvironmentModule,
     LoadsModule,
     ProjectsModule,
     RulesAdminModule,
     JwksModule,
-    AiModule,
     LlmModule,
     CommonModule,
     NormativesModule,
-    ExportsModule,
-    ModeladoModule,
     MetricsModule,
     PlansGatewayModule,
     LoggerModule.forRootAsync({
@@ -189,6 +185,10 @@ import { AppLoggerService } from './common/services/logger.service';
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: SessionGuard,
     },
   ],
 })

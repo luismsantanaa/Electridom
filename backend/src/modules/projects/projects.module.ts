@@ -1,17 +1,15 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { DwellingModule } from '../dwelling/dwelling.module';
 import { ProjectsController } from './controllers/projects.controller';
-import { ProjectsAppService } from './services/projects-app.service';
-import { Project } from './entities/project.entity';
 import { ProjectVersion } from './entities/project-version.entity';
-import { CalculationsModule } from '../calculations/calculations.module';
-import { RulesModule } from '../rules/rules.module';
+import { Project } from './entities/project.entity';
+import { ProjectsAppService } from './services/projects-app.service';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([Project, ProjectVersion]),
-    CalculationsModule, // Para usar CalculationAppService
-    RulesModule, // Para usar RuleSignatureService
+    DwellingModule,
   ],
   controllers: [ProjectsController],
   providers: [ProjectsAppService],

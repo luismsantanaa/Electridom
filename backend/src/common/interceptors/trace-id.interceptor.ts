@@ -3,6 +3,7 @@ import {
   NestInterceptor,
   ExecutionContext,
   CallHandler,
+  StreamableFile,
 } from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
@@ -24,7 +25,12 @@ export class TraceIdInterceptor implements NestInterceptor {
     return next.handle().pipe(
       tap((data) => {
         // Add traceId to response data if it's an object
-        if (data && typeof data === 'object' && !data.traceId) {
+        if (
+          data &&
+          typeof data === 'object' &&
+          !(data instanceof StreamableFile) &&
+          !data.traceId
+        ) {
           data.traceId = traceId;
         }
       }),

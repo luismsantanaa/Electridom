@@ -295,7 +295,7 @@ export class RulesAdminService {
     const queryBuilder = this.ruleSetRepository
       .createQueryBuilder('rs')
       .leftJoinAndSelect('rs.rules', 'rules')
-      .orderBy('rs.createdAt', 'DESC');
+      .orderBy('rs.creationDate', 'DESC');
 
     if (status) {
       queryBuilder.andWhere('rs.status = :status', { status });
@@ -303,7 +303,7 @@ export class RulesAdminService {
 
     if (query) {
       queryBuilder.andWhere(
-        'rs.name LIKE :query OR rs.description LIKE :query',
+        '(rs.name ILIKE :query OR rs.description ILIKE :query)',
         {
           query: `%${query}%`,
         },

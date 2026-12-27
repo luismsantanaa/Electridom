@@ -1,4 +1,5 @@
-﻿import {
+﻿import { Public } from '../../../common/decorators/public.decorator';
+import {
   Controller,
   Post,
   Body,
@@ -50,6 +51,7 @@ type UserResponse = Pick<
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  @Public()
   @Post('register')
   @Throttle({ default: { ttl: 300, limit: 3 } }) // 3 intentos por 5 minutos
   @ApiOperation({ summary: 'Registrar un nuevo user' })
@@ -76,6 +78,7 @@ export class AuthController {
     return this.authService.register(registerDto);
   }
 
+  @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { ttl: 300, limit: 5 } }) // 5 intentos por 5 minutos
@@ -129,6 +132,7 @@ export class AuthController {
     return result;
   }
 
+  @Public()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { ttl: 300, limit: 10 } }) // 10 intentos por 5 minutos
@@ -173,6 +177,7 @@ export class AuthController {
     return result;
   }
 
+  @Public()
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Cerrar sesión' })

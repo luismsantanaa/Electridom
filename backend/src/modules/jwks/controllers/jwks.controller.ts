@@ -1,9 +1,11 @@
+import { Public } from '../../../common/decorators/public.decorator';
 import { Controller, Get, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { KeyStoreService } from '../services/key-store.service';
 import { JwksResponseDto } from '../dtos/jwks-response.dto';
 
 @ApiTags('JWKS')
+@Public()
 @Controller('.well-known')
 export class JwksController {
   constructor(private readonly keyStoreService: KeyStoreService) {}

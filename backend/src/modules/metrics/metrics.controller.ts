@@ -1,3 +1,4 @@
+import { Public } from '../../common/decorators/public.decorator';
 import {
   Controller,
   Get,
@@ -12,6 +13,7 @@ import { ConfigService } from '@nestjs/config';
 import { MetricsService } from './metrics.service';
 
 @ApiTags('Metrics')
+@Public()
 @Controller('metrics')
 export class MetricsController {
   constructor(
